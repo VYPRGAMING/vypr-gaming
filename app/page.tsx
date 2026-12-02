@@ -131,7 +131,7 @@ export default function Home() {
         <header className="topbar">
           <button className="hamburger" onClick={() => setMobileNav(true)}><Menu/></button>
           <div className="breadcrumb">VYPR <span>/</span> {active}</div>
-          <div <div className="top-actions"><div className="preview-pill"><span></span> SIGNED IN</div><button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button><div className="avatar small">VG</div></div>
+          <div className="top-actions"><div className="preview-pill"><span></span> SIGNED IN</div><button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button><div className="avatar small">VG</div></div>
         </header>
 
         <div className="content">
