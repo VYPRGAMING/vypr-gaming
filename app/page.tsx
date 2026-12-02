@@ -1,12 +1,13 @@
  "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, ChevronDown, CircleHelp, Gamepad2,
   LayoutDashboard, Medal, Plus, Search, ShieldCheck, Swords, Trophy,
   Users, Wallet, Zap, Menu, X, Clock3, CheckCircle2, LockKeyhole
 } from "lucide-react";
-
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 const games = [
   { name: "Call of Duty", short: "COD", genre: "FPS", tone: "cod", players: "2,481", mode: "1v1 · 2v2 · Teams" },
   { name: "Fortnite", short: "FN", genre: "Battle Royale", tone: "fortnite", players: "1,932", mode: "Build · Zero Build" },
@@ -22,6 +23,34 @@ const initialMatches = [
 ];
 
 export default function Home() {
+  const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
+  const [player, setPlayer] = useState<any>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setPlayer(data.user);
+        setAuthLoading(false);
+      } else {
+        router.replace("/login");
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (session?.user) {
+          setPlayer(session.user);
+          setAuthLoading(false);
+        } else {
+          router.replace("/login");
+        }
+      }
+    );
+
+    return () => listener.subscription.unsubscribe();
+  }, [supabase, router]); 
   const [active, setActive] = useState("Discover");
   const [selectedGame, setSelectedGame] = useState("All Games");
   const [matches, setMatches] = useState(initialMatches);
@@ -57,7 +86,13 @@ export default function Home() {
     { label: "Leaderboards", icon: Medal },
     { label: "Players", icon: Users },
   ];
-
+  if (authLoading) {
+    return (
+      <main className="shell">
+        <p>Loading your VYPR account...</p>
+      </main>
+    );
+  }
   return (
     <main className="shell">
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
@@ -70,7 +105,25 @@ export default function Home() {
         <div className="sidebar-bottom">
           <div className="status-card"><div className="status-head"><span className="pulse"></span> PLATFORM STATUS</div><b>Development Preview</b><p>Practice matches only. No deposits or cash payouts.</p></div>
           <button className="nav-item" onClick={() => setNotice("Support and help center will be added in a later milestone.")}><CircleHelp size={18}/><span>Help & Support</span></button>
-          <div className="user-mini"><div className="avatar">VG</div><div><b>Guest Player</b><span>Preview account</span></div><ChevronDown size={16}/></div>
+         <div className="user-mini">
+  <div className="avatar">
+    {(player.user_metadata?.username || player.email || "VG").slice(0, 2).toUpperCase()}
+  </div>
+  <div>
+    <b>{player.user_metadata?.username || player.email?.split("@")[0] || "Player"}</b>
+    <span>Signed-in player</span>
+  </div>
+  <button
+    onClick={async () => {
+      await supabase.auth.signOut();
+     
+    router.replace("/login");
+    }}
+    title="Sign out"
+  >
+    <LockKeyhole size={16}/>
+  </button>
+</div>
         </div>
       </aside>
 
@@ -78,7 +131,7 @@ export default function Home() {
         <header className="topbar">
           <button className="hamburger" onClick={() => setMobileNav(true)}><Menu/></button>
           <div className="breadcrumb">VYPR <span>/</span> {active}</div>
-          <div className="top-actions"><div className="preview-pill"><span></span> PREVIEW MODE</div><button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button><div className="avatar small">VG</div></div>
+          <div <div className="top-actions"><div className="preview-pill"><span></span> SIGNED IN</div><button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button><div className="avatar small">VG</div></div>
         </header>
 
         <div className="content">
