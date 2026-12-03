@@ -15,7 +15,7 @@ async function getAuthenticatedUser() {
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => cookieStore.getAll(),
-      setAll: (values) => {
+      setAll: (values: { name: string; value: string; options: any }[]) => {
         values.forEach(({ name, value, options }) => {
           cookieStore.set(name, value, options);
         });
