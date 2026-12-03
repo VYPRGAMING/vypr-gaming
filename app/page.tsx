@@ -58,7 +58,9 @@ const [username, setUsername] = useState("");
     );
 
     return () => listener.subscription.unsubscribe();
-  }, [supabase, router]); 
+  }, [supabase, router]);
+ const [active, setActive] = useState("Discover");
+
    const [directoryProfiles, setDirectoryProfiles] = useState<DirectoryProfile[]>([]);
   const [directoryQuery, setDirectoryQuery] = useState("");
   const [directoryLoading, setDirectoryLoading] = useState(false);
@@ -113,7 +115,7 @@ const [username, setUsername] = useState("");
         .includes(search)
     );
   }, [directoryProfiles, directoryQuery]);
-  const [active, setActive] = useState("Discover");
+  
   const [selectedGame, setSelectedGame] = useState("All Games");
   const [matches, setMatches] = useState(initialMatches);
   const [showCreate, setShowCreate] = useState(false);
