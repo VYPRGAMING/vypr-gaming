@@ -20,6 +20,10 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase. Th
 - Team creation, public recruitment listings, join requests, captain approvals, and team membership management
 - Admin-published VYPR announcements shown on the player dashboard
 - Leaderboard based on completed, verified solo tournament wins
+- Player Rewards Center with balance, transaction history, and tournament-entry credit display
+- First-20 founding-member promotion awarded after a paid Premium subscription becomes active
+- 50 Rewards Points automatically awarded to first place in a completed, verified free solo tournament
+- Stripe Premium subscription Checkout, 7-day trial configuration, Billing Portal, and webhook-to-Supabase entitlement sync
 - Defensive handling for incomplete public player profiles
 - Responsive dashboard styling and VYPR branding
 
@@ -35,12 +39,15 @@ The following areas are still incomplete or require backend work and live testin
 - Full tournament moderation and end-to-end tournament settlement verification
 - Evidence file uploads and moderation tools
 - Announcement scheduling and richer publishing controls
-- Help/support center
-- Premium subscriptions, rewards redemption, and Stripe billing
+- Help/support center and player invitation program
+- Rewards redemption fulfillment (Premium discounts and major-tournament credits)
+- Completed live subscription, renewal, cancellation, refund, and webhook end-to-end tests
 - Real-money deposits, escrow, wagers, payouts, and withdrawals
 - Production security review, abuse prevention, monitoring, backups, and full end-to-end tests
 
 The Admin Test Lab is a browser-only simulation. It does not create database records or move Match Points.
+
+Stripe Checkout currently opens successfully in live mode, but a completed paid subscription and successful live webhook delivery have not yet been verified. Do not treat the Premium billing path as fully tested until that is done.
 
 ## Environment variables
 
