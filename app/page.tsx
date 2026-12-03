@@ -9,12 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 const games = [
-  { name: "Call of Duty", short: "COD", genre: "FPS", tone: "cod", players: "2,481", mode: "1v1 · 2v2 · Teams" },
-  { name: "Fortnite", short: "FN", genre: "Battle Royale", tone: "fortnite", players: "1,932", mode: "Build · Zero Build" },
-  { name: "NBA 2K", short: "2K", genre: "Sports", tone: "nba", players: "1,104", mode: "1v1 · 3v3 · 5v5" },
-  { name: "Madden", short: "M", genre: "Sports", tone: "madden", players: "876", mode: "Head-to-head" },
-  { name: "Rocket League", short: "RL", genre: "Sports", tone: "rocket", players: "742", mode: "1v1 · 2v2 · 3v3" },
-  { name: "Apex Legends", short: "APX", genre: "FPS", tone: "apex", players: "639", mode: "Duos · Trios" },
+  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", players: "Supported", mode: "VYPR supported title" },
 ];
 type DirectoryProfile = {
   id: string;
@@ -353,11 +348,11 @@ const [username, setUsername] = useState("");
           <div className="game-grid">
             {games.map(g => <button key={g.name} className={`game-card ${selectedGame === g.name ? "game-selected" : ""}`} onClick={() => {setSelectedGame(selectedGame === g.name ? "All Games" : g.name);document.getElementById("open-matches")?.scrollIntoView({behavior:"smooth"});}}>
               <div className={`game-art ${g.tone}`}><span className="game-short">{g.short}</span><span className="game-genre">{g.genre}</span><div className="art-lines"></div></div>
-              <div className="game-info"><b>{g.name}</b><span>{g.mode}</span><small><i className="online-dot"></i>{g.players} players active</small></div>
+              <div className="game-info"><b>{g.name}</b><span>{g.mode}</span><small><i className="online-dot"></i>VYPR supported title</small></div>
             </button>)}
           </div>
 
-          <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Open challenges"}</h2></div>
+          <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Your challenges"}</h2></div>
                         {active === "Players" ? (
               <div className="match-tools">
                 <div className="search-box">
