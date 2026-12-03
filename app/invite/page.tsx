@@ -57,7 +57,7 @@ export default function InvitePage() {
     const { data, error } = await supabase.rpc("redeem_player_invite_code", { p_code: codeInput.trim() });
     if (error) setNotice(error.message);
     else {
-      setNotice("Invite accepted! Your first 200 Match Points have been added. You'll receive 200 more each day for up to 365 days.");
+      setNotice("Referral tracked! Personal invite codes do not award Match Points. ODIN23 is the only code that activates 200 daily Match Points.");
       setCodeInput("");
       await load(userId);
     }
@@ -80,7 +80,7 @@ export default function InvitePage() {
         <button onClick={() => router.push("/")} style={{ background: "none", border: 0, color: "#c6a6f4", display: "flex", alignItems: "center", gap: 8, padding: "8px 0 22px" }}><ArrowLeft size={17}/> Back to VYPR dashboard</button>
         <div style={{ color: "#b58af3", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}>VYPR COMMUNITY</div>
         <h1 style={{ fontSize: 36, margin: "8px 0" }}>Invite a Player</h1>
-        <p style={{ color: "#aaa2b8", lineHeight: 1.6 }}>Bring your people into VYPR. A new player who redeems your code receives 200 Match Points every day for 365 days, starting with 200 points immediately.</p>
+        <p style={{ color: "#aaa2b8", lineHeight: 1.6 }}>Bring your people into VYPR. Your personal code tracks referrals only. Daily 200 Match Points are reserved for players who redeem the special ODIN23 code.</p>
         {notice && <div role="status" style={{ background: "#211631", border: "1px solid #594077", borderRadius: 8, padding: 13, margin: "18px 0", color: "#e0cff7" }}>{notice}</div>}
         {loading ? <p style={{ color: "#aaa2b8" }}><Loader2 size={16}/> Loading invite details...</p> : <>
           <section style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0" }}>
@@ -98,15 +98,13 @@ export default function InvitePage() {
             <button disabled={busy || codeInput.trim().length < 6} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 14, fontWeight: 800 }}>{busy ? "Activating..." : "Redeem invite code"}</button>
           </form>}
           {myReward && <section style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0" }}>
-            <h2 style={{ marginTop: 0 }}>Your daily invite reward</h2>
-            <p style={{ color: "#8ee0b2" }}>Invite activated · {myReward.status}</p>
-            <h3 style={{ fontSize: 28, margin: "8px 0" }}>{myReward.total_days_awarded} / 365 days awarded</h3>
-            <div style={{ height: 8, background: "#30233e", borderRadius: 8, overflow: "hidden" }}><div style={{ height: "100%", width: (myReward.total_days_awarded / 365 * 100) + "%", background: "#8f5be8" }}/></div>
-            <p style={{ color: "#aaa2b8", fontSize: 12 }}>200 Match Points per day · Started {new Date(myReward.started_at).toLocaleDateString()} · Ends {new Date(myReward.expires_at).toLocaleDateString()}</p>
+            <h2 style={{ marginTop: 0 }}>Your personal referral</h2>
+            <p style={{ color: "#8ee0b2" }}>Referral tracked · {myReward.status}</p>
+            <p style={{ color: "#aaa2b8", fontSize: 12 }}>Personal invite codes track who invited you, but do not award Match Points. Enter ODIN23 on the signup page or Rewards Center to activate 200 Match Points per day for up to 365 days.</p>
           </section>}
           <section style={{ background: "#13101d", border: "1px solid #342544", borderRadius: 14, padding: 20, margin: "22px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Users size={18} color="#b58af3"/><h2 style={{ margin: 0 }}>Players who used your code</h2></div>
-            {redemptions.length ? redemptions.map(row => <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>Invite activated {new Date(row.started_at).toLocaleDateString()}</span><b style={{ color: row.status === "active" ? "#8ee0b2" : "#aaa2b8" }}>{row.total_days_awarded}/365 days · {row.status}</b></div>) : <p style={{ color: "#aaa2b8", fontSize: 12 }}>No one has redeemed your code yet. Share it with your friends.</p>}
+            {redemptions.length ? redemptions.map(row => <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>Invite activated {new Date(row.started_at).toLocaleDateString()}</span><b style={{ color: "#aaa2b8" }}>Referral tracked · {row.status}</b></div>) : <p style={{ color: "#aaa2b8", fontSize: 12 }}>No one has redeemed your code yet. Share it with your friends.</p>}
           </section>
         </>}
         <div style={{ marginTop: 28, padding: 14, borderRadius: 9, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}>Match Points are VYPR's internal challenge points. They are not cash, cannot be withdrawn, and are separate from VYPR Rewards Points.</div>
