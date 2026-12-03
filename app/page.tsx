@@ -92,9 +92,48 @@ const [username, setUsername] = useState("");
         <p>Loading your VYPR account...</p>
       </main>
     );
+    }
+
+  if (player && !player.user_metadata?.username) {
+    return (
+      <main className="shell">
+        <section style={{ maxWidth: "420px", margin: "100px auto", padding: "30px", textAlign: "center" }}>
+          <h1>Choose Your VYPR Username</h1>
+          <p>This is the gamer tag other players will see.</p>
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Enter your username"
+            maxLength={20}
+          />
+          <button
+            onClick={async () => {
+              const chosenName = username.trim();
+
+              if (chosenName.length < 3) {
+                alert("Your username must be at least 3 characters.");
+                return;
+              }
+
+              const { data, error } = await supabase.auth.updateUser({
+                data: { username: chosenName },
+              });
+
+              if (error) {
+                alert(error.message);
+              } else {
+                setPlayer(data.user);
+              }
+            }}
+          >
+            Save Username
+          </button>
+        </section>
+      </main>
+    );
   }
+
   return (
-    <main className="shell">
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
         <div className="brand"><div className="brand-mark">V</div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
