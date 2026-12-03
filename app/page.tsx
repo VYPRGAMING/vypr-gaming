@@ -318,9 +318,9 @@ const [username, setUsername] = useState("");
         {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setActive(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
         <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
-        <button className="nav-item" onClick={() => setNotice("Wallet is intentionally disabled pending legal and payment-provider approval.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
+        <button className="nav-item" onClick={() => setNotice("Cash wallet features are not connected yet. Match Points challenges are available; real-money deposits and payouts are not enabled.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
         <div className="sidebar-bottom">
-          <div className="status-card"><div className="status-head"><span className="pulse"></span> PLATFORM STATUS</div><b>Development Preview</b><p>Practice matches only. No deposits or cash payouts.</p></div>
+          <div className="status-card"><div className="status-head"><span className="pulse"></span> PLATFORM STATUS</div><b>Development Preview</b><p>Match Points challenges are available. No real-money deposits or cash payouts yet.</p></div>
           <button className="nav-item" onClick={() => setNotice("Support and help center will be added in a later milestone.")}><CircleHelp size={18}/><span>Help & Support</span></button>
          <div className="user-mini">
   <div className="avatar">
@@ -532,7 +532,7 @@ const [username, setUsername] = useState("");
 
           <div className="bottom-grid">
             <div className="info-panel"><div className="panel-icon"><ShieldCheck size={20}/></div><div><b>Fair play comes first.</b><p>Player verification, evidence review and dispute workflows are core to the VYPR experience.</p></div><span className="coming">IN DEVELOPMENT</span></div>
-            <div className="info-panel"><div className="panel-icon"><LockKeyhole size={20}/></div><div><b>Secure by design.</b><p>Financial features remain locked until required approvals and controls are in place.</p></div><span className="coming">LOCKED</span></div>
+            <div className="info-panel"><div className="panel-icon"><LockKeyhole size={20}/></div><div><b>Secure by design.</b><p>Match Points are available for private challenges. Real-money wallet features still need payment processing integration and testing.</p></div><span className="coming">LOCKED</span></div>
           </div>
           <footer><span>© 2026 VYPR GAMING. INDEPENDENT COMPETITIVE GAMING PLATFORM.</span><span>NOT AFFILIATED WITH GAME PUBLISHERS.</span></footer>
         </div>
@@ -549,7 +549,7 @@ const [username, setUsername] = useState("");
           <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option></select></label>
           {form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
           <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
-          <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "match_points" ? "Both players stake the same number of Match Points. The current backend records the stakes; winner payouts and accepted-match refunds still need to be added." : "No points are wagered."}</span></div>
+          <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "match_points" ? "Both players stake the same number of Match Points. Matching result reports pay the combined pot to the winner; an administrator can review disputes or void the match and refund stakes." : "No points are wagered."}</span></div>
           <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : form.wagerType === "match_points" ? "Send points challenge" : "Send free challenge"} <ArrowUpRight size={16}/></button>
         </form>
       </div></div>}
