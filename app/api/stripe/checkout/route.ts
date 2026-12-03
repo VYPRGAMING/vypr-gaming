@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    let pendingRewardCustomerId: string | null = null;
     if (serviceKey) {
       const { createClient } = await import("@supabase/supabase-js");
       const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -52,6 +53,16 @@ export async function POST(request: NextRequest) {
       if (existing) {
         return NextResponse.json({ error: "You already have a Premium subscription. Use Manage Membership instead." }, { status: 409 });
       }
+      const { data: pendingReward } = await admin
+        .from("vypr_reward_redemptions")
+        .select("stripe_customer_id")
+        .eq("player_id", user.id)
+        .eq("status", "pending_checkout")
+        .not("stripe_customer_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      pendingRewardCustomerId = pendingReward?.stripe_customer_id || null;
     }
 
     const origin = new URL(request.url).origin;
@@ -61,7 +72,8 @@ export async function POST(request: NextRequest) {
     form.set("line_items[0][quantity]", "1");
     form.set("payment_method_collection", "always");
     form.set("client_reference_id", user.id);
-    if (user.email) form.set("customer_email", user.email);
+    if (pendingRewardCustomerId) form.set("customer", pendingRewardCustomerId);
+    else if (user.email) form.set("customer_email", user.email);
     form.set("subscription_data[trial_period_days]", "7");
     form.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
     form.set("subscription_data[metadata][supabase_user_id]", user.id);
