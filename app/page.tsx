@@ -136,7 +136,7 @@ const [username, setUsername] = useState("");
   return (
    <main className="shell">
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
-        <div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div> className="brand-mark">V</div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+        <div className="brand"><div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
         {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setActive(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label === "My Matches" && <i className="nav-count">2</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
