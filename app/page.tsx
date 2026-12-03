@@ -21,7 +21,15 @@ const initialMatches = [
   { id: 2, game: "NBA 2K", mode: "Head-to-head · 4 min quarters", host: "Buckets24", platform: "Xbox", stake: "Practice", status: "Open", skill: "Intermediate" },
   { id: 3, game: "Rocket League", mode: "2v2 · Best of 3", host: "AirDribble", platform: "PC", stake: "Practice", status: "Open", skill: "Expert" },
 ];
-
+type DirectoryProfile = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  country: string | null;
+  region: string | null;
+  favorite_games: string[] | null;
+};
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -51,6 +59,60 @@ const [username, setUsername] = useState("");
 
     return () => listener.subscription.unsubscribe();
   }, [supabase, router]); 
+   const [directoryProfiles, setDirectoryProfiles] = useState<DirectoryProfile[]>([]);
+  const [directoryQuery, setDirectoryQuery] = useState("");
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [directoryError, setDirectoryError] = useState("");
+
+  useEffect(() => {
+    if (active !== "Players") return;
+
+    let isActive = true;
+
+    async function loadDirectory() {
+      setDirectoryLoading(true);
+      setDirectoryError("");
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url, country, region, favorite_games")
+        .eq("is_public", true)
+        .order("username", { ascending: true });
+
+      if (!isActive) return;
+
+      if (error) {
+        setDirectoryError(error.message);
+      } else {
+        setDirectoryProfiles((data || []) as DirectoryProfile[]);
+      }
+
+      setDirectoryLoading(false);
+    }
+
+    loadDirectory();
+
+    return () => {
+      isActive = false;
+    };
+  }, [active, supabase]);
+
+  const filteredDirectory = useMemo(() => {
+    const search = directoryQuery.trim().toLowerCase();
+
+    if (!search) return directoryProfiles;
+
+    return directoryProfiles.filter((profile) =>
+      [
+        profile.username,
+        profile.display_name || "",
+        ...(profile.favorite_games || []),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search)
+    );
+  }, [directoryProfiles, directoryQuery]);
   const [active, setActive] = useState("Discover");
   const [selectedGame, setSelectedGame] = useState("All Games");
   const [matches, setMatches] = useState(initialMatches);
