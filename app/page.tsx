@@ -189,7 +189,7 @@ const [username, setUsername] = useState("");
     async function ensurePlayerProfile() {
       const { data: existingProfile, error: lookupError } = await supabase
         .from("profiles")
-        .select("id")
+        .select("id, username")
         .eq("id", player.id)
         .maybeSingle();
 
@@ -217,6 +217,18 @@ const [username, setUsername] = useState("");
 
         if (activeRequest && createError) {
           setNotice("Your account is active, but your player profile could not be created: " + createError.message);
+        }
+      } else if (!existingProfile.username?.trim()) {
+        const { error: updateError } = await supabase
+          .from("profiles")
+          .update({
+            username: startingUsername.trim(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", player.id);
+
+        if (activeRequest && updateError) {
+          setNotice("Your account is active, but your player username could not be saved to your profile: " + updateError.message);
         }
       }
     }
