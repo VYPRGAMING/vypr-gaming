@@ -150,6 +150,18 @@ export async function POST(request: NextRequest) {
           updated_at: new Date().toISOString(),
         }, { onConflict: "player_id" });
         if (entitlementError) throw new Error("Could not sync VYPR Premium entitlement.");
+
+        // Award the founding-member bonus only after the subscription becomes paid and active.
+        // The database function enforces the first-20 limit and prevents duplicate awards per player.
+        if (subscription.status === "active") {
+          const { error: founderPromotionError } = await admin.rpc("award_founder_promotion", {
+            p_player_id: resolvedUserId,
+            p_stripe_event_id: event.id,
+          });
+          if (founderPromotionError) {
+            throw new Error("Could not apply the VYPR founding-member promotion.");
+          }
+        }
       }
     } else if (!riskEvents.has(type)) {
       return NextResponse.json({ received: true, ignored: true });
