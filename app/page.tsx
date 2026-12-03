@@ -16,11 +16,6 @@ const games = [
   { name: "Rocket League", short: "RL", genre: "Sports", tone: "rocket", players: "742", mode: "1v1 · 2v2 · 3v3" },
   { name: "Apex Legends", short: "APX", genre: "FPS", tone: "apex", players: "639", mode: "Duos · Trios" },
 ];
-const initialMatches = [
-  { id: 1, game: "Call of Duty", mode: "1v1 · Search & Destroy", host: "xNova", platform: "PS5", stake: "Practice", status: "Open", skill: "Advanced" },
-  { id: 2, game: "NBA 2K", mode: "Head-to-head · 4 min quarters", host: "Buckets24", platform: "Xbox", stake: "Practice", status: "Open", skill: "Intermediate" },
-  { id: 3, game: "Rocket League", mode: "2v2 · Best of 3", host: "AirDribble", platform: "PC", stake: "Practice", status: "Open", skill: "Expert" },
-];
 type DirectoryProfile = {
   id: string;
   username: string;
@@ -29,6 +24,12 @@ type DirectoryProfile = {
   country: string | null;
   region: string | null;
   favorite_games: string[] | null;
+};
+type PrivateChallenge = {
+  id: string; challenger_id: string; challenged_player_id: string | null;
+  game_title: string; game_mode: string | null; match_format: string;
+  wager_points: number; wager_type: string; status: string;
+  created_at: string; scheduled_at: string | null;
 };
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
@@ -65,6 +66,13 @@ const [username, setUsername] = useState("");
   const [directoryQuery, setDirectoryQuery] = useState("");
   const [directoryLoading, setDirectoryLoading] = useState(false);
   const [directoryError, setDirectoryError] = useState("");
+  const [opponentProfiles, setOpponentProfiles] = useState<DirectoryProfile[]>([]);
+  const [challenges, setChallenges] = useState<PrivateChallenge[]>([]);
+  const [challengeProfiles, setChallengeProfiles] = useState<Record<string, string>>({});
+  const [challengesLoading, setChallengesLoading] = useState(false);
+  const [challengeBusy, setChallengeBusy] = useState(false);
+  const [challengeActionId, setChallengeActionId] = useState<string | null>(null);
+  const [selectedOpponent, setSelectedOpponent] = useState("");
 
   useEffect(() => {
     if (active !== "Players") return;
@@ -117,30 +125,109 @@ const [username, setUsername] = useState("");
   }, [directoryProfiles, directoryQuery]);
   
   const [selectedGame, setSelectedGame] = useState("All Games");
-  const [matches, setMatches] = useState(initialMatches);
   const [showCreate, setShowCreate] = useState(false);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
-  const [form, setForm] = useState({ game: "Call of Duty", mode: "1v1", platform: "PlayStation", skill: "Any skill level" });
+  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom match", rules: "" });
   const [query, setQuery] = useState("");
 
-  const filtered = useMemo(() => matches.filter(m =>
-    (selectedGame === "All Games" || m.game === selectedGame) &&
-    (m.game + m.host + m.mode).toLowerCase().includes(query.toLowerCase())
-  ), [matches, selectedGame, query]);
 
-  function createChallenge(e: React.FormEvent) {
+  useEffect(() => {
+    if (!player?.id) return;
+    let activeRequest = true;
+    async function loadChallenges() {
+      setChallengesLoading(true);
+      const { data, error } = await supabase.from("private_challenges")
+        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
+        .or(`challenger_id.eq.${player.id},challenged_player_id.eq.${player.id}`)
+        .order("created_at", { ascending: false });
+      if (!activeRequest) return;
+      if (error) {
+        setNotice("Couldn't load your challenges: " + error.message);
+        setChallenges([]);
+      } else {
+        const rows = (data || []) as PrivateChallenge[];
+        setChallenges(rows);
+        const ids = Array.from(new Set(rows.flatMap(row => [row.challenger_id, row.challenged_player_id].filter(Boolean) as string[])));
+        if (ids.length) {
+          const { data: people } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
+          if (activeRequest) {
+            const names: Record<string, string> = {};
+            (people || []).forEach((person: any) => { names[person.id] = person.display_name || person.username || "VYPR Player"; });
+            setChallengeProfiles(names);
+          }
+        }
+      }
+      if (activeRequest) setChallengesLoading(false);
+    }
+    loadChallenges();
+    return () => { activeRequest = false; };
+  }, [player?.id, active, supabase]);
+
+  useEffect(() => {
+    if (!showCreate || !player?.id) return;
+    let activeRequest = true;
+    async function loadOpponents() {
+      const { data, error } = await supabase.from("profiles")
+        .select("id, username, display_name, avatar_url, country, region, favorite_games")
+        .eq("is_public", true).neq("id", player.id).order("username", { ascending: true });
+      if (!activeRequest) return;
+      if (error) setNotice("Couldn't load players: " + error.message);
+      else setOpponentProfiles((data || []) as DirectoryProfile[]);
+    }
+    loadOpponents();
+    return () => { activeRequest = false; };
+  }, [showCreate, player?.id, supabase]);
+
+  const filtered = useMemo(() => challenges.filter(challenge =>
+    (selectedGame === "All Games" || challenge.game_title === selectedGame) &&
+    (challenge.game_title + (challenge.game_mode || "") + (challengeProfiles[challenge.challenger_id] || "") + (challengeProfiles[challenge.challenged_player_id || ""] || "")).toLowerCase().includes(query.toLowerCase())
+  ), [challenges, selectedGame, query, challengeProfiles]);
+
+  async function refreshChallenges() {
+    if (!player?.id) return;
+    const { data, error } = await supabase.from("private_challenges")
+      .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
+      .or(`challenger_id.eq.${player.id},challenged_player_id.eq.${player.id}`)
+      .order("created_at", { ascending: false });
+    if (!error) setChallenges((data || []) as PrivateChallenge[]);
+  }
+
+  async function createChallenge(e: React.FormEvent) {
     e.preventDefault();
-    const item = {
-      id: Date.now(), game: form.game, mode: form.mode,
-      host: "You", platform: form.platform, stake: "Practice",
-      status: "Open", skill: form.skill
-    };
-    setMatches([item, ...matches]);
+    if (!selectedOpponent) { setNotice("Choose a player to challenge first."); return; }
+    setChallengeBusy(true);
+    const { error } = await supabase.rpc("create_private_challenge", {
+      p_challenged_player_id: selectedOpponent,
+      p_game_title: form.game,
+      p_game_mode: form.mode,
+      p_wager_points: 0,
+      p_rules: form.rules.trim() || null,
+    });
+    setChallengeBusy(false);
+    if (error) { setNotice("Challenge wasn't created: " + error.message); return; }
     setShowCreate(false);
+    setSelectedOpponent("");
+    setForm({ game: "Dead by Daylight", mode: "Custom match", rules: "" });
+    await refreshChallenges();
     setActive("My Matches");
-    setNotice("Practice challenge created. Real-money features are disabled in this development build.");
-    setTimeout(() => setNotice(""), 5000);
+    setNotice("Your free challenge was sent! It will appear as pending until the other player responds.");
+  }
+
+  async function respondToChallenge(challengeId: string, action: "accept" | "decline") {
+    setChallengeActionId(challengeId);
+    const { data, error } = await supabase.rpc(
+      action === "accept" ? "accept_private_challenge" : "decline_private_challenge",
+      { p_challenge_id: challengeId }
+    );
+    setChallengeActionId(null);
+    if (error || data !== true) {
+      setNotice("Couldn't " + action + " this challenge: " + (error?.message || "The challenge may have changed. Refresh and try again."));
+      await refreshChallenges();
+      return;
+    }
+    await refreshChallenges();
+    setNotice(action === "accept" ? "Challenge accepted. You're in!" : "Challenge declined.");
   }
 
   const nav = [
@@ -398,8 +485,23 @@ const [username, setUsername] = useState("");
              </div>
            ) :
            <div className="match-list">
-            {filtered.length ? filtered.map(m => <div className="match-row" key={m.id}><div className={`match-icon ${games.find(g=>g.name===m.game)?.tone || ""}`}>{games.find(g=>g.name===m.game)?.short || "?"}</div><div className="match-main"><b>{m.game}</b><span>{m.mode} <i>•</i> Hosted by <strong>{m.host}</strong></span></div><div className="match-meta"><span><Gamepad2 size={14}/>{m.platform}</span><span><Activity size={14}/>{m.skill}</span></div><div className="match-stake"><small>ENTRY</small><b>Practice</b></div><button className="outline-btn" onClick={() => setNotice("Challenge request flow will be connected to player accounts and match services in the next milestone.")}>View match <ArrowUpRight size={14}/></button></div>) :
-             <div className="empty-panel"><Search size={26}/><h3>No matches found</h3><p>Try another game or search term.</p></div>}
+            {challengesLoading ? <div className="empty-panel"><Swords size={26}/><h3>Loading your challenges...</h3><p>Checking your saved VYPR matches.</p></div> :
+             filtered.length ? filtered.map(challenge => {
+               const isInvited = challenge.challenged_player_id === player.id;
+               const otherId = isInvited ? challenge.challenger_id : challenge.challenged_player_id;
+               const otherName = otherId ? challengeProfiles[otherId] || "VYPR Player" : "Team challenge";
+               const canRespond = isInvited && challenge.status === "pending";
+               return <div className="match-row" key={challenge.id}>
+                 <div className="match-icon">{challenge.game_title.slice(0,2).toUpperCase()}</div>
+                 <div className="match-main"><b>{challenge.game_title}</b><span>{challenge.match_format || "1v1"} · {challenge.game_mode || "Standard"} · {isInvited ? "From" : "To"} <strong>{otherName}</strong></span></div>
+                 <div className="match-stake"><small>WAGER</small><b>{challenge.wager_points === 0 ? "Free" : challenge.wager_points + " points"}</b></div>
+                 <span className={`challenge-status status-${challenge.status}`}>{challenge.status.replaceAll("_"," ")}</span>
+                 {canRespond ? <div className="challenge-actions">
+                   <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"accept")}>{challengeActionId === challenge.id ? "Working..." : "Accept"}</button>
+                   <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"decline")}>Decline</button>
+                 </div> : <span className="challenge-wait">{challenge.status === "pending" ? "Waiting for response" : "Private match"}</span>}
+               </div>;
+             }) : <div className="empty-panel"><Search size={26}/><h3>No saved challenges yet</h3><p>Create a challenge and invite another VYPR player. Your private matches will appear here.</p></div>}
            </div>}
 
           <div className="bottom-grid">
@@ -411,7 +513,17 @@ const [username, setUsername] = useState("");
       </section>
 
       {showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">START A MATCH</div><h2>Create a challenge</h2></div><button className="icon-btn" onClick={() => setShowCreate(false)}><X/></button></div>
-        <form onSubmit={createChallenge}><label>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value})}>{games.map(g=><option key={g.name}>{g.name}</option>)}</select></label><label>Match format<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})}><option>1v1</option><option>2v2</option><option>3v3</option><option>5v5</option><option>Battle Royale</option><option>Custom</option></select></label><label>Platform<select value={form.platform} onChange={e => setForm({...form,platform:e.target.value})}><option>PlayStation</option><option>Xbox</option><option>PC</option><option>Cross-platform</option></select></label><label>Skill level<select value={form.skill} onChange={e => setForm({...form,skill:e.target.value})}><option>Any skill level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Expert</option></select></label><div className="practice-warning"><ShieldCheck size={17}/><span><b>Practice mode only.</b> No entry fees, wagers, deposits or cash prizes are enabled in this preview.</span></div><button className="primary-btn full" type="submit">Publish practice challenge <ArrowUpRight size={16}/></button></form>
+        <form onSubmit={createChallenge}>
+          <label>Choose opponent<select required value={selectedOpponent} onChange={e => setSelectedOpponent(e.target.value)}>
+            <option value="">Select a VYPR player</option>
+            {opponentProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.display_name || profile.username} (@{profile.username})</option>)}
+          </select></label>
+          <label>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value})}><option>Dead by Daylight</option></select></label>
+          <label>Game mode<input value={form.mode} maxLength={80} onChange={e => setForm({...form,mode:e.target.value})} placeholder="Example: Custom match" required /></label>
+          <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
+          <div className="practice-warning"><ShieldCheck size={17}/><span><b>Free challenge only.</b> This creates a private 1v1 challenge with no points wager, deposits or cash payouts.</span></div>
+          <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : "Send free challenge"} <ArrowUpRight size={16}/></button>
+        </form>
       </div></div>}
     </main>
   );
