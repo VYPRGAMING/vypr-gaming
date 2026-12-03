@@ -40,6 +40,11 @@ type PrivateChallenge = {
   wager_points: number; wager_type: string; status: string;
   created_at: string; scheduled_at: string | null;
 };
+type ChallengeReport = {
+  id: string; challenge_id: string; submitted_by: string; submitted_side: string;
+  reported_winner: string; reported_score: string | null; evidence_url: string | null;
+  notes: string | null; created_at: string;
+};
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -81,6 +86,13 @@ const [username, setUsername] = useState("");
   const [challengesLoading, setChallengesLoading] = useState(false);
   const [challengeBusy, setChallengeBusy] = useState(false);
   const [challengeActionId, setChallengeActionId] = useState<string | null>(null);
+  const [challengeReports, setChallengeReports] = useState<ChallengeReport[]>([]);
+  const [selectedReportChallenge, setSelectedReportChallenge] = useState<string | null>(null);
+  const [reportWinner, setReportWinner] = useState("challenger");
+  const [reportScore, setReportScore] = useState("");
+  const [reportEvidence, setReportEvidence] = useState("");
+  const [reportNotes, setReportNotes] = useState("");
+  const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState("");
 
   useEffect(() => {
@@ -195,6 +207,47 @@ const [username, setUsername] = useState("");
     (challenge.game_title + (challenge.game_mode || "") + (challengeProfiles[challenge.challenger_id] || "") + (challengeProfiles[challenge.challenged_player_id || ""] || "")).toLowerCase().includes(query.toLowerCase())
   ), [challenges, selectedGame, query, challengeProfiles]);
 
+  async function refreshChallengeReports(challengeIds: string[]) {
+    if (!challengeIds.length) { setChallengeReports([]); return; }
+    const { data, error } = await supabase.from("challenge_reports")
+      .select("id, challenge_id, submitted_by, submitted_side, reported_winner, reported_score, evidence_url, notes, created_at")
+      .in("challenge_id", challengeIds);
+    if (error) {
+      setNotice("Couldn't load challenge reports: " + error.message);
+      return;
+    }
+    setChallengeReports((data || []) as ChallengeReport[]);
+  }
+
+  async function submitChallengeReport(challenge: PrivateChallenge) {
+    if (!player?.id) return;
+    const score = reportScore.trim();
+    const evidence = reportEvidence.trim();
+    if (evidence) {
+      try { new URL(evidence); } catch { setNotice("Enter a complete evidence link starting with https:// or leave it blank."); return; }
+    }
+    setReportBusyId(challenge.id);
+    const { error } = await supabase.rpc("submit_challenge_result", {
+      p_challenge_id: challenge.id,
+      p_winner: reportWinner,
+      p_score: score || null,
+      p_evidence_url: evidence || null,
+      p_notes: reportNotes.trim() || null,
+    });
+    setReportBusyId(null);
+    if (error) {
+      setNotice("Couldn't submit your result: " + error.message);
+      return;
+    }
+    setSelectedReportChallenge(null);
+    setReportScore("");
+    setReportEvidence("");
+    setReportNotes("");
+    await refreshChallenges();
+    await refreshChallengeReports(challenges.map((item) => item.id));
+    setNotice("Your result was submitted. The other side must report too; matching reports will be ready for verification.");
+  }
+
   async function refreshChallenges() {
     if (!player?.id) return;
     const { data, error } = await supabase.from("private_challenges")
@@ -204,6 +257,7 @@ const [username, setUsername] = useState("");
     if (!error) {
       const rows = (data || []) as PrivateChallenge[];
       setChallenges(rows);
+      await refreshChallengeReports(rows.map((row) => row.id));
       const ids = Array.from(new Set(rows.flatMap(row => [row.challenger_id, row.challenged_player_id].filter(Boolean) as string[])));
       if (ids.length) {
         const { data: people } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
@@ -517,6 +571,10 @@ const [username, setUsername] = useState("");
                const otherId = isInvited ? challenge.challenger_id : challenge.challenged_player_id;
                const otherName = otherId ? challengeProfiles[otherId] || "VYPR Player" : "Team challenge";
                const canRespond = isInvited && challenge.status === "pending";
+               const reportsForChallenge = challengeReports.filter((report) => report.challenge_id === challenge.id);
+               const myReport = reportsForChallenge.find((report) => report.submitted_by === player.id);
+               const otherReport = reportsForChallenge.find((report) => report.submitted_by !== player.id);
+               const canReportResult = ["accepted", "in_progress", "awaiting_confirmation"].includes(challenge.status) && !myReport;
                return <div className="match-row" key={challenge.id}>
                  <div className="match-icon">{challenge.game_title.slice(0,2).toUpperCase()}</div>
                  <div className="match-main"><b>{challenge.game_title}</b><span>{challenge.match_format || "1v1"} · {challenge.game_mode || "Standard"} · {isInvited ? "From" : "To"} <strong>{otherName}</strong></span></div>
@@ -526,6 +584,33 @@ const [username, setUsername] = useState("");
                    <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"accept")}>{challengeActionId === challenge.id ? "Working..." : "Accept"}</button>
                    <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"decline")}>Decline</button>
                  </div> : <span className="challenge-wait">{challenge.status === "pending" ? "Waiting for response" : "Private match"}</span>}
+                 {canReportResult && <button className="outline-btn" onClick={() => { setSelectedReportChallenge(selectedReportChallenge === challenge.id ? null : challenge.id); setReportWinner("challenger"); }}>Report result</button>}
+                 {myReport && <span className="challenge-wait">Your result submitted</span>}
+                 {challenge.status === "disputed" && <span className="challenge-wait">Admin review required</span>}
+                 {selectedReportChallenge === challenge.id && canReportResult && <div style={{ flexBasis: "100%", width: "100%", marginTop: 12, padding: 16, border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, background: "rgba(10,10,16,.55)" }}>
+                   <b style={{ display: "block", marginBottom: 10 }}>Submit match result</b>
+                   <label style={{ display: "block", marginBottom: 10 }}>Who won?
+                     <select value={reportWinner} onChange={(e) => setReportWinner(e.target.value)} style={{ display: "block", width: "100%", marginTop: 5 }}>
+                       <option value="challenger">{challengeProfiles[challenge.challenger_id] || "Challenger"}</option>
+                       <option value="challenged">{challenge.challenged_player_id ? challengeProfiles[challenge.challenged_player_id] || "Challenged player" : "Challenged side"}</option>
+                     </select>
+                   </label>
+                   <label style={{ display: "block", marginBottom: 10 }}>Score (optional)
+                     <input value={reportScore} onChange={(e) => setReportScore(e.target.value)} maxLength={80} placeholder="Example: 2–1" style={{ display: "block", width: "100%", marginTop: 5 }} />
+                   </label>
+                   <label style={{ display: "block", marginBottom: 10 }}>Evidence link (optional)
+                     <input type="url" value={reportEvidence} onChange={(e) => setReportEvidence(e.target.value)} maxLength={1000} placeholder="https://..." style={{ display: "block", width: "100%", marginTop: 5 }} />
+                   </label>
+                   <label style={{ display: "block", marginBottom: 10 }}>Notes (optional)
+                     <textarea value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} maxLength={1000} rows={3} placeholder="Add any details about the result" style={{ display: "block", width: "100%", marginTop: 5 }} />
+                   </label>
+                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                     <button className="primary-btn" disabled={reportBusyId === challenge.id} onClick={() => submitChallengeReport(challenge)}>{reportBusyId === challenge.id ? "Submitting..." : "Submit result"}</button>
+                     <button className="outline-btn" onClick={() => setSelectedReportChallenge(null)}>Cancel</button>
+                   </div>
+                   <p style={{ fontSize: 12, color: "#b7a9c4", marginTop: 10 }}>Your opponent must submit a report too. If both reports agree, the result moves to verification. A disagreement is sent for administrator review. Points are not paid out by this form.</p>
+                 </div>}
+                 {otherReport && <span className="challenge-wait">Opponent submitted a result</span>}
                </div>;
              }) : <div className="empty-panel"><Search size={26}/><h3>No saved challenges yet</h3><p>Create a challenge and invite another VYPR player. Your private matches will appear here.</p></div>}
            </div>}
