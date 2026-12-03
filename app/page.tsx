@@ -27,7 +27,7 @@ export default function Home() {
   const router = useRouter();
   const [player, setPlayer] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
-
+const [username, setUsername] = useState("");
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
