@@ -132,12 +132,14 @@ const [username, setUsername] = useState("");
       if (error) {
         setDirectoryError(error.message);
       } else {
-        const safeProfiles = ((data || []) as any[]).filter(Boolean).map((profile) => ({
-          ...profile,
-          username: typeof profile.username === "string" ? profile.username : "",
-          display_name: typeof profile.display_name === "string" ? profile.display_name : null,
-          favorite_games: Array.isArray(profile.favorite_games) ? profile.favorite_games : [],
-        }));
+        const safeProfiles = ((data || []) as any[])
+          .filter((profile) => profile && typeof profile.username === "string" && profile.username.trim().length > 0)
+          .map((profile) => ({
+            ...profile,
+            username: profile.username.trim(),
+            display_name: typeof profile.display_name === "string" ? profile.display_name : null,
+            favorite_games: Array.isArray(profile.favorite_games) ? profile.favorite_games : [],
+          }));
         setDirectoryProfiles(safeProfiles as DirectoryProfile[]);
       }
 
@@ -218,7 +220,11 @@ const [username, setUsername] = useState("");
         .eq("is_public", true).neq("id", player.id).order("username", { ascending: true });
       if (!activeRequest) return;
       if (error) setNotice("Couldn't load players: " + error.message);
-      else setOpponentProfiles((data || []) as DirectoryProfile[]);
+      else setOpponentProfiles(
+        ((data || []) as DirectoryProfile[]).filter(
+          (profile) => typeof profile.username === "string" && profile.username.trim().length > 0
+        )
+      );
     }
     loadOpponents();
     return () => { activeRequest = false; };
