@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         rewardType,
+        redemptionId,
         pointsSpent: reserve.data.points_spent,
         status: "issued",
         message: rewardType === "major_tournament_3_off"
@@ -125,6 +126,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       rewardType,
+      redemptionId,
       pointsSpent: reserve.data.points_spent,
       status: isAlreadySubscribed ? "applied" : "pending_checkout",
       message: isAlreadySubscribed
