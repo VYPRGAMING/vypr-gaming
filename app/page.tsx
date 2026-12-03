@@ -800,7 +800,7 @@ const [username, setUsername] = useState("");
             </button>)}
           </div>
 
-          <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Your challenges"}</h2></div>
+          <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Rewards" ? "Rewards Center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Your challenges"}</h2></div>
                         {active === "Players" ? (
               <div className="match-tools">
                 <div className="search-box">
