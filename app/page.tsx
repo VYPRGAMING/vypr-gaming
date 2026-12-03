@@ -118,6 +118,11 @@ const [username, setUsername] = useState("");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardError, setLeaderboardError] = useState("");
+  const [rewardsBalance, setRewardsBalance] = useState(0);
+  const [rewardsTransactions, setRewardsTransactions] = useState<any[]>([]);
+  const [entryCredits, setEntryCredits] = useState<any[]>([]);
+  const [rewardsLoading, setRewardsLoading] = useState(false);
+  const [rewardsError, setRewardsError] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [adminAnnouncements, setAdminAnnouncements] = useState<Announcement[]>([]);
   const [announcementTitle, setAnnouncementTitle] = useState("");
@@ -225,6 +230,31 @@ const [username, setUsername] = useState("");
     loadLeaderboard();
     return () => { activeRequest = false; };
   }, [active, supabase]);
+
+  useEffect(() => {
+    if (active !== "Rewards" || !player?.id) return;
+    let activeRequest = true;
+    async function loadRewards() {
+      setRewardsLoading(true);
+      setRewardsError("");
+      const [accountResult, transactionsResult, creditsResult] = await Promise.all([
+        supabase.from("vypr_rewards_accounts").select("balance").eq("player_id", player.id).maybeSingle(),
+        supabase.from("vypr_rewards_transactions").select("id,points_change,transaction_type,description,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(25),
+        supabase.from("tournament_entry_credits").select("id,source,status,created_at,redeemed_at").eq("player_id", player.id).order("created_at", { ascending: false }),
+      ]);
+      if (!activeRequest) return;
+      if (accountResult.error || transactionsResult.error || creditsResult.error) {
+        setRewardsError(accountResult.error?.message || transactionsResult.error?.message || creditsResult.error?.message || "Rewards could not be loaded.");
+      } else {
+        setRewardsBalance(accountResult.data?.balance || 0);
+        setRewardsTransactions(transactionsResult.data || []);
+        setEntryCredits(creditsResult.data || []);
+      }
+      setRewardsLoading(false);
+    }
+    loadRewards();
+    return () => { activeRequest = false; };
+  }, [active, player?.id, supabase]);
 
   useEffect(() => {
     if (active !== "Players") return;
@@ -612,6 +642,7 @@ const [username, setUsername] = useState("");
     { label: "Discover", icon: LayoutDashboard },
     { label: "My Matches", icon: Swords },
     { label: "Tournaments", icon: Trophy },
+    { label: "Rewards", icon: Wallet },
     { label: "Teams", icon: Users },
     { label: "Leaderboards", icon: Medal },
     { label: "Players", icon: Users },
@@ -877,6 +908,32 @@ const [username, setUsername] = useState("");
                     <button className="outline-btn" style={{ marginLeft: 8 }} onClick={() => setTestStep(0)}>Reset test</button>
                   </div>
                 )}
+              </div>
+            </div>
+          ) : active === "Rewards" ? (
+            <div className="match-list">
+              <div style={{ padding: 22, borderBottom: "1px solid #342544" }}>
+                <div className="eyebrow"><Wallet size={14}/> VYPR REWARDS</div>
+                <h3 style={{ margin: "8px 0", fontSize: 28 }}>{rewardsBalance.toLocaleString()} <span style={{ color: "#a99bb8", fontSize: 14 }}>points</span></h3>
+                <p style={{ color: "#a99bb8", margin: 0, fontSize: 12 }}>Earn Rewards Points through verified VYPR achievements and eligible promotions. These are separate from Match Points used in private challenges.</p>
+              </div>
+              <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
+                <div className="eyebrow">REDEMPTION TIERS</div>
+                <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>250 points</b><span style={{ color: "#a99bb8" }}>$2 off one Premium month</span></div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>500 points</b><span style={{ color: "#a99bb8" }}>$3 off an eligible major tournament</span></div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>1,000 points</b><span style={{ color: "#a99bb8" }}>One free Premium month</span></div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>1,500 points</b><span style={{ color: "#a99bb8" }}>One free eligible major tournament</span></div>
+                </div>
+                <p style={{ color: "#a99bb8", fontSize: 11, margin: "14px 0 0" }}>One reward redemption per calendar month across all reward types. Points can continue to be earned while a reward is active.</p>
+              </div>
+              <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
+                <div className="eyebrow">TOURNAMENT ENTRY CREDITS</div>
+                {entryCredits.length ? entryCredits.map((credit) => <div key={credit.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>{credit.source === "founder_promotion" ? "Founding Member entry" : "Tournament entry credit"}</span><b style={{ color: credit.status === "available" ? "#b8f7ce" : "#a99bb8" }}>{credit.status}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No tournament entry credits yet.</p>}
+              </div>
+              <div style={{ padding: 18 }}>
+                <div className="eyebrow">RECENT ACTIVITY</div>
+                {rewardsLoading ? <p style={{ color: "#a99bb8", fontSize: 12 }}>Loading your Rewards history...</p> : rewardsError ? <p style={{ color: "#ffb0b0", fontSize: 12 }}>{rewardsError}</p> : rewardsTransactions.length ? rewardsTransactions.map((transaction) => <div key={transaction.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span><b>{transaction.description || transaction.transaction_type}</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{new Date(transaction.created_at).toLocaleDateString()}</small></span><b style={{ color: transaction.points_change > 0 ? "#b8f7ce" : "#ffb0b0" }}>{transaction.points_change > 0 ? "+" : ""}{transaction.points_change}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No Rewards activity yet. Your eligible achievements and promotions will appear here.</p>}
               </div>
             </div>
           ) : active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
