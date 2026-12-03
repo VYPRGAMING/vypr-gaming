@@ -383,9 +383,33 @@ const [username, setUsername] = useState("");
 
               if (error) {
                 alert(error.message);
-              } else {
-                setPlayer(data.user);
+                return;
               }
+
+              const { error: profileError } = await supabase
+                .from("profiles")
+                .upsert(
+                  {
+                    id: data.user.id,
+                    username: chosenName,
+                    display_name: "",
+                    avatar_url: "",
+                    bio: "",
+                    country: "",
+                    region: "",
+                    favorite_games: [],
+                    is_public: true,
+                    updated_at: new Date().toISOString(),
+                  },
+                  { onConflict: "id" }
+                );
+
+              if (profileError) {
+                alert("Your username was saved, but your player profile could not be created: " + profileError.message);
+                return;
+              }
+
+              setPlayer(data.user);
             }}
           >
             Save Username
