@@ -94,6 +94,23 @@ const [username, setUsername] = useState("");
   const [reportNotes, setReportNotes] = useState("");
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminCheckDone, setAdminCheckDone] = useState(false);
+  const [testScenario, setTestScenario] = useState("agreement");
+  const [testStep, setTestStep] = useState(0);
+
+  useEffect(() => {
+    if (!player?.id) return;
+    let activeRequest = true;
+    async function checkAdminAccess() {
+      const { data, error } = await supabase.rpc("is_vypr_admin");
+      if (!activeRequest) return;
+      setIsAdmin(!error && data === true);
+      setAdminCheckDone(true);
+    }
+    checkAdminAccess();
+    return () => { activeRequest = false; };
+  }, [player?.id, supabase]);
 
   useEffect(() => {
     if (active !== "Players") return;
@@ -317,6 +334,7 @@ const [username, setUsername] = useState("");
     { label: "Tournaments", icon: Trophy },
     { label: "Leaderboards", icon: Medal },
     { label: "Players", icon: Users },
+    ...(isAdmin ? [{ label: "Admin Lab", icon: ShieldCheck }] : []),
   ];
   if (authLoading) {
     return (
@@ -470,7 +488,38 @@ const [username, setUsername] = useState("");
               </div>
             )}
           </div>
-          {active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
+          {active === "Admin Lab" ? (
+            <div className="match-list">
+              <div className="empty-panel" style={{ textAlign: "left", padding: 24 }}>
+                <ShieldCheck size={28} />
+                <h3>VYPR Admin Test Lab</h3>
+                <p>This is a private practice area for testing the challenge journey before other players join. Everything here is simulated in this browser: it does not create database challenges, change anyone's Match Points, or send payouts.</p>
+                {!adminCheckDone ? <p>Checking administrator access...</p> : !isAdmin ? <p>Administrator access could not be confirmed. This area is unavailable.</p> : (
+                  <div style={{ width: "100%", marginTop: 12 }}>
+                    <label style={{ display: "block", marginBottom: 14 }}>Choose a test:
+                      <select value={testScenario} onChange={(e) => { setTestScenario(e.target.value); setTestStep(0); }} style={{ display: "block", width: "100%", marginTop: 6 }}>
+                        <option value="agreement">Both players agree — winner payout</option>
+                        <option value="dispute">Players disagree — admin review</option>
+                        <option value="void">Admin voids match — refund both players</option>
+                      </select>
+                    </label>
+                    <div style={{ border: "1px solid rgba(255,255,255,.14)", borderRadius: 12, padding: 16, marginBottom: 14 }}>
+                      <b>Practice match</b>
+                      <p style={{ margin: "8px 0" }}>Test Player A vs Test Player B · Dead by Daylight · 100 Match Points each</p>
+                      <p style={{ margin: "8px 0" }}>Status: <strong>{testStep === 0 ? "Not started" : testStep === 1 ? "Accepted" : testStep === 2 ? "Waiting for second report" : testStep === 3 ? (testScenario === "dispute" ? "Disputed — admin review" : "Awaiting verification") : "Test completed"}</strong></p>
+                      <p style={{ margin: "8px 0" }}>Test ledger: {testStep < 4 ? "No simulated transaction yet" : testScenario === "void" ? "100 points refunded to each test player (200 total)" : testScenario === "dispute" ? "Admin selected Test Player A; 200-point pot awarded in simulation" : "200-point pot awarded to Test Player A in simulation"}</p>
+                    </div>
+                    {testStep === 0 ? <button className="primary-btn" onClick={() => setTestStep(1)}>1. Create and accept test challenge</button> :
+                     testStep === 1 ? <button className="primary-btn" onClick={() => setTestStep(2)}>2. Submit Test Player A's result</button> :
+                     testStep === 2 ? <button className="primary-btn" onClick={() => setTestStep(3)}>3. Submit Test Player B's {testScenario === "dispute" ? "conflicting" : "matching"} result</button> :
+                     testStep === 3 ? <button className="primary-btn" onClick={() => setTestStep(4)}>{testScenario === "void" ? "4. Simulate admin void and refunds" : testScenario === "dispute" ? "4. Simulate admin review and resolution" : "4. Simulate verification and winner payout"}</button> :
+                     <button className="outline-btn" onClick={() => setTestStep(0)}>Run this test again</button>}
+                    <button className="outline-btn" style={{ marginLeft: 8 }} onClick={() => setTestStep(0)}>Reset test</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
            active === "Leaderboards" ? <div className="empty-panel"><Medal size={28}/><h3>Rankings are coming online</h3><p>Verified results will power game-specific player rankings.</p></div> :
                       active === "Players" ? (
              <div className="match-list">
