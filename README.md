@@ -1,46 +1,78 @@
-# VYPR Gaming — Starter Project
+# VYPR Gaming
 
-A responsive Next.js development starter for VYPR Gaming, an independent competitive gaming platform.
+**YOUR SKILL. YOUR RIVAL. YOUR ARENA.**
 
-## Current status
-This is an early development foundation with a clickable frontend preview:
-- Purple/black VYPR visual identity
-- Discover dashboard
-- Game catalog: Call of Duty, Fortnite, NBA 2K, Madden, Rocket League, Apex Legends, Other Games
-- Practice challenge creation
-- Search and game filtering
-- Placeholder navigation for tournaments, leaderboards and players
-- Explicit preview-mode notice
+VYPR Gaming is a Next.js 15 esports-community application backed by Supabase. The current deployment is a development preview, not a production-ready competition or payments platform.
 
-**This is not a production-ready application.** Authentication, database policies, real-time matchmaking, tournament engine, moderation tooling, and operational controls still need implementation and testing.
+## Implemented in the current codebase
 
-**No real-money functionality exists.** No deposits, wagers, cash prizes, escrow, wallet ledger, or withdrawals are implemented. Do not add or activate money movement before the legal, regulatory, publisher, and payment-provider gates are cleared.
+- Supabase email/password sign-up and sign-in
+- Password-reset request and recovery flow (requires Supabase email-template and redirect configuration)
+- Player profiles, public player directory, and public gaming-account details
+- Game catalog with game-specific challenge modes
+- Private free challenges
+- Private Match Points challenges with server-side stake handling
+- Challenge acceptance and decline
+- Player result reports, opponent confirmation, and dispute status
+- Admin-only simulated challenge test lab
+- Defensive handling for incomplete public player profiles
+- Responsive dashboard styling and VYPR branding
 
-## Run locally
-1. Install Node.js 20 or later.
-2. Extract this project.
-3. In the project folder run `npm install`.
-4. Run `npm run dev`.
-5. Open `http://localhost:3000`.
+## Not yet production-ready
 
-The frontend preview runs without Supabase credentials. Supabase integration is the next backend milestone.
+The following areas are still incomplete or require backend work and live testing:
 
-## Connect Supabase
-1. Create a Supabase project.
-2. Copy `.env.example` to `.env.local`.
-3. Add your project URL and anon key.
-4. Review `supabase/schema.sql` and apply it in a development project only.
-5. Write and test Row Level Security policies before connecting user-facing data.
+- Real tournament creation, registration, brackets, scheduling, and results
+- Live leaderboards and verified ranking calculations
+- Team management and team-vs-team challenge flows
+- Real admin dispute-resolution interface and end-to-end settlement verification
+- Evidence file uploads and moderation tools
+- Announcements and admin publishing controls
+- Help/support center
+- Premium subscriptions, rewards redemption, and Stripe billing
+- Real-money deposits, escrow, wagers, payouts, and withdrawals
+- Production security review, abuse prevention, monitoring, backups, and full end-to-end tests
 
-Never put a Supabase service-role key in frontend code.
+The Admin Test Lab is a browser-only simulation. It does not create database records or move Match Points.
 
-## Suggested next build steps
-1. Confirm business entity and name/domain clearance.
-2. Create Supabase project and authentication flow.
-3. Implement profile onboarding and tested RLS.
-4. Implement challenge lifecycle and real-time updates.
-5. Implement result evidence, dispute and admin workflows.
-6. Build tournaments and rankings.
-7. Complete legal and publisher approval work before any paid competition.
+## Environment variables
 
-See `docs/ARCHITECTURE.md` and `docs/LEGAL_AND_PUBLISHER_GATES.md`.
+Configure these in Vercel for the production deployment:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- Either `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (recommended for new projects) or `NEXT_PUBLIC_SUPABASE_ANON_KEY` (legacy key name)
+
+Never place a Supabase service-role or secret key in a `NEXT_PUBLIC_*` variable or browser code.
+
+## Supabase authentication setup
+
+The application sends password recovery through:
+
+`/auth/callback?next=/auth/reset-password`
+
+In Supabase Authentication URL configuration:
+
+1. Set the Site URL to `https://vypr-gaming.vercel.app`.
+2. Add the production callback URL `https://vypr-gaming.vercel.app/auth/callback` to the allowed redirect URLs. Add any preview callback URLs only if preview deployments are intentionally used.
+3. In the password-recovery email template, make the action link use Supabase's `{{ .ConfirmationURL }}` variable, for example:
+   `<a href="{{ .ConfirmationURL }}">Reset your password</a>`
+4. Keep the Supabase project URL and public client key in Vercel environment variables, then redeploy after changing them.
+
+The email template and Supabase project settings are outside this Git repository and must be verified in the connected Supabase project.
+
+## Local development
+
+Requires Node.js 20 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+A GitHub Actions build workflow is included at `.github/workflows/ci.yml`. Build execution still needs to be confirmed in the repository's Actions settings.
+
+## Important security boundary
+
+Match Points are an internal game-point balance, separate from VYPR Rewards Points. Real-money features must remain disabled until payment processing, server-side controls, security review, and all applicable legal and publisher requirements are independently verified. Never trust client-side balances or client-submitted match outcomes to move money.
