@@ -418,7 +418,24 @@ export default function ProfilePage() {
             Build your player identity and connect your gaming accounts.
           </p>
         </header>
-
+          <button
+            onClick={() =>
+              router.push(`/players/${encodeURIComponent(username)}`)
+            }
+            disabled={!username.trim()}
+            style={{
+              marginTop: 14,
+              background: "transparent",
+              color: "#c5a7ff",
+              border: "1px solid #7652a8",
+              borderRadius: 9,
+              padding: "10px 14px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            View my public profile
+          </button>
         {error && (
           <div
             style={{
