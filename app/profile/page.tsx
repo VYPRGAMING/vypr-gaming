@@ -259,15 +259,13 @@ export default function ProfilePage() {
     setError("");
     setMessage("");
 
-    const { data, error: addError } = await supabase
-      .from("player_gaming_ids")
-      .insert({
+    const { data, error: addError } = await       .insert({
         player_id: userId,
         platform,
+        gaming_id: gamerTag.trim(),
         gamer_tag: gamerTag.trim(),
         is_public: gamingIdPublic,
       })
-      .select()
       .single();
 
     if (addError) {
