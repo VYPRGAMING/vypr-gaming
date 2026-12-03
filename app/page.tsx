@@ -121,6 +121,9 @@ const [username, setUsername] = useState("");
   const [rewardsBalance, setRewardsBalance] = useState(0);
   const [rewardsTransactions, setRewardsTransactions] = useState<any[]>([]);
   const [entryCredits, setEntryCredits] = useState<any[]>([]);
+  const [rewardRedemptions, setRewardRedemptions] = useState<any[]>([]);
+  const [rewardActionBusy, setRewardActionBusy] = useState<string | null>(null);
+  const [rewardActionMessage, setRewardActionMessage] = useState("");
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [rewardsError, setRewardsError] = useState("");
   const [specialCode, setSpecialCode] = useState("");
@@ -234,6 +237,47 @@ const [username, setUsername] = useState("");
     return () => { activeRequest = false; };
   }, [active, supabase]);
 
+  async function redeemReward(rewardType: string) {
+    setRewardActionBusy(rewardType);
+    setRewardActionMessage("");
+    try {
+      const response = await fetch("/api/redeem-reward", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rewardType }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "We couldn't redeem that reward.");
+      setRewardsBalance(current => Math.max(0, current - Number(result.pointsSpent || 0)));
+      const now = new Date();
+      const month = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      setRewardRedemptions(current => [{
+        id: result.redemptionId,
+        reward_type: rewardType,
+        points_spent: Number(result.pointsSpent || 0),
+        redemption_month: month,
+        status: result.status,
+        created_at: now.toISOString(),
+      }, ...current]);
+      if (rewardType === "major_tournament_3_off" || rewardType === "major_tournament_free_entry") {
+        setEntryCredits(current => [{
+          id: "pending-" + result.redemptionId,
+          source: rewardType === "major_tournament_3_off" ? "rewards_500_major_discount" : "rewards_1500_major_free_entry",
+          status: "available",
+          credit_type: rewardType === "major_tournament_3_off" ? "discount" : "free_entry",
+          discount_cents: rewardType === "major_tournament_3_off" ? 300 : 0,
+          created_at: now.toISOString(),
+          redeemed_at: null,
+        }, ...current]);
+      }
+      setRewardActionMessage(result.message || "Reward redeemed successfully.");
+    } catch (error) {
+      setRewardActionMessage(error instanceof Error ? error.message : "We couldn't redeem that reward.");
+    } finally {
+      setRewardActionBusy(null);
+    }
+  }
+
   async function redeemSpecialCode() {
     if (!specialCode.trim()) {
       setSpecialCodeMessage("Enter a code first.");
@@ -266,18 +310,20 @@ const [username, setUsername] = useState("");
     async function loadRewards() {
       setRewardsLoading(true);
       setRewardsError("");
-      const [accountResult, transactionsResult, creditsResult] = await Promise.all([
+      const [accountResult, transactionsResult, creditsResult, redemptionsResult] = await Promise.all([
         supabase.from("vypr_rewards_accounts").select("balance").eq("player_id", player.id).maybeSingle(),
         supabase.from("vypr_rewards_transactions").select("id,points_change,transaction_type,description,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(25),
-        supabase.from("tournament_entry_credits").select("id,source,status,created_at,redeemed_at").eq("player_id", player.id).order("created_at", { ascending: false }),
+        supabase.from("tournament_entry_credits").select("id,source,status,credit_type,discount_cents,created_at,redeemed_at").eq("player_id", player.id).order("created_at", { ascending: false }),
+        supabase.from("vypr_reward_redemptions").select("id,reward_type,points_spent,redemption_month,status,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(12),
       ]);
       if (!activeRequest) return;
-      if (accountResult.error || transactionsResult.error || creditsResult.error) {
-        setRewardsError(accountResult.error?.message || transactionsResult.error?.message || creditsResult.error?.message || "Rewards could not be loaded.");
+      if (accountResult.error || transactionsResult.error || creditsResult.error || redemptionsResult.error) {
+        setRewardsError(accountResult.error?.message || transactionsResult.error?.message || creditsResult.error?.message || redemptionsResult.error?.message || "Rewards could not be loaded.");
       } else {
         setRewardsBalance(accountResult.data?.balance || 0);
         setRewardsTransactions(transactionsResult.data || []);
         setEntryCredits(creditsResult.data || []);
+        setRewardRedemptions(redemptionsResult.data || []);
       }
       setRewardsLoading(false);
     }
@@ -967,16 +1013,27 @@ const [username, setUsername] = useState("");
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">REDEMPTION TIERS</div>
                 <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>250 points</b><span style={{ color: "#a99bb8" }}>$2 off one Premium month</span></div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>500 points</b><span style={{ color: "#a99bb8" }}>$3 off an eligible major tournament</span></div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>1,000 points</b><span style={{ color: "#a99bb8" }}>One free Premium month</span></div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>1,500 points</b><span style={{ color: "#a99bb8" }}>One free eligible major tournament</span></div>
+                  {[
+                    { cost: 250, type: "premium_2_off", title: "$2 off one Premium month" },
+                    { cost: 500, type: "major_tournament_3_off", title: "$3 off an eligible major tournament" },
+                    { cost: 1000, type: "premium_free_month", title: "One free Premium month" },
+                    { cost: 1500, type: "major_tournament_free_entry", title: "One free eligible major tournament" },
+                  ].map(reward => (
+                    <div key={reward.type} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033" }}>
+                      <span><b>{reward.cost.toLocaleString()} points</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{reward.title}</small></span>
+                      <button type="button" className="primary-btn" disabled={rewardActionBusy !== null || rewardsBalance < reward.cost || rewardRedemptions.some(item => item.redemption_month === new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10) && item.status !== "cancelled")} onClick={() => redeemReward(reward.type)}>
+                        {rewardActionBusy === reward.type ? "Redeeming..." : "Redeem"}
+                      </button>
+                    </div>
+                  ))}
                 </div>
+                {rewardRedemptions.some(item => item.redemption_month === new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10) && item.status !== "cancelled") && <p style={{ color: "#f0c98b", fontSize: 11, margin: "12px 0 0" }}>You have already redeemed a reward this calendar month. You can redeem another after the month resets.</p>}
+                {rewardActionMessage && <p role="status" style={{ color: "#c7a8ff", fontSize: 12, margin: "12px 0 0" }}>{rewardActionMessage}</p>}
                 <p style={{ color: "#a99bb8", fontSize: 11, margin: "14px 0 0" }}>One reward redemption per calendar month across all reward types. Points can continue to be earned while a reward is active.</p>
               </div>
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">TOURNAMENT ENTRY CREDITS</div>
-                {entryCredits.length ? entryCredits.map((credit) => <div key={credit.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>{credit.source === "founder_promotion" ? "Founding Member entry" : "Tournament entry credit"}</span><b style={{ color: credit.status === "available" ? "#b8f7ce" : "#a99bb8" }}>{credit.status}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No tournament entry credits yet.</p>}
+                {entryCredits.length ? entryCredits.map((credit) => <div key={credit.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>{credit.source === "founder_promotion" ? "Founding Member entry" : credit.credit_type === "discount" ? "$3 major-tournament discount" : credit.source === "rewards_1500_major_free_entry" ? "Free major-tournament entry" : "Tournament entry credit"}</span><b style={{ color: credit.status === "available" ? "#b8f7ce" : "#a99bb8" }}>{credit.status}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No tournament entry credits yet.</p>}
               </div>
               <div style={{ padding: 18 }}>
                 <div className="eyebrow">RECENT ACTIVITY</div>
