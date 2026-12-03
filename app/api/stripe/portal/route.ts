@@ -21,7 +21,7 @@ export async function POST() {
     const authClient = createServerClient(supabaseUrl, anonKey, {
       cookies: {
         getAll: () => cookieStore.getAll(),
-        setAll: (values) => values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)),
+        setAll: (values: { name: string; value: string; options: any }[]) => values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)),
       },
     });
     const { data: authData, error: authError } = await authClient.auth.getUser();
