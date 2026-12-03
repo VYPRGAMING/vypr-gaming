@@ -741,6 +741,13 @@ const [username, setUsername] = useState("");
           </div>
 
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")}>×</button></div>}
+          {announcements.length > 0 && <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
+            {announcements.map(item => <div key={item.id} style={{ background: "#211631", border: "1px solid #60427d", borderLeft: "3px solid #b58af3", borderRadius: 9, padding: "12px 15px" }}>
+              <div style={{ color: "#cba8ff", fontSize: 9, letterSpacing: 1.8, fontWeight: 800 }}>VYPR ANNOUNCEMENT</div>
+              <b style={{ display: "block", marginTop: 5, fontSize: 13 }}>{item.title}</b>
+              <p style={{ color: "#c8bdd5", fontSize: 11, lineHeight: 1.6, margin: "5px 0 0", whiteSpace: "pre-wrap" }}>{item.message}</p>
+            </div>)}
+          </div>}
 
           <div className="hero">
             <div className="hero-glow"></div><div className="hero-content">
