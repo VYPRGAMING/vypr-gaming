@@ -650,6 +650,35 @@ const [username, setUsername] = useState("");
           </div>
           {active === "Admin Lab" ? (
             <div className="match-list">
+              <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
+                <div className="eyebrow"><ShieldCheck size={14}/> LIVE MODERATION</div>
+                <h3 style={{ margin: "7px 0" }}>Disputed private challenges</h3>
+                {!adminCheckDone ? <p>Checking administrator access...</p> : !isAdmin ? <p>Administrator access could not be confirmed.</p> :
+                  adminDisputes.length === 0 ? <p style={{ color: "#a99bb8", fontSize: 11 }}>No disputed challenges need review right now.</p> :
+                  adminDisputes.map(challenge => {
+                    const reports = adminDisputeReports.filter(report => report.challenge_id === challenge.id);
+                    const challengerName = challengeProfiles[challenge.challenger_id] || "Challenger";
+                    const challengedName = challenge.challenged_player_id ? challengeProfiles[challenge.challenged_player_id] || "Opponent" : "Team opponent";
+                    return <div key={challenge.id} style={{ border: "1px solid #49365f", borderRadius: 10, padding: 14, marginTop: 12, background: "#171224" }}>
+                      <b>{challengerName} vs {challengedName}</b>
+                      <p style={{ color: "#b8a9c8", fontSize: 10, margin: "6px 0" }}>{challenge.game_title} · {challenge.game_mode || "Custom"} · {challenge.wager_points > 0 ? challenge.wager_points + " Match Points each" : "Free challenge"}</p>
+                      {reports.map(report => <div key={report.id} style={{ padding: 9, marginTop: 7, borderRadius: 7, background: "#0f0b17", fontSize: 10 }}>
+                        <b>{report.submitted_side === "challenger" ? challengerName : challengedName}</b> reported winner: <strong>{report.reported_winner === "challenger" ? challengerName : challengedName}</strong>
+                        {report.reported_score && <span> · Score: {report.reported_score}</span>}
+                        {report.notes && <p style={{ margin: "5px 0 0", color: "#a99bb8" }}>{report.notes}</p>}
+                        {report.evidence_url && <a href={report.evidence_url} target="_blank" rel="noreferrer" style={{ color: "#c5a0ff" }}>View evidence</a>}
+                      </div>)}
+                      <label style={{ display: "block", fontSize: 10, marginTop: 10, color: "#c9b9d8" }}>Resolution reason
+                        <textarea value={adminResolutionReason[challenge.id] || ""} onChange={e => setAdminResolutionReason(current => ({ ...current, [challenge.id]: e.target.value }))} maxLength={1000} rows={2} placeholder="Explain the evidence and decision..." style={{ display: "block", width: "100%", marginTop: 5, background: "#090811", color: "white", border: "1px solid #40334f", borderRadius: 7, padding: 9 }} />
+                      </label>
+                      <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 9 }}>
+                        <button className="primary-btn" disabled={adminResolveBusy === challenge.id} onClick={() => resolveAdminChallenge(challenge, "challenger")}>Award challenger</button>
+                        <button className="outline-btn" disabled={adminResolveBusy === challenge.id} onClick={() => resolveAdminChallenge(challenge, "challenged")}>Award opponent</button>
+                        <button className="outline-btn" disabled={adminResolveBusy === challenge.id} onClick={() => resolveAdminChallenge(challenge, "void")}>Void and refund</button>
+                      </div>
+                    </div>;
+                  })}
+              </div>
               <div className="empty-panel" style={{ textAlign: "left", padding: 24 }}>
                 <ShieldCheck size={28} />
                 <h3>VYPR Admin Test Lab</h3>
