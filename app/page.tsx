@@ -52,6 +52,14 @@ type LeaderboardEntry = {
   avatar_url: string | null;
   verified_tournament_wins: number;
 };
+type Announcement = {
+  id: string;
+  title: string;
+  message: string;
+  is_published: boolean;
+  published_at: string | null;
+  created_at: string;
+};
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -110,6 +118,12 @@ const [username, setUsername] = useState("");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardError, setLeaderboardError] = useState("");
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [adminAnnouncements, setAdminAnnouncements] = useState<Announcement[]>([]);
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementMessage, setAnnouncementMessage] = useState("");
+  const [announcementSaving, setAnnouncementSaving] = useState(false);
+  const [announcementBusyId, setAnnouncementBusyId] = useState<string | null>(null);
   const [testScenario, setTestScenario] = useState("agreement");
   const [testStep, setTestStep] = useState(0);
 
@@ -161,6 +175,38 @@ const [username, setUsername] = useState("");
       else setAdminDisputeReports((reports || []) as ChallengeReport[]);
     }
     loadAdminDisputes();
+    return () => { activeRequest = false; };
+  }, [active, isAdmin, supabase]);
+
+  useEffect(() => {
+    if (!player?.id) return;
+    let activeRequest = true;
+    async function loadAnnouncements() {
+      const { data, error } = await supabase.from("vypr_announcements")
+        .select("id,title,message,is_published,published_at,created_at")
+        .eq("is_published", true)
+        .order("published_at", { ascending: false })
+        .limit(3);
+      if (!activeRequest) return;
+      if (error) setNotice("Couldn't load VYPR announcements: " + error.message);
+      else setAnnouncements((data || []) as Announcement[]);
+    }
+    loadAnnouncements();
+    return () => { activeRequest = false; };
+  }, [player?.id, supabase]);
+
+  useEffect(() => {
+    if (active !== "Admin Lab" || !isAdmin) return;
+    let activeRequest = true;
+    async function loadAdminAnnouncements() {
+      const { data, error } = await supabase.from("vypr_announcements")
+        .select("id,title,message,is_published,published_at,created_at")
+        .order("created_at", { ascending: false });
+      if (!activeRequest) return;
+      if (error) setNotice("Couldn't load announcements for administration: " + error.message);
+      else setAdminAnnouncements((data || []) as Announcement[]);
+    }
+    loadAdminAnnouncements();
     return () => { activeRequest = false; };
   }, [active, isAdmin, supabase]);
 
@@ -426,6 +472,68 @@ const [username, setUsername] = useState("");
         setChallengeProfiles(names);
       }
     }
+  }
+
+  async function publishAnnouncement(e: React.FormEvent) {
+    e.preventDefault();
+    if (!player?.id) return;
+    if (announcementTitle.trim().length < 3 || announcementMessage.trim().length < 3) {
+      setNotice("Enter an announcement title and message.");
+      return;
+    }
+    setAnnouncementSaving(true);
+    const { error } = await supabase.from("vypr_announcements").insert({
+      title: announcementTitle.trim(),
+      message: announcementMessage.trim(),
+      is_published: true,
+      created_by: player.id,
+      published_at: new Date().toISOString(),
+    });
+    setAnnouncementSaving(false);
+    if (error) {
+      setNotice("Couldn't publish announcement: " + error.message);
+      return;
+    }
+    setAnnouncementTitle("");
+    setAnnouncementMessage("");
+    setNotice("Announcement published for VYPR players.");
+    const { data } = await supabase.from("vypr_announcements")
+      .select("id,title,message,is_published,published_at,created_at")
+      .order("created_at", { ascending: false });
+    setAdminAnnouncements((data || []) as Announcement[]);
+    const { data: publicData } = await supabase.from("vypr_announcements")
+      .select("id,title,message,is_published,published_at,created_at")
+      .eq("is_published", true).order("published_at", { ascending: false }).limit(3);
+    setAnnouncements((publicData || []) as Announcement[]);
+  }
+
+  async function updateAnnouncement(announcement: Announcement, publish: boolean) {
+    setAnnouncementBusyId(announcement.id);
+    const { error } = await supabase.from("vypr_announcements").update({
+      is_published: publish,
+      published_at: publish ? new Date().toISOString() : null,
+    }).eq("id", announcement.id);
+    setAnnouncementBusyId(null);
+    if (error) { setNotice("Couldn't update announcement: " + error.message); return; }
+    const { data } = await supabase.from("vypr_announcements")
+      .select("id,title,message,is_published,published_at,created_at").order("created_at", { ascending: false });
+    setAdminAnnouncements((data || []) as Announcement[]);
+    const { data: publicData } = await supabase.from("vypr_announcements")
+      .select("id,title,message,is_published,published_at,created_at")
+      .eq("is_published", true).order("published_at", { ascending: false }).limit(3);
+    setAnnouncements((publicData || []) as Announcement[]);
+    setNotice(publish ? "Announcement published." : "Announcement unpublished.");
+  }
+
+  async function deleteAnnouncement(announcement: Announcement) {
+    if (!window.confirm("Permanently delete this announcement?")) return;
+    setAnnouncementBusyId(announcement.id);
+    const { error } = await supabase.from("vypr_announcements").delete().eq("id", announcement.id);
+    setAnnouncementBusyId(null);
+    if (error) { setNotice("Couldn't delete announcement: " + error.message); return; }
+    setAdminAnnouncements(current => current.filter(item => item.id !== announcement.id));
+    setAnnouncements(current => current.filter(item => item.id !== announcement.id));
+    setNotice("Announcement deleted.");
   }
 
   async function resolveAdminChallenge(challenge: PrivateChallenge, resolution: "challenger" | "challenged" | "void") {
