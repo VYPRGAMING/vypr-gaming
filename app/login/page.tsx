@@ -80,7 +80,7 @@ export default function LoginPage() {
         if (error) throw error;
         setMessage(specialCode.trim().toUpperCase() === "ODIN23"
           ? "Account created! ODIN23 is active: your first 200 Match Points have been added. Daily rewards continue for up to 365 days."
-          : "Account created! Check your email if confirmation is required. If you qualify for FIRST20, your one-time 150-point code will be sent separately.");
+          : "Account created! Check your email if confirmation is required. If you qualify for FIRST20, your one-time 150-point code will be included in your VYPR signup email.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
