@@ -151,6 +151,14 @@ export async function POST(request: NextRequest) {
         }, { onConflict: "player_id" });
         if (entitlementError) throw new Error("Could not sync VYPR Premium entitlement.");
 
+        // A pending Rewards credit is attached to this Stripe customer and will reduce the next invoice.
+        const { error: rewardSyncError } = await admin
+          .from("vypr_reward_redemptions")
+          .update({ status: "applied", applied_at: new Date().toISOString() })
+          .eq("player_id", resolvedUserId)
+          .eq("status", "pending_checkout");
+        if (rewardSyncError) throw new Error("Could not sync the VYPR Rewards credit.");
+
         // Award the founding-member bonus only after the subscription becomes paid and active.
         // The database function enforces the first-20 limit and prevents duplicate awards per player.
         if (subscription.status === "active") {
