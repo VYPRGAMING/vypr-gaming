@@ -14,3 +14,21 @@
 
 .game-art.cod{background:linear-gradient(140deg,#344b56,#17101f)}
 .game-art.sports{background:linear-gradient(140deg,#5a3b24,#1b1426)}
+
+
+/* Keep the complete create-challenge form reachable on short and mobile screens. */
+.modal-backdrop{overflow-y:auto;align-items:start}
+.modal{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
+.modal form{padding-bottom:4px}
+.modal form>.primary-btn.full{position:sticky;bottom:0;z-index:2;min-height:48px;box-shadow:0 -8px 18px #151020,0 7px 22px #7537c333}
+@media(max-width:700px){
+  .modal-backdrop{padding:10px;align-items:start}
+  .modal{width:100%;max-height:calc(100dvh - 20px);padding:17px;border-radius:12px}
+  .modal-head{margin-bottom:14px}
+  .modal form{gap:11px}
+  .modal label{font-size:11px}
+  .modal select,.modal input,.modal textarea{min-height:42px}
+  .modal textarea{min-height:76px}
+  .practice-warning{align-items:flex-start}
+  .modal form>.primary-btn.full{position:sticky;bottom:0;min-height:50px}
+}
