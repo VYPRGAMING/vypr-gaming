@@ -1034,6 +1034,7 @@ const [username, setUsername] = useState("");
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">TOURNAMENT ENTRY CREDITS</div>
                 {entryCredits.length ? entryCredits.map((credit) => <div key={credit.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>{credit.source === "founder_promotion" ? "Founding Member entry" : credit.credit_type === "discount" ? "$3 major-tournament discount" : credit.source === "rewards_1500_major_free_entry" ? "Free major-tournament entry" : "Tournament entry credit"}</span><b style={{ color: credit.status === "available" ? "#b8f7ce" : "#a99bb8" }}>{credit.status}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No tournament entry credits yet.</p>}
+                <p style={{ color: "#a99bb8", fontSize: 11, margin: "10px 0 0" }}>Major-tournament credits are saved to your account. Paid tournament checkout is still disabled; the $3 discount will become usable when that checkout is enabled. Free-entry credits apply only to major events marked eligible by VYPR.</p>
               </div>
               <div style={{ padding: 18 }}>
                 <div className="eyebrow">RECENT ACTIVITY</div>
