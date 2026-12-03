@@ -171,11 +171,14 @@ const [username, setUsername] = useState("");
         <header className="topbar">
           <button className="hamburger" onClick={() => setMobileNav(true)}><Menu/></button>
           <div className="breadcrumb">VYPR <span>/</span> {active}</div>
-          <div className="top-actions"><div className="preview-pill"><span></span> SIGNED IN</div><button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button><div className="avatar small">
-  {(player.user_metadata?.username || "VG").slice(0, 2).toUpperCase()}
-</div>
+                    <div className="top-actions">
+            <div className="preview-pill"><span></span> SIGNED IN</div>
+            <button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button>
+            <div className="avatar small">
+              {(player.user_metadata?.username || "VG").slice(0, 2).toUpperCase()}
+            </div>
+          </div>
         </header>
-
         <div className="content">
           <div className="welcome-row">
             <div><div className="eyebrow"><Zap size={13}/> THE NEXT MATCH IS YOURS</div><h1>Find your <em>rival.</em></h1><p className="subhead">Jump into the arena. Prove your skill. Build your legacy.</p></div>
