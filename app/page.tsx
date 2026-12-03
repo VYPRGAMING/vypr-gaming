@@ -132,7 +132,13 @@ const [username, setUsername] = useState("");
       if (error) {
         setDirectoryError(error.message);
       } else {
-        setDirectoryProfiles((data || []) as DirectoryProfile[]);
+        const safeProfiles = ((data || []) as any[]).filter(Boolean).map((profile) => ({
+          ...profile,
+          username: typeof profile.username === "string" ? profile.username : "",
+          display_name: typeof profile.display_name === "string" ? profile.display_name : null,
+          favorite_games: Array.isArray(profile.favorite_games) ? profile.favorite_games : [],
+        }));
+        setDirectoryProfiles(safeProfiles as DirectoryProfile[]);
       }
 
       setDirectoryLoading(false);
@@ -562,14 +568,14 @@ const [username, setUsername] = useState("");
                            }}
                          />
                        ) : (
-                         (profile.display_name || profile.username)
+                         (profile.display_name || profile.username || "VG")
                            .slice(0, 2)
                            .toUpperCase()
                        )}
                      </div>
 
                      <div className="match-main">
-                       <b>{profile.display_name || profile.username}</b>
+                       <b>{profile.display_name || profile.username || "VYPR Player"}</b>
                        <span>@{profile.username}</span>
                        {(profile.region || profile.country) && (
                          <span>
@@ -677,7 +683,7 @@ const [username, setUsername] = useState("");
         <form onSubmit={createChallenge}>
           <label>Choose opponent<select required value={selectedOpponent} onChange={e => setSelectedOpponent(e.target.value)}>
             <option value="">{opponentProfiles.length ? "Select a VYPR player" : "No public players available yet"}</option>
-            {opponentProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.display_name || profile.username} (@{profile.username})</option>)}
+            {opponentProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.display_name || profile.username || "VYPR Player"} (@{profile.username})</option>)}
           </select></label>
           <label>Game<select value={form.game} onChange={e => { const nextGame = e.target.value; const nextModes = gameCatalog.find(game => game.name === nextGame)?.modes || ["Custom"]; setForm({...form,game:nextGame,mode:nextModes[0]}); }}>{gameCatalog.map(game => <option key={game.name} value={game.name}>{game.name}</option>)}</select></label>
           <label>Game mode<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})} required>{availableModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>
