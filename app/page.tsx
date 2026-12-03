@@ -728,6 +728,7 @@ const [username, setUsername] = useState("");
         <div className="side-label space-top">YOUR ACCOUNT</div>
         <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
         <button className="nav-item" onClick={() => router.push("/support")}><CircleHelp size={18}/><span>Help & Support</span></button>
+        <button className="nav-item" onClick={() => router.push("/invite")}><Users size={18}/><span>Invite Friends</span></button>
         <button className="nav-item" onClick={() => router.push("/premium")}><Zap size={18}/><span>VYPR Premium</span></button>
         <button className="nav-item" onClick={() => setNotice("Cash wallet features are not connected yet. Match Points challenges are available; real-money deposits and payouts are not enabled.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
         <div className="sidebar-bottom">
