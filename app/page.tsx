@@ -185,7 +185,17 @@ const [username, setUsername] = useState("");
       .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
       .or(`challenger_id.eq.${player.id},challenged_player_id.eq.${player.id}`)
       .order("created_at", { ascending: false });
-    if (!error) setChallenges((data || []) as PrivateChallenge[]);
+    if (!error) {
+      const rows = (data || []) as PrivateChallenge[];
+      setChallenges(rows);
+      const ids = Array.from(new Set(rows.flatMap(row => [row.challenger_id, row.challenged_player_id].filter(Boolean) as string[])));
+      if (ids.length) {
+        const { data: people } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
+        const names: Record<string, string> = {};
+        (people || []).forEach((person: any) => { names[person.id] = person.display_name || person.username || "VYPR Player"; });
+        setChallengeProfiles(names);
+      }
+    }
   }
 
   async function createChallenge(e: React.FormEvent) {
