@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [specialCode, setSpecialCode] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -69,12 +70,17 @@ export default function LoginPage() {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback`,
-            data: { username: username.trim() },
+            data: {
+              username: username.trim(),
+              special_reward_code: specialCode.trim().toUpperCase(),
+            },
           },
         });
 
         if (error) throw error;
-        setMessage("Account created! Check your email if confirmation is required.");
+        setMessage(specialCode.trim().toUpperCase() === "ODIN23"
+          ? "Account created! ODIN23 is active: your first 200 Match Points have been added. Daily rewards continue for up to 365 days."
+          : "Account created! Check your email if confirmation is required. If you qualify for FIRST20, your one-time 150-point code will be sent separately.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -82,6 +88,15 @@ export default function LoginPage() {
         });
 
         if (error) throw error;
+        if (specialCode.trim()) {
+          const { error: codeError, data: codeResult } = await supabase.rpc("redeem_vypr_special_code", {
+            p_code: specialCode.trim().toUpperCase(),
+          });
+          if (codeError) throw codeError;
+          setMessage(codeResult?.reward_type === "first20_rewards"
+            ? "FIRST20 redeemed! 150 Rewards Points have been added."
+            : "ODIN23 activated! Your first 200 Match Points have been added.");
+        }
         router.push("/");
         router.refresh();
       }
@@ -188,6 +203,21 @@ export default function LoginPage() {
               Forgot Password?
             </button>
           )}
+
+          <label style={{ display: "block", marginBottom: 18 }}>
+            Redeem code (optional)
+            <input
+              value={specialCode}
+              onChange={e => setSpecialCode(e.target.value.toUpperCase())}
+              placeholder="Enter ODIN23 or FIRST20"
+              autoCapitalize="characters"
+              maxLength={32}
+              style={inputStyle}
+            />
+            <span style={{ display: "block", color: "#aaa2b8", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
+              ODIN23 activates daily Match Points for eligible accounts. FIRST20 is a one-time 150 Rewards Point code sent to eligible founding members.
+            </span>
+          </label>
 
           <button disabled={loading} type="submit" style={{
             width: "100%",
