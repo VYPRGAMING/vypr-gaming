@@ -45,7 +45,7 @@ export default function PublicPlayerProfilePage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const params = useParams<{ username: string }>();
-  const username = params.username || "";
+  const username = decodeURIComponent(params.username || "").trim();
 
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [gamingIds, setGamingIds] = useState<PublicGamingId[]>([]);
