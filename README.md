@@ -18,6 +18,8 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase. Th
 - Admin-only simulated challenge test lab
 - Free solo tournament creation, player registration, and single-elimination bracket generation
 - Team creation, public recruitment listings, join requests, captain approvals, and team membership management
+- Admin-published VYPR announcements shown on the player dashboard
+- Leaderboard based on completed, verified solo tournament wins
 - Defensive handling for incomplete public player profiles
 - Responsive dashboard styling and VYPR branding
 
@@ -28,11 +30,11 @@ The following areas are still incomplete or require backend work and live testin
 - Team tournament registration and team roster workflows
 - Double-elimination, round-robin, and Swiss tournament formats
 - Tournament match dispute resolution and evidence-file uploads
-- Live leaderboards and verified ranking calculations
+- Expanded skill ratings, game-specific ranking calculations, and team leaderboard support
 - Team-vs-team challenges and team tournament registration
 - Full tournament moderation and end-to-end tournament settlement verification
 - Evidence file uploads and moderation tools
-- Announcements and admin publishing controls
+- Announcement scheduling and richer publishing controls
 - Help/support center
 - Premium subscriptions, rewards redemption, and Stripe billing
 - Real-money deposits, escrow, wagers, payouts, and withdrawals
