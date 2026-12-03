@@ -123,6 +123,9 @@ const [username, setUsername] = useState("");
   const [entryCredits, setEntryCredits] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [rewardsError, setRewardsError] = useState("");
+  const [specialCode, setSpecialCode] = useState("");
+  const [specialCodeBusy, setSpecialCodeBusy] = useState(false);
+  const [specialCodeMessage, setSpecialCodeMessage] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [adminAnnouncements, setAdminAnnouncements] = useState<Announcement[]>([]);
   const [announcementTitle, setAnnouncementTitle] = useState("");
@@ -230,6 +233,32 @@ const [username, setUsername] = useState("");
     loadLeaderboard();
     return () => { activeRequest = false; };
   }, [active, supabase]);
+
+  async function redeemSpecialCode() {
+    if (!specialCode.trim()) {
+      setSpecialCodeMessage("Enter a code first.");
+      return;
+    }
+    setSpecialCodeBusy(true);
+    setSpecialCodeMessage("");
+    try {
+      const { data, error } = await supabase.rpc("redeem_vypr_special_code", {
+        p_code: specialCode.trim().toUpperCase(),
+      });
+      if (error) throw error;
+      if (data?.reward_type === "first20_rewards") {
+        setRewardsBalance(current => current + Number(data.points || 150));
+        setSpecialCodeMessage("FIRST20 redeemed! 150 Rewards Points added.");
+      } else {
+        setSpecialCodeMessage("ODIN23 activated! Your first 200 Match Points have been added, with daily awards for up to 365 days.");
+      }
+      setSpecialCode("");
+    } catch (error) {
+      setSpecialCodeMessage(error instanceof Error ? error.message : "We couldn't redeem that code.");
+    } finally {
+      setSpecialCodeBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (active !== "Rewards" || !player?.id) return;
@@ -918,6 +947,22 @@ const [username, setUsername] = useState("");
                 <div className="eyebrow"><Wallet size={14}/> VYPR REWARDS</div>
                 <h3 style={{ margin: "8px 0", fontSize: 28 }}>{rewardsBalance.toLocaleString()} <span style={{ color: "#a99bb8", fontSize: 14 }}>points</span></h3>
                 <p style={{ color: "#a99bb8", margin: 0, fontSize: 12 }}>Earn Rewards Points through verified VYPR achievements and eligible promotions. These are separate from Match Points used in private challenges.</p>
+              </div>
+              <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
+                <div className="eyebrow">REDEEM A SPECIAL CODE</div>
+                <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                  <input
+                    value={specialCode}
+                    onChange={e => setSpecialCode(e.target.value.toUpperCase())}
+                    placeholder="ODIN23 or FIRST20"
+                    maxLength={32}
+                    style={{ flex: "1 1 180px", minWidth: 0, padding: 12, borderRadius: 8, border: "1px solid #40334f", background: "#090811", color: "white" }}
+                  />
+                  <button className="primary-btn" type="button" disabled={specialCodeBusy || !specialCode.trim()} onClick={redeemSpecialCode}>
+                    {specialCodeBusy ? "Redeeming..." : "Redeem code"}
+                  </button>
+                </div>
+                {specialCodeMessage && <p role="status" style={{ color: "#c7a8ff", fontSize: 12, marginBottom: 0 }}>{specialCodeMessage}</p>}
               </div>
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">REDEMPTION TIERS</div>
