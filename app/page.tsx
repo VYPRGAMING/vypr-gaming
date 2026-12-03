@@ -271,7 +271,36 @@ const [username, setUsername] = useState("");
           </div>
 
           <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Open challenges"}</h2></div>
-            <div className="match-tools"><div className="search-box"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search matches"/></div><select value={selectedGame} onChange={e => setSelectedGame(e.target.value)}><option>All Games</option>{games.map(g => <option key={g.name}>{g.name}</option>)}</select></div>
+                        {active === "Players" ? (
+              <div className="match-tools">
+                <div className="search-box">
+                  <Search size={16} />
+                  <input
+                    value={directoryQuery}
+                    onChange={(e) => setDirectoryQuery(e.target.value)}
+                    placeholder="Search players or games"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="match-tools">
+                <div className="search-box">
+                  <Search size={16} />
+                  <input
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Search matches"
+                  />
+                </div>
+                <select
+                  value={selectedGame}
+                  onChange={e => setSelectedGame(e.target.value)}
+                >
+                  <option>All Games</option>
+                  {games.map(g => <option key={g.name}>{g.name}</option>)}
+                </select>
+              </div>
+            )}
           </div>
           {active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
            active === "Leaderboards" ? <div className="empty-panel"><Medal size={28}/><h3>Rankings are coming online</h3><p>Verified results will power game-specific player rankings.</p></div> :
