@@ -45,6 +45,13 @@ type ChallengeReport = {
   reported_winner: string; reported_score: string | null; evidence_url: string | null;
   notes: string | null; created_at: string;
 };
+type LeaderboardEntry = {
+  player_id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  verified_tournament_wins: number;
+};
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -100,6 +107,9 @@ const [username, setUsername] = useState("");
   const [adminDisputeReports, setAdminDisputeReports] = useState<ChallengeReport[]>([]);
   const [adminResolutionReason, setAdminResolutionReason] = useState<Record<string, string>>({});
   const [adminResolveBusy, setAdminResolveBusy] = useState<string | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardError, setLeaderboardError] = useState("");
   const [testScenario, setTestScenario] = useState("agreement");
   const [testStep, setTestStep] = useState(0);
 
@@ -153,6 +163,22 @@ const [username, setUsername] = useState("");
     loadAdminDisputes();
     return () => { activeRequest = false; };
   }, [active, isAdmin, supabase]);
+
+  useEffect(() => {
+    if (active !== "Leaderboards") return;
+    let activeRequest = true;
+    async function loadLeaderboard() {
+      setLeaderboardLoading(true);
+      setLeaderboardError("");
+      const { data, error } = await supabase.rpc("get_vypr_leaderboard", { p_limit: 50 });
+      if (!activeRequest) return;
+      if (error) setLeaderboardError(error.message);
+      else setLeaderboard((data || []) as LeaderboardEntry[]);
+      setLeaderboardLoading(false);
+    }
+    loadLeaderboard();
+    return () => { activeRequest = false; };
+  }, [active, supabase]);
 
   useEffect(() => {
     if (active !== "Players") return;
@@ -720,7 +746,19 @@ const [username, setUsername] = useState("");
               </div>
             </div>
           ) : active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
-           active === "Leaderboards" ? <div className="empty-panel"><Medal size={28}/><h3>Rankings are coming online</h3><p>Verified results will power game-specific player rankings.</p></div> :
+           active === "Leaderboards" ? (
+             <div className="match-list">
+               <div style={{ padding: 15, color: "#a99bb8", fontSize: 10, borderBottom: "1px solid #342544" }}>Rankings are based on completed, verified tournament wins — not Match Points balances.</div>
+               {leaderboardLoading ? <div className="empty-panel"><Medal size={28}/><h3>Loading rankings...</h3><p>Checking verified tournament results.</p></div> :
+                leaderboardError ? <div className="empty-panel"><Medal size={28}/><h3>Couldn't load rankings</h3><p>{leaderboardError}</p></div> :
+                leaderboard.length === 0 ? <div className="empty-panel"><Medal size={28}/><h3>No verified wins yet</h3><p>Complete the first VYPR tournament and the leaderboard will start filling in.</p></div> :
+                leaderboard.map((entry, index) => <div key={entry.player_id} className="match-row">
+                  <div className="match-icon">{index + 1}</div>
+                  <div className="match-main"><b>{entry.display_name || entry.username}{entry.player_id === player?.id ? " (You)" : ""}</b><span>@{entry.username}</span></div>
+                  <div className="match-stake"><small>TOURNAMENT WINS</small><b>{entry.verified_tournament_wins}</b></div>
+                </div>)}
+             </div>
+           ) :
                       active === "Players" ? (
              <div className="match-list">
                {directoryLoading ? (
