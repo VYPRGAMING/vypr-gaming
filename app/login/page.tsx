@@ -14,7 +14,7 @@ const [password, setPassword] = useState("");
 const [username, setUsername] = useState("");
 const [message, setMessage] = useState("");
 const [loading, setLoading] = useState(false);
-const [resetMode, setResetMode] = useState(false);
+
   async function handlePasswordReset() {
   setLoading(true);
   setMessage("");
@@ -149,7 +149,23 @@ placeholder="At least 6 characters"
 style={inputStyle}
 />
 </label>
-
+{mode === "login" && (
+  <button
+    type="button"
+    onClick={handlePasswordReset}
+    disabled={loading || !email}
+    style={{
+      display: "block",
+      marginBottom: 18,
+      background: "none",
+      border: 0,
+      color: "#b58aff",
+      cursor: "pointer"
+    }}
+  >
+    Forgot Password?
+  </button>
+)}
 <button disabled={loading} type="submit" style={{
 width: "100%",
 padding: 15,
