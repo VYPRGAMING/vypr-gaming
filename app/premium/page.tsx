@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Crown, Loader2, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -25,7 +25,6 @@ const panel: React.CSSProperties = {
 export default function PremiumPage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [membership, setMembership] = useState<Membership | null>(null);
@@ -56,10 +55,10 @@ export default function PremiumPage() {
   }, [supabase, router]);
 
   useEffect(() => {
-    const state = searchParams.get("checkout");
+    const state = new URLSearchParams(window.location.search).get("checkout");
     if (state === "success") setMessage("Checkout finished. Your Premium membership will appear here as soon as Stripe confirms it.");
     if (state === "cancelled") setMessage("Checkout was cancelled. You have not been charged.");
-  }, [searchParams]);
+  }, []);
 
   async function startCheckout() {
     setBusy(true);
