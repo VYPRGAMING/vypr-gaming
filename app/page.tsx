@@ -137,7 +137,7 @@ const [username, setUsername] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
-  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom Match", rules: "" });
+  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", rules: "" });
   const [query, setQuery] = useState("");
 
 
@@ -217,22 +217,27 @@ const [username, setUsername] = useState("");
   async function createChallenge(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedOpponent) { setNotice("Choose a player to challenge first."); return; }
+    const wagerPoints = form.wagerType === "match_points" ? Number(form.wagerPoints) : 0;
+    if (!Number.isInteger(wagerPoints) || wagerPoints < 0 || wagerPoints > 100000 || (form.wagerType === "match_points" && wagerPoints < 1)) {
+      setNotice("Enter a whole-number Match Points wager from 1 to 100,000.");
+      return;
+    }
     setChallengeBusy(true);
     const { error } = await supabase.rpc("create_private_challenge", {
       p_challenged_player_id: selectedOpponent,
       p_game_title: form.game,
       p_game_mode: form.mode,
-      p_wager_points: 0,
+      p_wager_points: wagerPoints,
       p_rules: form.rules.trim() || null,
     });
     setChallengeBusy(false);
     if (error) { setNotice("Challenge wasn't created: " + error.message); return; }
     setShowCreate(false);
     setSelectedOpponent("");
-    setForm({ game: "Dead by Daylight", mode: "Custom match", rules: "" });
+    setForm({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", rules: "" });
     await refreshChallenges();
     setActive("My Matches");
-    setNotice("Your free challenge was sent! It will appear as pending until the other player responds.");
+    setNotice(wagerPoints > 0 ? `Your ${wagerPoints.toLocaleString()}-point challenge was sent. Your stake is held while the challenge is pending.` : "Your free challenge was sent! It will appear as pending until the other player responds.");
   }
 
   async function respondToChallenge(challengeId: string, action: "accept" | "decline") {
@@ -541,9 +546,11 @@ const [username, setUsername] = useState("");
           </select></label>
           <label>Game<select value={form.game} onChange={e => { const nextGame = e.target.value; const nextModes = gameCatalog.find(game => game.name === nextGame)?.modes || ["Custom"]; setForm({...form,game:nextGame,mode:nextModes[0]}); }}>{gameCatalog.map(game => <option key={game.name} value={game.name}>{game.name}</option>)}</select></label>
           <label>Game mode<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})} required>{availableModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>
+          <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option></select></label>
+          {form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
           <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
-          <div className="practice-warning"><ShieldCheck size={17}/><span><b>Free challenge only.</b> This creates a private free challenge. No points wager, deposits or cash payouts are involved.</span></div>
-          <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : "Send free challenge"} <ArrowUpRight size={16}/></button>
+          <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "match_points" ? "Both players stake the same number of Match Points. The current backend records the stakes; winner payouts and accepted-match refunds still need to be added." : "No points are wagered."}</span></div>
+          <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : form.wagerType === "match_points" ? "Send points challenge" : "Send free challenge"} <ArrowUpRight size={16}/></button>
         </form>
       </div></div>}
     </main>
