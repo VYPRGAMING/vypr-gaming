@@ -284,7 +284,7 @@ const [username, setUsername] = useState("");
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
         <div className="brand"><div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
-        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setActive(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label === "My Matches" && <i className="nav-count">2</i>}</button>)}
+        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setActive(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
         <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
         <button className="nav-item" onClick={() => setNotice("Wallet is intentionally disabled pending legal and payment-provider approval.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
@@ -510,13 +510,13 @@ const [username, setUsername] = useState("");
       {showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">START A MATCH</div><h2>Create a challenge</h2></div><button className="icon-btn" onClick={() => setShowCreate(false)}><X/></button></div>
         <form onSubmit={createChallenge}>
           <label>Choose opponent<select required value={selectedOpponent} onChange={e => setSelectedOpponent(e.target.value)}>
-            <option value="">Select a VYPR player</option>
+            <option value="">{opponentProfiles.length ? "Select a VYPR player" : "No public players available yet"}</option>
             {opponentProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.display_name || profile.username} (@{profile.username})</option>)}
           </select></label>
           <label>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value})}><option>Dead by Daylight</option></select></label>
           <label>Game mode<input value={form.mode} maxLength={80} onChange={e => setForm({...form,mode:e.target.value})} placeholder="Example: Custom match" required /></label>
           <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
-          <div className="practice-warning"><ShieldCheck size={17}/><span><b>Free challenge only.</b> This creates a private 1v1 challenge with no points wager, deposits or cash payouts.</span></div>
+          <div className="practice-warning"><ShieldCheck size={17}/><span><b>Free challenge only.</b> This creates a private free challenge. No points wager, deposits or cash payouts are involved.</span></div>
           <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : "Send free challenge"} <ArrowUpRight size={16}/></button>
         </form>
       </div></div>}
