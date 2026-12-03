@@ -169,6 +169,7 @@ const [username, setUsername] = useState("");
       } else {
         const rows = (data || []) as PrivateChallenge[];
         setChallenges(rows);
+        await refreshChallengeReports(rows.map((row) => row.id));
         const ids = Array.from(new Set(rows.flatMap(row => [row.challenger_id, row.challenged_player_id].filter(Boolean) as string[])));
         if (ids.length) {
           const { data: people } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
