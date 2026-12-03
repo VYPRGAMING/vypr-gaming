@@ -1,21 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
 export default function ResetPasswordPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingLink, setCheckingLink] = useState(true);
+  const [hasRecoverySession, setHasRecoverySession] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active && session) {
+        setHasRecoverySession(true);
+        setMessage("");
+        setCheckingLink(false);
+      }
+    });
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+
+      if (error) {
+        setMessage("We couldn't verify this reset link. Request a new one and try again.");
+      } else if (data.session) {
+        setHasRecoverySession(true);
+      } else {
+        setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
+      }
+
+      setCheckingLink(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMessage("");
+
+    if (!hasRecoverySession) {
+      setMessage("Please request a fresh password-reset link before choosing a new password.");
+      return;
+    }
+
+    if (password.length < 6) {
+      setMessage("Your password must be at least 6 characters.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setMessage("Passwords do not match.");
@@ -25,20 +70,21 @@ export default function ResetPasswordPage() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
-        password,
-      });
-
+      const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
 
-      setMessage("Password updated successfully!");
+      setMessage("Password updated successfully! You can now sign in with your new password.");
 
-      setTimeout(() => {
-        router.push("/login");
-      }, 1500);
+      await supabase.auth.signOut();
+
+      window.setTimeout(() => {
+        router.replace("/login");
+      }, 1800);
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Something went wrong."
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please request a new reset link."
       );
     } finally {
       setLoading(false);
@@ -72,59 +118,69 @@ export default function ResetPasswordPage() {
           VYPR GAMING
         </div>
 
-        <h1 style={{ fontSize: 30 }}>
-          Reset Password
-        </h1>
-
+        <h1 style={{ fontSize: 30 }}>Reset Password</h1>
         <p style={{ color: "#aaa2b8" }}>
           Choose a new password for your account.
         </p>
 
-        <form onSubmit={handleSubmit}>
-          <input
-            required
-            type="password"
-            minLength={6}
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="New password"
-            style={inputStyle}
-          />
+        {checkingLink ? (
+          <p style={{ color: "#c7a8ff" }}>Checking your reset link...</p>
+        ) : hasRecoverySession ? (
+          <form onSubmit={handleSubmit}>
+            <input
+              required
+              type="password"
+              minLength={6}
+              autoComplete="new-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="New password"
+              style={inputStyle}
+            />
 
-          <input
-            required
-            type="password"
-            minLength={6}
-            value={confirmPassword}
-            onChange={e => setConfirmPassword(e.target.value)}
-            placeholder="Confirm new password"
-            style={inputStyle}
-          />
+            <input
+              required
+              type="password"
+              minLength={6}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              style={inputStyle}
+            />
 
-          <button
-            disabled={loading}
-            type="submit"
-            style={{
-              width: "100%",
-              marginTop: 20,
-              padding: 15,
-              border: 0,
-              borderRadius: 9,
-              background: "#8547e8",
-              color: "white",
-              fontWeight: 800,
-              cursor: "pointer"
-            }}
-          >
-            {loading ? "PLEASE WAIT..." : "UPDATE PASSWORD"}
-          </button>
-        </form>
+            <button
+              disabled={loading}
+              type="submit"
+              style={{
+                width: "100%",
+                marginTop: 20,
+                padding: 15,
+                border: 0,
+                borderRadius: 9,
+                background: "#8547e8",
+                color: "white",
+                fontWeight: 800,
+                cursor: "pointer",
+                opacity: loading ? 0.65 : 1
+              }}
+            >
+              {loading ? "PLEASE WAIT..." : "UPDATE PASSWORD"}
+            </button>
+          </form>
+        ) : null}
 
         {message && (
-          <p style={{ color: "#c7a8ff", marginTop: 18 }}>
+          <p style={{ color: "#c7a8ff", marginTop: 18, lineHeight: 1.5 }}>
             {message}
           </p>
         )}
+
+        <p style={{ marginTop: 24 }}>
+          <a href="/login" style={{ color: "#b58aff" }}>
+            Back to sign in
+          </a>
+        </p>
       </section>
     </main>
   );
