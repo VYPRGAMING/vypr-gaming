@@ -140,6 +140,16 @@ export async function POST(request: NextRequest) {
         };
         const { error } = await admin.from("vypr_subscriptions").upsert(row, { onConflict: "stripe_subscription_id" });
         if (error) throw new Error("Could not sync VYPR subscription record.");
+
+        const hasPremiumAccess = ["active", "trialing"].includes(subscription.status);
+        const { error: entitlementError } = await admin.from("player_entitlements").upsert({
+          player_id: resolvedUserId,
+          premium_active: hasPremiumAccess,
+          trial_active: subscription.status === "trialing",
+          subscription_status: subscription.status,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "player_id" });
+        if (entitlementError) throw new Error("Could not sync VYPR Premium entitlement.");
       }
     } else if (!riskEvents.has(type)) {
       return NextResponse.json({ received: true, ignored: true });
