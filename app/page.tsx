@@ -8,9 +8,23 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-const games = [
-  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", players: "Supported", mode: "VYPR supported title" },
+const gameCatalog = [
+  { name: "Call of Duty: Warzone", short: "WZ", genre: "Battle Royale", tone: "cod", modes: ["Battle Royale", "Resurgence", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Call of Duty: Modern Warfare III", short: "MW3", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Call of Duty: Black Ops 6", short: "BO6", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Call of Duty: Black Ops 7", short: "BO7", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "NBA 2K26", short: "2K26", genre: "Basketball · Sports", tone: "sports", modes: ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5", "Custom"] },
+  { name: "Madden NFL 26", short: "M26", genre: "Football · Sports", tone: "sports", modes: ["Exhibition", "Online Head-to-Head", "MUT", "Franchise", "1v1", "Custom"] },
+  { name: "EA SPORTS FC 26", short: "FC26", genre: "Soccer · Sports", tone: "sports", modes: ["Kick Off", "Ultimate Team", "Clubs", "1v1", "2v2", "Co-op", "Custom"] },
+  { name: "WWE 2K26", short: "WWE", genre: "Wrestling · Sports", tone: "sports", modes: ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble", "Custom"] },
+  { name: "NHL 26", short: "NHL", genre: "Hockey · Sports", tone: "sports", modes: ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6", "Custom"] },
+  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", modes: ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"] },
 ];
+const games = gameCatalog.map((game) => ({
+  ...game,
+  players: "Selectable",
+  mode: "Choose game modes when creating a challenge",
+}));
 type DirectoryProfile = {
   id: string;
   username: string;
@@ -123,7 +137,7 @@ const [username, setUsername] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
-  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom match", rules: "" });
+  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom Match", rules: "" });
   const [query, setQuery] = useState("");
 
 
@@ -173,6 +187,8 @@ const [username, setUsername] = useState("");
     loadOpponents();
     return () => { activeRequest = false; };
   }, [showCreate, player?.id, supabase]);
+
+  const availableModes = gameCatalog.find((game) => game.name === form.game)?.modes || ["Custom"];
 
   const filtered = useMemo(() => challenges.filter(challenge =>
     (selectedGame === "All Games" || challenge.game_title === selectedGame) &&
@@ -523,8 +539,8 @@ const [username, setUsername] = useState("");
             <option value="">{opponentProfiles.length ? "Select a VYPR player" : "No public players available yet"}</option>
             {opponentProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.display_name || profile.username} (@{profile.username})</option>)}
           </select></label>
-          <label>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value})}><option>Dead by Daylight</option></select></label>
-          <label>Game mode<input value={form.mode} maxLength={80} onChange={e => setForm({...form,mode:e.target.value})} placeholder="Example: Custom match" required /></label>
+          <label>Game<select value={form.game} onChange={e => { const nextGame = e.target.value; const nextModes = gameCatalog.find(game => game.name === nextGame)?.modes || ["Custom"]; setForm({...form,game:nextGame,mode:nextModes[0]}); }}>{gameCatalog.map(game => <option key={game.name} value={game.name}>{game.name}</option>)}</select></label>
+          <label>Game mode<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})} required>{availableModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>
           <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
           <div className="practice-warning"><ShieldCheck size={17}/><span><b>Free challenge only.</b> This creates a private free challenge. No points wager, deposits or cash payouts are involved.</span></div>
           <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : "Send free challenge"} <ArrowUpRight size={16}/></button>
