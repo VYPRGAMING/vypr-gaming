@@ -11,3 +11,6 @@
 @media(max-width:700px){.challenge-status{font-size:8px;padding:4px 6px}.challenge-actions{flex-direction:column}.challenge-wait{display:none}.match-row{flex-wrap:wrap}.match-main{min-width:0}}
 
 .game-art.dbd{background:linear-gradient(140deg,#59303c,#17101f)}
+
+.game-art.cod{background:linear-gradient(140deg,#344b56,#17101f)}
+.game-art.sports{background:linear-gradient(140deg,#5a3b24,#1b1426)}
