@@ -82,7 +82,13 @@ export async function POST(request: NextRequest) {
     });
     const session = await stripeResponse.json();
     if (!stripeResponse.ok) {
-      console.error("Stripe Checkout session creation failed:", session?.error?.type || stripeResponse.status);
+      console.error("Stripe Checkout API rejected request:", {
+        type: session?.error?.type || "unknown",
+        code: session?.error?.code || null,
+        param: session?.error?.param || null,
+        message: session?.error?.message || "No message returned",
+        status: stripeResponse.status,
+      });
       return NextResponse.json({ error: "We couldn't start checkout. Please try again or contact support." }, { status: 502 });
     }
     if (!session.url) return NextResponse.json({ error: "Stripe did not return a checkout link." }, { status: 502 });
