@@ -140,7 +140,7 @@ const [username, setUsername] = useState("");
         <div className="side-label">COMPETE</div>
         {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setActive(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label === "My Matches" && <i className="nav-count">2</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
-        <button className="nav-item" onClick={() => setNotice("Player profile module is part of the next build milestone.")}><Users size={18}/><span>My Profile</span></button>
+        <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
         <button className="nav-item" onClick={() => setNotice("Wallet is intentionally disabled pending legal and payment-provider approval.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
         <div className="sidebar-bottom">
           <div className="status-card"><div className="status-head"><span className="pulse"></span> PLATFORM STATUS</div><b>Development Preview</b><p>Practice matches only. No deposits or cash payouts.</p></div>
