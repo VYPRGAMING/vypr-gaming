@@ -91,8 +91,20 @@ export async function POST(request: NextRequest) {
       .select("stripe_customer_id,status")
       .eq("user_id", user.id)
       .maybeSingle();
+    if (subscriptionResult.error) throw new Error(subscriptionResult.error.message);
 
-    stripeCustomerId = subscriptionResult.data?.stripe_customer_id || null;
+    const { data: pendingRewardCustomer, error: pendingRewardError } = await admin
+      .from("vypr_reward_redemptions")
+      .select("stripe_customer_id")
+      .eq("player_id", user.id)
+      .eq("status", "pending_checkout")
+      .not("stripe_customer_id", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (pendingRewardError) throw new Error(pendingRewardError.message);
+
+    stripeCustomerId = subscriptionResult.data?.stripe_customer_id || pendingRewardCustomer?.stripe_customer_id || null;
     let customer: any;
     if (stripeCustomerId) {
       customer = await stripeRequest(`customers/${stripeCustomerId}`, secret, "GET");
