@@ -478,6 +478,7 @@ const [username, setUsername] = useState("");
     { label: "Discover", icon: LayoutDashboard },
     { label: "My Matches", icon: Swords },
     { label: "Tournaments", icon: Trophy },
+    { label: "Teams", icon: Users },
     { label: "Leaderboards", icon: Medal },
     { label: "Players", icon: Users },
     ...(isAdmin ? [{ label: "Admin Lab", icon: ShieldCheck }] : []),
@@ -558,7 +559,7 @@ const [username, setUsername] = useState("");
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
         <div className="brand"><div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
-        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
+        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Teams") { router.push("/teams"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
         <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
         <button className="nav-item" onClick={() => setNotice("Cash wallet features are not connected yet. Match Points challenges are available; real-money deposits and payouts are not enabled.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
