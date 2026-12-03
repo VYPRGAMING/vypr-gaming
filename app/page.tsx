@@ -304,7 +304,99 @@ const [username, setUsername] = useState("");
           </div>
           {active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
            active === "Leaderboards" ? <div className="empty-panel"><Medal size={28}/><h3>Rankings are coming online</h3><p>Verified results will power game-specific player rankings.</p></div> :
-           active === "Players" ? <div className="empty-panel"><Users size={28}/><h3>Player directory is coming soon</h3><p>Search competitors by game, platform, skill and availability.</p></div> :
+                      active === "Players" ? (
+             <div className="match-list">
+               {directoryLoading ? (
+                 <div className="empty-panel">
+                   <Users size={28} />
+                   <h3>Loading players...</h3>
+                   <p>Finding public VYPR profiles.</p>
+                 </div>
+               ) : directoryError ? (
+                 <div className="empty-panel">
+                   <Users size={28} />
+                   <h3>Couldn't load players</h3>
+                   <p>{directoryError}</p>
+                 </div>
+               ) : filteredDirectory.length ? (
+                 filteredDirectory.map((profile) => (
+                   <div
+                     className="match-row"
+                     key={profile.id}
+                     style={{ alignItems: "center" }}
+                   >
+                     <div
+                       className="avatar"
+                       style={{
+                         width: 48,
+                         height: 48,
+                         minWidth: 48,
+                         overflow: "hidden",
+                       }}
+                     >
+                       {profile.avatar_url ? (
+                         <img
+                           src={profile.avatar_url}
+                           alt=""
+                           style={{
+                             width: "100%",
+                             height: "100%",
+                             objectFit: "cover",
+                           }}
+                         />
+                       ) : (
+                         (profile.display_name || profile.username)
+                           .slice(0, 2)
+                           .toUpperCase()
+                       )}
+                     </div>
+
+                     <div className="match-main">
+                       <b>{profile.display_name || profile.username}</b>
+                       <span>@{profile.username}</span>
+                       {(profile.region || profile.country) && (
+                         <span>
+                           {[profile.region, profile.country]
+                             .filter(Boolean)
+                             .join(", ")}
+                         </span>
+                       )}
+                       {profile.favorite_games?.length ? (
+                         <span>
+                           Games: {profile.favorite_games.join(", ")}
+                         </span>
+                       ) : null}
+                     </div>
+
+                     <button
+                       className="outline-btn"
+                       onClick={() =>
+                         router.push(
+                           `/players/${encodeURIComponent(profile.username)}`
+                         )
+                       }
+                     >
+                       View profile <ArrowUpRight size={14} />
+                     </button>
+                   </div>
+                 ))
+               ) : (
+                 <div className="empty-panel">
+                   <Search size={26} />
+                   <h3>
+                     {directoryProfiles.length
+                       ? "No players found"
+                       : "No public players yet"}
+                   </h3>
+                   <p>
+                     {directoryProfiles.length
+                       ? "Try another username, display name, or game."
+                       : "Public VYPR player profiles will appear here."}
+                   </p>
+                 </div>
+               )}
+             </div>
+           ) :
            <div className="match-list">
             {filtered.length ? filtered.map(m => <div className="match-row" key={m.id}><div className={`match-icon ${games.find(g=>g.name===m.game)?.tone || ""}`}>{games.find(g=>g.name===m.game)?.short || "?"}</div><div className="match-main"><b>{m.game}</b><span>{m.mode} <i>•</i> Hosted by <strong>{m.host}</strong></span></div><div className="match-meta"><span><Gamepad2 size={14}/>{m.platform}</span><span><Activity size={14}/>{m.skill}</span></div><div className="match-stake"><small>ENTRY</small><b>Practice</b></div><button className="outline-btn" onClick={() => setNotice("Challenge request flow will be connected to player accounts and match services in the next milestone.")}>View match <ArrowUpRight size={14}/></button></div>) :
              <div className="empty-panel"><Search size={26}/><h3>No matches found</h3><p>Try another game or search term.</p></div>}
