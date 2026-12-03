@@ -180,6 +180,56 @@ const [username, setUsername] = useState("");
 
   useEffect(() => {
     if (!player?.id) return;
+
+    const startingUsername = player.user_metadata?.username;
+    if (typeof startingUsername !== "string" || startingUsername.trim().length < 3) return;
+
+    let activeRequest = true;
+
+    async function ensurePlayerProfile() {
+      const { data: existingProfile, error: lookupError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", player.id)
+        .maybeSingle();
+
+      if (!activeRequest) return;
+
+      if (lookupError) {
+        setNotice("Couldn't check your player profile: " + lookupError.message);
+        return;
+      }
+
+      if (!existingProfile) {
+        const { error: createError } = await supabase.from("profiles").insert({
+          id: player.id,
+          username: startingUsername.trim(),
+          display_name: "",
+          avatar_url: "",
+          bio: "",
+          country: "",
+          region: "",
+          favorite_games: [],
+          is_public: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
+
+        if (activeRequest && createError) {
+          setNotice("Your account is active, but your player profile could not be created: " + createError.message);
+        }
+      }
+    }
+
+    ensurePlayerProfile();
+
+    return () => {
+      activeRequest = false;
+    };
+  }, [player?.id, player?.user_metadata?.username, supabase]);
+
+  useEffect(() => {
+    if (!player?.id) return;
     let activeRequest = true;
     async function loadChallenges() {
       setChallengesLoading(true);
