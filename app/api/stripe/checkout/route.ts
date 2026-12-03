@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
     const origin = new URL(request.url).origin;
     const form = new URLSearchParams();
     form.set("mode", "subscription");
+    form.set("automatic_tax[enabled]", "true");
     form.set("line_items[0][price]", priceId);
     form.set("line_items[0][quantity]", "1");
     form.set("payment_method_collection", "always");
