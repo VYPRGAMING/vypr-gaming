@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">VYPR crowned V emblem</title><desc id="desc">An original angular chrome V with a violet crown and electric-purple outline.</desc>
+<defs><linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="#aeb4c4"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#686d7c"/></linearGradient><linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9a8ff"/><stop offset=".48" stop-color="#8b35ff"/><stop offset="1" stop-color="#4a12a8"/></linearGradient></defs>
+<path d="M256 28 307 91 374 62 365 132 455 170 382 216 421 405 256 482 91 405 130 216 57 170 147 132 138 62 205 91Z" fill="#080511" stroke="#170a29" stroke-width="15" stroke-linejoin="round"/>
+<path d="m256 48 40 49 62-25-7 61 76 34-61 38 34 183-144 68-144-68 34-183-61-38 76-34-7-61 62 25Z" fill="none" stroke="url(#violet)" stroke-width="13" stroke-linejoin="round"/>
+<path d="m110 177 94 36 52-65 52 65 94-36-33 64-63 29-50 151-50-151-63-29Z" fill="#100a1b" stroke="#080511" stroke-width="15" stroke-linejoin="round"/>
+<path d="m119 171 83 31 54-68 54 68 83-31-24 48-68 31-45 139-45-139-68-31Z" fill="url(#chrome)" stroke="#8e45ed" stroke-width="9" stroke-linejoin="round"/>
+<path d="m201 95 19-37 36 27 36-27 19 37-55 34Z" fill="#0c0715" stroke="url(#violet)" stroke-width="10" stroke-linejoin="round"/>
+<path d="m220 88 36 27 36-27-10 42h-52Z" fill="url(#chrome)"/><path d="M256 149 238 178 256 207 274 178Z" fill="#8c36f5"/>
+<path d="m159 254 49 22 48 151 48-151 49-22-39 55-58 169-58-169Z" fill="#171022" opacity=".9"/><path d="m205 241 51 27 51-27-51 178Z" fill="none" stroke="#d8b7ff" stroke-width="5" opacity=".85"/>
+</svg>
