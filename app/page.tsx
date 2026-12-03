@@ -124,6 +124,7 @@ const [username, setUsername] = useState("");
   const [rewardRedemptions, setRewardRedemptions] = useState<any[]>([]);
   const [rewardActionBusy, setRewardActionBusy] = useState<string | null>(null);
   const [rewardActionMessage, setRewardActionMessage] = useState("");
+  const [first20Status, setFirst20Status] = useState<any | null>(null);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [rewardsError, setRewardsError] = useState("");
   const [specialCode, setSpecialCode] = useState("");
@@ -310,20 +311,22 @@ const [username, setUsername] = useState("");
     async function loadRewards() {
       setRewardsLoading(true);
       setRewardsError("");
-      const [accountResult, transactionsResult, creditsResult, redemptionsResult] = await Promise.all([
+      const [accountResult, transactionsResult, creditsResult, redemptionsResult, first20Result] = await Promise.all([
         supabase.from("vypr_rewards_accounts").select("balance").eq("player_id", player.id).maybeSingle(),
         supabase.from("vypr_rewards_transactions").select("id,points_change,transaction_type,description,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(25),
         supabase.from("tournament_entry_credits").select("id,source,status,credit_type,discount_cents,created_at,redeemed_at").eq("player_id", player.id).order("created_at", { ascending: false }),
         supabase.from("vypr_reward_redemptions").select("id,reward_type,points_spent,redemption_month,status,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(12),
+        supabase.from("vypr_first20_code_claims").select("claim_number,redeemed_at,email_sent_at").eq("player_id", player.id).maybeSingle(),
       ]);
       if (!activeRequest) return;
-      if (accountResult.error || transactionsResult.error || creditsResult.error || redemptionsResult.error) {
-        setRewardsError(accountResult.error?.message || transactionsResult.error?.message || creditsResult.error?.message || redemptionsResult.error?.message || "Rewards could not be loaded.");
+      if (accountResult.error || transactionsResult.error || creditsResult.error || redemptionsResult.error || first20Result.error) {
+        setRewardsError(accountResult.error?.message || transactionsResult.error?.message || creditsResult.error?.message || redemptionsResult.error?.message || first20Result.error?.message || "Rewards could not be loaded.");
       } else {
         setRewardsBalance(accountResult.data?.balance || 0);
         setRewardsTransactions(transactionsResult.data || []);
         setEntryCredits(creditsResult.data || []);
         setRewardRedemptions(redemptionsResult.data || []);
+        setFirst20Status(first20Result.data || null);
       }
       setRewardsLoading(false);
     }
@@ -1009,6 +1012,13 @@ const [username, setUsername] = useState("");
                   </button>
                 </div>
                 {specialCodeMessage && <p role="status" style={{ color: "#c7a8ff", fontSize: 12, marginBottom: 0 }}>{specialCodeMessage}</p>}
+                {first20Status && (
+                  <p style={{ color: first20Status.redeemed_at ? "#8ee0b2" : "#f0c98b", fontSize: 12, marginBottom: 0 }}>
+                    {first20Status.redeemed_at
+                      ? "Your FIRST20 one-time 150 Rewards Point bonus has already been redeemed."
+                      : `You're eligible for FIRST20 (founding member slot #${first20Status.claim_number}). Enter FIRST20 above to claim your 150 Rewards Points. Email delivery still needs production SMTP setup.`}
+                  </p>
+                )}
               </div>
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">REDEMPTION TIERS</div>
