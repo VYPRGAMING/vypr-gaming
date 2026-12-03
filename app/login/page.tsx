@@ -14,7 +14,27 @@ const [password, setPassword] = useState("");
 const [username, setUsername] = useState("");
 const [message, setMessage] = useState("");
 const [loading, setLoading] = useState(false);
+const [resetMode, setResetMode] = useState(false);
+  async function handlePasswordReset() {
+  setLoading(true);
+  setMessage("");
 
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+    });
+
+    if (error) throw error;
+
+    setMessage("Password reset link sent! Check your email.");
+  } catch (error) {
+    setMessage(
+      error instanceof Error ? error.message : "Something went wrong."
+    );
+  } finally {
+    setLoading(false);
+  }
+}
 async function handleSubmit(e: React.FormEvent) {
 e.preventDefault();
 setLoading(true);
