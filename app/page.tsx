@@ -136,7 +136,7 @@ const [username, setUsername] = useState("");
   return (
    <main className="shell">
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
-        <div className="brand"><div className="brand-mark">V</div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+        <div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div> className="brand-mark">V</div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
         {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setActive(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label === "My Matches" && <i className="nav-count">2</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
@@ -194,7 +194,7 @@ const [username, setUsername] = useState("");
               <p>Find players. Set the rules. Let the game speak.</p>
               <button className="hero-btn" onClick={() => {setActive("Discover");document.getElementById("open-matches")?.scrollIntoView({behavior:"smooth"});}}>Explore challenges <ArrowUpRight size={16}/></button>
             </div>
-            <div className="hero-emblem"><div className="emblem-ring"></div><div className="emblem-v">V</div><div className="emblem-caption">VYPR / EST. 2026</div></div>
+            <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR crowned V emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
             <div className="hero-bottom"><span>01 / COMPETE</span><span>02 / CONNECT</span><span>03 / CONQUER</span></div>
           </div>
 
