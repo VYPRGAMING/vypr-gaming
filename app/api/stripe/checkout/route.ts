@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     form.set("line_items[0][quantity]", "1");
     form.set("payment_method_collection", "always");
     form.set("client_reference_id", user.id);
-    form.set("customer_email", user.email || "");
+    if (user.email) form.set("customer_email", user.email);
     form.set("subscription_data[trial_period_days]", "7");
     form.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
     form.set("subscription_data[metadata][supabase_user_id]", user.id);
