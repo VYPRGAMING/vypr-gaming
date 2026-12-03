@@ -96,6 +96,10 @@ const [username, setUsername] = useState("");
   const [selectedOpponent, setSelectedOpponent] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminCheckDone, setAdminCheckDone] = useState(false);
+  const [adminDisputes, setAdminDisputes] = useState<PrivateChallenge[]>([]);
+  const [adminDisputeReports, setAdminDisputeReports] = useState<ChallengeReport[]>([]);
+  const [adminResolutionReason, setAdminResolutionReason] = useState<Record<string, string>>({});
+  const [adminResolveBusy, setAdminResolveBusy] = useState<string | null>(null);
   const [testScenario, setTestScenario] = useState("agreement");
   const [testStep, setTestStep] = useState(0);
 
@@ -111,6 +115,34 @@ const [username, setUsername] = useState("");
     checkAdminAccess();
     return () => { activeRequest = false; };
   }, [player?.id, supabase]);
+
+  useEffect(() => {
+    if (active !== "Admin Lab" || !isAdmin) return;
+    let activeRequest = true;
+    async function loadAdminDisputes() {
+      const { data, error } = await supabase.from("private_challenges")
+        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
+        .eq("status", "disputed")
+        .order("created_at", { ascending: true });
+      if (!activeRequest) return;
+      if (error) {
+        setNotice("Couldn't load disputed challenges: " + error.message);
+        return;
+      }
+      const rows = (data || []) as PrivateChallenge[];
+      setAdminDisputes(rows);
+      if (!rows.length) { setAdminDisputeReports([]); return; }
+      const ids = rows.map(row => row.id);
+      const { data: reports, error: reportError } = await supabase.from("challenge_reports")
+        .select("id, challenge_id, submitted_by, submitted_side, reported_winner, reported_score, evidence_url, notes, created_at")
+        .in("challenge_id", ids);
+      if (!activeRequest) return;
+      if (reportError) setNotice("Couldn't load dispute reports: " + reportError.message);
+      else setAdminDisputeReports((reports || []) as ChallengeReport[]);
+    }
+    loadAdminDisputes();
+    return () => { activeRequest = false; };
+  }, [active, isAdmin, supabase]);
 
   useEffect(() => {
     if (active !== "Players") return;
@@ -358,6 +390,36 @@ const [username, setUsername] = useState("");
         setChallengeProfiles(names);
       }
     }
+  }
+
+  async function resolveAdminChallenge(challenge: PrivateChallenge, resolution: "challenger" | "challenged" | "void") {
+    const reason = (adminResolutionReason[challenge.id] || "").trim();
+    if (reason.length < 5) {
+      setNotice("Add a resolution reason of at least 5 characters before resolving this dispute.");
+      return;
+    }
+    const confirmed = window.confirm(
+      resolution === "void"
+        ? "Void this challenge and refund any held Match Points?"
+        : "Award the challenge to the selected player and settle any held Match Points?"
+    );
+    if (!confirmed) return;
+    setAdminResolveBusy(challenge.id);
+    const { error } = await supabase.rpc("admin_resolve_challenge", {
+      p_challenge_id: challenge.id,
+      p_resolution: resolution,
+      p_reason: reason,
+    });
+    setAdminResolveBusy(null);
+    if (error) {
+      setNotice("Couldn't resolve this challenge: " + error.message);
+      return;
+    }
+    setNotice("Dispute resolved successfully. The challenge and any Match Points ledger entries have been updated.");
+    setAdminResolutionReason(current => ({ ...current, [challenge.id]: "" }));
+    setAdminDisputes(current => current.filter(item => item.id !== challenge.id));
+    setAdminDisputeReports(current => current.filter(item => item.challenge_id !== challenge.id));
+    await refreshChallenges();
   }
 
   async function createChallenge(e: React.FormEvent) {
