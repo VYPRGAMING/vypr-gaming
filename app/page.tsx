@@ -803,6 +803,24 @@ const [username, setUsername] = useState("");
           {active === "Admin Lab" ? (
             <div className="match-list">
               <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
+                <div className="eyebrow"><Bell size={14}/> ADMIN PUBLISHING</div>
+                <h3 style={{ margin: "7px 0" }}>VYPR announcements</h3>
+                <form onSubmit={publishAnnouncement} style={{ display: "grid", gap: 9, marginTop: 12 }}>
+                  <input required maxLength={100} value={announcementTitle} onChange={e => setAnnouncementTitle(e.target.value)} placeholder="Announcement title" style={{ background: "#090811", color: "white", border: "1px solid #40334f", borderRadius: 7, padding: 10 }} />
+                  <textarea required maxLength={3000} rows={3} value={announcementMessage} onChange={e => setAnnouncementMessage(e.target.value)} placeholder="Write an update for all VYPR players..." style={{ background: "#090811", color: "white", border: "1px solid #40334f", borderRadius: 7, padding: 10 }} />
+                  <button className="primary-btn" type="submit" disabled={announcementSaving}>{announcementSaving ? "Publishing..." : "Publish announcement"}</button>
+                </form>
+                {adminAnnouncements.length > 0 && <div style={{ marginTop: 15 }}>
+                  {adminAnnouncements.map(item => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "10px 0", borderTop: "1px solid #342544" }}>
+                    <div><b style={{ fontSize: 11 }}>{item.title}</b><div style={{ color: "#a99bb8", fontSize: 9, marginTop: 3 }}>{item.is_published ? "Published" : "Unpublished"} · {new Date(item.created_at).toLocaleDateString()}</div></div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button className="outline-btn" disabled={announcementBusyId === item.id} onClick={() => updateAnnouncement(item, !item.is_published)}>{item.is_published ? "Unpublish" : "Publish"}</button>
+                      <button className="outline-btn" disabled={announcementBusyId === item.id} onClick={() => deleteAnnouncement(item)}>Delete</button>
+                    </div>
+                  </div>)}
+                </div>}
+              </div>
+              <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow"><ShieldCheck size={14}/> LIVE MODERATION</div>
                 <h3 style={{ margin: "7px 0" }}>Disputed private challenges</h3>
                 {!adminCheckDone ? <p>Checking administrator access...</p> : !isAdmin ? <p>Administrator access could not be confirmed.</p> :
