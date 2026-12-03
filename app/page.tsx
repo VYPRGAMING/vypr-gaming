@@ -250,7 +250,7 @@ const [username, setUsername] = useState("");
       if (!response.ok) throw new Error(result.error || "We couldn't redeem that reward.");
       setRewardsBalance(current => Math.max(0, current - Number(result.pointsSpent || 0)));
       const now = new Date();
-      const month = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      const month = new Date().toISOString().slice(0, 7) + "-01";
       setRewardRedemptions(current => [{
         id: result.redemptionId,
         reward_type: rewardType,
@@ -1021,7 +1021,7 @@ const [username, setUsername] = useState("");
                   ].map(reward => (
                     <div key={reward.type} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033" }}>
                       <span><b>{reward.cost.toLocaleString()} points</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{reward.title}</small></span>
-                      <button type="button" className="primary-btn" disabled={rewardActionBusy !== null || rewardsBalance < reward.cost || rewardRedemptions.some(item => item.redemption_month === new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10) && item.status !== "cancelled")} onClick={() => redeemReward(reward.type)}>
+                      <button type="button" className="primary-btn" disabled={rewardActionBusy !== null || rewardsBalance < reward.cost || rewardRedemptions.some(item => item.redemption_month === new Date().toISOString().slice(0, 7) + "-01" && item.status !== "cancelled")} onClick={() => redeemReward(reward.type)}>
                         {rewardActionBusy === reward.type ? "Redeeming..." : "Redeem"}
                       </button>
                     </div>
