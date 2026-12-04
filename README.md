@@ -20,7 +20,7 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and
 - Team creation, public recruitment listings, join requests, captain approvals, and team membership management
 - Admin-published VYPR announcements shown on the player dashboard, with player notifications
 - In-app notifications for announcements, new events, support tickets, and tournament result disputes
-- Admin-published Events calendar with free registration, Match Points event configuration, Rewards Points prizes, and VYPR-funded or entry-funded prize planning
+- Admin-published Events calendar with free registration, Match Points event configuration, Rewards Points prizes, VYPR-funded or entry-funded prize planning, and admin-controlled winner selection with idempotent Rewards Points awards
 - Wallet ledger foundation with available/held balances, transaction history, KYC state, and withdrawal-request records; live money movement remains disabled pending processor approval
 - Direct player-to-player messaging and a persistent, minimizable community chat dock
 - Six built-in free player avatars (three masculine-presenting and three feminine-presenting styles)
