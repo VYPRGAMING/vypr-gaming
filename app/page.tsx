@@ -13,6 +13,8 @@ const gameCatalog = [
   { name: "Call of Duty: Modern Warfare III", short: "MW3", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match", "1v1", "2v2", "Custom"] },
   { name: "Call of Duty: Black Ops 6", short: "BO6", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
   { name: "Call of Duty: Black Ops 7", short: "BO7", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Tom Clancy's Rainbow Six Siege", short: "R6", genre: "Tactical FPS", tone: "cod", modes: ["Ranked", "Unranked", "Quick Match", "Standard", "Team Deathmatch", "Custom Match", "1v1", "2v2", "3v3", "5v5"] },
+  { name: "Counter-Strike 2", short: "CS2", genre: "Tactical FPS", tone: "cod", modes: ["Premier", "Competitive", "Casual", "Deathmatch", "Wingman", "Arms Race", "Custom Match", "1v1", "2v2", "5v5"] },
   { name: "NBA 2K26", short: "2K26", genre: "Basketball · Sports", tone: "sports", modes: ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5", "Custom"] },
   { name: "Madden NFL 26", short: "M26", genre: "Football · Sports", tone: "sports", modes: ["Exhibition", "Online Head-to-Head", "MUT", "Franchise", "1v1", "Custom"] },
   { name: "WWE 2K26", short: "WWE", genre: "Wrestling · Sports", tone: "sports", modes: ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble", "Custom"] },
