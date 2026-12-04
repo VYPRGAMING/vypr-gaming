@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Copy, Gift, Loader2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +15,9 @@ export default function InvitePage() {
   const [invite, setInvite] = useState<InviteCode | null>(null);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [myReward, setMyReward] = useState<Redemption | null>(null);
+  const [codeInput, setCodeInput] = useState("");
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
   async function load(playerId: string) {
@@ -47,6 +49,21 @@ export default function InvitePage() {
     return () => { active = false; };
   }, [supabase, router]);
 
+  async function redeem(event: FormEvent) {
+    event.preventDefault();
+    if (!codeInput.trim()) return;
+    setBusy(true);
+    setNotice("");
+    const { error } = await supabase.rpc("redeem_player_invite_code", { p_code: codeInput.trim() });
+    if (error) setNotice(error.message);
+    else {
+      setNotice("Invite accepted. Your referral has been recorded.");
+      setCodeInput("");
+      await load(userId);
+    }
+    setBusy(false);
+  }
+
   async function copyCode() {
     if (!invite?.code) return;
     try {
@@ -74,6 +91,12 @@ export default function InvitePage() {
             </div> : <p style={{ color: "#aaa2b8" }}>Your personal invite code is being created. Refresh this page shortly.</p>}
             {invite && <p style={{ color: "#aaa2b8", fontSize: 12, marginBottom: 0 }}>Uses: {invite.use_count}{invite.max_uses ? " / " + invite.max_uses : " · No usage limit"}{invite.expires_at ? " · Expires " + new Date(invite.expires_at).toLocaleDateString() : " · No expiration set"}</p>}
           </section>
+          {!myReward && <form onSubmit={redeem} style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0", display: "grid", gap: 12 }}>
+            <h2 style={{ margin: 0 }}>Have a player invite code?</h2>
+            <p style={{ color: "#aaa2b8", fontSize: 12, margin: 0 }}>Enter the personal referral code shared by another VYPR player. Each account can redeem one referral code.</p>
+            <input value={codeInput} onChange={e => setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,32))} maxLength={32} placeholder="ENTER PLAYER INVITE CODE" style={{ width: "100%", boxSizing: "border-box", padding: 13, borderRadius: 8, border: "1px solid #40334f", background: "#090811", color: "white", letterSpacing: 2 }}/>
+            <button disabled={busy || codeInput.trim().length < 6} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 14, fontWeight: 800 }}>{busy ? "Activating..." : "Redeem player invite"}</button>
+          </form>}
           {myReward && <section style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0" }}>
             <h2 style={{ marginTop: 0 }}>Your personal referral</h2>
             <p style={{ color: "#8ee0b2" }}>Referral tracked · {myReward.status}</p>
