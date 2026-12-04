@@ -198,7 +198,7 @@ export default function LoginPage() {
           Your skill. Your rival. Your arena.
         </p>
 
-        <form onSubmit={handleSubmit}>
+        {!awaitingEmailConfirmation && <form onSubmit={handleSubmit}>
           {mode === "signup" && (
             <label style={{ display: "block", marginBottom: 16 }}>
               Username
@@ -288,13 +288,13 @@ export default function LoginPage() {
             {loading ? "PLEASE WAIT..." :
               mode === "signup" ? "CREATE ACCOUNT" : "SIGN IN"}
           </button>
-        </form>
+        </form>}
 
         {awaitingEmailConfirmation && (
           <section style={{ marginTop: 22, padding: 18, border: "1px solid #60428a", borderRadius: 10, background: "#1b1428" }}>
             <h2 style={{ fontSize: 18, marginTop: 0 }}>Verify your email</h2>
             <p style={{ color: "#c8bfd4", fontSize: 13, lineHeight: 1.5 }}>
-              Enter the 6–8 digit code from your VYPR confirmation email. You can also click the confirmation link in that email.
+              We sent a code to <strong>{email}</strong>. Enter the 6–8 digit code below, or use the confirmation link in that email.
             </p>
             <form onSubmit={handleEmailConfirmation}>
               <input
@@ -313,6 +313,9 @@ export default function LoginPage() {
             </form>
             <button type="button" onClick={handleResendConfirmation} disabled={loading} style={{ display: "block", margin: "14px auto 0", background: "none", border: 0, color: "#c7a8ff", cursor: "pointer", textDecoration: "underline" }}>
               Resend confirmation email
+            </button>
+            <button type="button" onClick={() => { setAwaitingEmailConfirmation(false); setConfirmationCode(""); setMessage(""); }} style={{ display: "block", margin: "12px auto 0", background: "none", border: 0, color: "#aaa2b8", cursor: "pointer" }}>
+              Use a different email address
             </button>
           </section>
         )}
