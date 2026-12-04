@@ -65,7 +65,8 @@ export async function POST(request: NextRequest) {
       pendingRewardCustomerId = pendingReward?.stripe_customer_id || null;
     }
 
-    const origin = new URL(request.url).origin;
+    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL || "https://vypr-gaming.vercel.app";
+    const origin = new URL(configuredOrigin).origin;
     const form = new URLSearchParams();
     form.set("mode", "subscription");
     form.set("automatic_tax[enabled]", "true");
