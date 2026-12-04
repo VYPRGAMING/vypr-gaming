@@ -652,7 +652,7 @@ export default function ProfilePage() {
           </h2>
 
           <p style={{ color: "#aaa5b8", fontSize: 13 }}>
-            Add your gamer tags so other players can identify you on your gaming platforms.
+            Add your gamer tags so other players can identify you. These are profile links only for now — they do not sign in to publisher accounts or enable live stats and automatic match verification yet.
           </p>
 
           {gamingIds.length === 0 && (
