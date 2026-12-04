@@ -2,12 +2,12 @@
 
 **YOUR SKILL. YOUR RIVAL. YOUR ARENA.**
 
-VYPR Gaming is a Next.js 15 esports-community application backed by Supabase. The current deployment is a development preview, not a production-ready competition or payments platform.
+VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and deployed at https://vypr-gaming.vercel.app. The site is publicly reachable, but the competition and payment systems are not yet cleared for unrestricted production use.
 
 ## Implemented in the current codebase
 
 - Supabase email/password sign-up and sign-in
-- Password-reset request and recovery flow (requires Supabase email-template and redirect configuration)
+- Password-reset request and recovery flow (the production token-hash recovery link has been tested successfully)
 - Player profiles, public player directory, and public gaming-account details
 - Game catalog with game-specific challenge modes
 - Private free challenges
@@ -47,7 +47,7 @@ The following areas are still incomplete or require backend work and live testin
 
 The Admin Test Lab is a browser-only simulation. It does not create database records or move Match Points.
 
-Stripe Checkout currently opens successfully in live mode, but a completed paid subscription and successful live webhook delivery have not yet been verified. Do not treat the Premium billing path as fully tested until that is done.
+**Current billing blocker:** recent production logs show Stripe rejecting the configured `STRIPE_SECRET_KEY` because the supplied value is an API-key ID rather than a usable secret API key. Live Checkout must be considered unavailable until a valid live secret key is configured in Vercel and a real subscription plus webhook delivery are successfully tested. Never paste secret keys into source control or public chat.
 
 ## Environment variables
 
@@ -55,25 +55,32 @@ Configure these in Vercel for the production deployment:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - Either `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (recommended for new projects) or `NEXT_PUBLIC_SUPABASE_ANON_KEY` (legacy key name)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only; never expose to the browser)
+- `STRIPE_SECRET_KEY` (a live secret API key beginning with `sk_live_`; server-side only)
+- `STRIPE_WEBHOOK_SECRET` (the signing secret for the production Stripe webhook endpoint)
+- `STRIPE_PREMIUM_PRICE_ID` (the live recurring Premium price ID)
+- `NEXT_PUBLIC_APP_URL` (canonical production origin: `https://vypr-gaming.vercel.app`)
 
-Never place a Supabase service-role or secret key in a `NEXT_PUBLIC_*` variable or browser code.
+Never place a Supabase service-role key, Stripe secret key, or webhook signing secret in a `NEXT_PUBLIC_*` variable or browser code.
 
 ## Supabase authentication setup
 
-The application sends password recovery through:
+The production password-recovery email template uses a token-hash callback link:
 
-`/auth/callback?next=/auth/reset-password`
+```html
+<a href="{{ .SiteURL }}/auth/callback?next=/auth/reset-password&token_hash={{ .TokenHash }}&type=recovery">
+  Reset Your Password
+</a>
+```
 
 In Supabase Authentication URL configuration:
 
 1. Set the Site URL to `https://vypr-gaming.vercel.app`.
-2. Add the production callback URL `https://vypr-gaming.vercel.app/auth/callback` to the allowed redirect URLs. Add any preview callback URLs only if preview deployments are intentionally used.
-3. In the password-recovery email template, make the action link use Supabase's `{{ .ConfirmationURL }}` variable, for example:
-   `<a href="{{ .ConfirmationURL }}">Reset your password</a>`
+2. Add the production callback URL `https://vypr-gaming.vercel.app/auth/callback` to the allowed redirect URLs. Add preview callback URLs only if preview deployments are intentionally used.
+3. Keep the password-recovery email template's token-hash link above. This flow has been successfully tested against the production site.
 4. Keep the Supabase project URL and public client key in Vercel environment variables, then redeploy after changing them.
 
 The email template and Supabase project settings are outside this Git repository and must be verified in the connected Supabase project.
-
 
 ## VYPR special reward codes
 
@@ -93,7 +100,7 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-A GitHub Actions build workflow is included at `.github/workflows/ci.yml`. Build execution still needs to be confirmed in the repository's Actions settings.
+A GitHub Actions build workflow is included at `.github/workflows/ci.yml`. The latest recorded build for the current production commit passed.
 
 ## Important security boundary
 
