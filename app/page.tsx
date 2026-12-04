@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowUpRight, Bell, ChevronDown, CircleHelp, Gamepad2,
+  Activity, ArrowUpRight, Bell, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Gamepad2,
   LayoutDashboard, Medal, Plus, Search, ShieldCheck, Swords, Trophy,
   Users, Wallet, Zap, Menu, X, Clock3, CheckCircle2, LockKeyhole
 } from "lucide-react";
@@ -91,6 +91,10 @@ const [username, setUsername] = useState("");
   }, [supabase, router]);
  const [active, setActive] = useState("Discover");
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [active]);
+
    const [directoryProfiles, setDirectoryProfiles] = useState<DirectoryProfile[]>([]);
   const [directoryQuery, setDirectoryQuery] = useState("");
   const [directoryLoading, setDirectoryLoading] = useState(false);
@@ -131,7 +135,7 @@ const [username, setUsername] = useState("");
   const [specialCodeBusy, setSpecialCodeBusy] = useState(false);
   const [specialCodeMessage, setSpecialCodeMessage] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [heroPanel, setHeroPanel] = useState<"tagline" | "announcements">("tagline");
+  const [heroPanel, setHeroPanel] = useState<"mission" | "announcements" | "challenges">("mission");
   const [adminAnnouncements, setAdminAnnouncements] = useState<Announcement[]>([]);
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementMessage, setAnnouncementMessage] = useState("");
@@ -854,22 +858,33 @@ const [username, setUsername] = useState("");
           </div>
 
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")}>×</button></div>}
+          {active === "Discover" && <>
           <div className="hero">
-            <div className="hero-glow"></div><div className="hero-content">
-              {heroPanel === "tagline" || announcements.length === 0 ? <>
+            <div className="hero-glow"></div>
+            <div className="hero-content">
+              {heroPanel === "mission" ? <>
                 <div className="hero-tag">WELCOME TO THE ARENA</div>
                 <h2>SKILL IS<br/><span>THE CURRENCY.</span></h2>
                 <p>Find players. Set the rules. Let the game speak.</p>
-              </> : <>
+              </> : heroPanel === "announcements" ? <>
                 <div className="hero-tag">VYPR PLAYER UPDATE</div>
-                <h2 style={{ fontSize: 26, lineHeight: 1.15 }}>{announcements[0].title}</h2>
-                <p style={{ whiteSpace: "pre-wrap", maxWidth: 480 }}>{announcements[0].message}</p>
+                {announcements.length > 0 ? <>
+                  <h2 style={{ fontSize: 26, lineHeight: 1.15 }}>{announcements[0].title}</h2>
+                  <p style={{ whiteSpace: "pre-wrap", maxWidth: 480 }}>{announcements[0].message}</p>
+                </> : <>
+                  <h2 style={{ fontSize: 30 }}>NO NEW ANNOUNCEMENTS.</h2>
+                  <p>Check back here for the latest VYPR updates.</p>
+                </>}
+              </> : <>
+                <div className="hero-tag">VYPR COMMUNITY</div>
+                <h2>FIND YOUR<br/><span>NEXT MATCH.</span></h2>
+                <p>Explore challenges, connect with players, and prove your skill.</p>
               </>}
-              {announcements.length > 0 && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
-                <button type="button" className="hero-btn" onClick={() => setHeroPanel("tagline")} aria-pressed={heroPanel === "tagline"}>VYPR MISSION</button>
-                <button type="button" className="hero-btn" onClick={() => setHeroPanel("announcements")} aria-pressed={heroPanel === "announcements"}>ANNOUNCEMENTS ({announcements.length})</button>
-              </div>}
-              <button className="hero-btn" onClick={() => {setActive("Discover");document.getElementById("open-matches")?.scrollIntoView({behavior:"smooth"});}}>Explore challenges <ArrowUpRight size={16}/></button>
+            </div>
+            <div className="hero-controls">
+              <button type="button" className="hero-arrow" aria-label="Previous banner" onClick={() => setHeroPanel(current => current === "mission" ? "challenges" : current === "announcements" ? "mission" : "announcements")}><ChevronLeft size={19}/></button>
+              <span>{heroPanel === "mission" ? "01" : heroPanel === "announcements" ? "02" : "03"} / 03</span>
+              <button type="button" className="hero-arrow" aria-label="Next banner" onClick={() => setHeroPanel(current => current === "mission" ? "announcements" : current === "announcements" ? "challenges" : "mission")}><ChevronRight size={19}/></button>
             </div>
             <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR crowned V emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
             <div className="hero-bottom"><span>01 / COMPETE</span><span>02 / CONNECT</span><span>03 / CONQUER</span></div>
@@ -882,6 +897,7 @@ const [username, setUsername] = useState("");
               <div className="game-info"><b>{g.name}</b><span>{g.mode}</span><small><i className="online-dot"></i>VYPR supported title</small></div>
             </button>)}
           </div>
+          </>}
 
           <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Rewards" ? "Rewards Center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Your challenges"}</h2></div>
                         {active === "Players" ? (
