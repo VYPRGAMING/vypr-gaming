@@ -1196,7 +1196,7 @@ const [username, setUsername] = useState("");
                  <div className="match-main"><b>{challenge.game_title}</b><span>{challenge.match_format || "1v1"} · {challenge.game_mode || "Standard"} · {isInvited ? "From" : "To"} <strong>{otherName}</strong></span></div>
                  <div className="match-stake"><small>WAGER</small><b>{challenge.wager_points === 0 ? "Free" : challenge.wager_points + " points"}</b></div>
                  <span className={`challenge-status status-${challenge.status}`}>{challenge.status.replaceAll("_"," ")}</span>
-                  {otherId && <button className="outline-btn" onClick={() => router.push("/messages?with=" + otherId)}>Message</button>}
+                  {<button className="outline-btn" onClick={() => router.push(otherId ? "/messages?with=" + otherId : "/messages")}>Message {otherId ? "opponent" : "players"}</button>}
                  {canRespond ? <div className="challenge-actions">
                    <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"accept")}>{challengeActionId === challenge.id ? "Working..." : "Accept"}</button>
                    <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"decline")}>Decline</button>
