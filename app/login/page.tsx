@@ -63,8 +63,8 @@ export default function LoginPage() {
   async function handleEmailConfirmation(e: React.FormEvent) {
     e.preventDefault();
     const token = confirmationCode.replace(/\D/g, "");
-    if (!email.trim() || token.length < 6 || token.length > 8) {
-      setMessage("Enter the 6–8 digit code from your confirmation email.");
+    if (!email.trim() || token.length !== 6) {
+      setMessage("Enter the 6-digit code from your confirmation email.");
       return;
     }
 
@@ -74,7 +74,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.verifyOtp({
         email: email.trim(),
         token,
-        type: "email",
+        type: "signup",
       });
       if (error) throw error;
       setAwaitingEmailConfirmation(false);
@@ -143,7 +143,14 @@ export default function LoginPage() {
           password,
         });
 
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) {
+            setAwaitingEmailConfirmation(true);
+            setMessage("Your email still needs confirmation. Enter the 6-digit code we sent, or resend the confirmation email.");
+            return;
+          }
+          throw error;
+        }
         if (specialCode.trim()) {
           const { error: codeError, data: codeResult } = await supabase.rpc("redeem_vypr_special_code", {
             p_code: specialCode.trim().toUpperCase(),
@@ -294,16 +301,16 @@ export default function LoginPage() {
           <section style={{ marginTop: 22, padding: 18, border: "1px solid #60428a", borderRadius: 10, background: "#1b1428" }}>
             <h2 style={{ fontSize: 18, marginTop: 0 }}>Verify your email</h2>
             <p style={{ color: "#c8bfd4", fontSize: 13, lineHeight: 1.5 }}>
-              We sent a code to <strong>{email}</strong>. Enter the 6–8 digit code below, or use the confirmation link in that email.
+              We sent a code to <strong>{email}</strong>. Enter the 6-digit code below, or use the confirmation link in that email. Check your spam folder if you don't see the message.
             </p>
             <form onSubmit={handleEmailConfirmation}>
               <input
                 required
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={8}
+                maxLength={6}
                 value={confirmationCode}
-                onChange={e => setConfirmationCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                onChange={e => setConfirmationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="Verification code"
                 style={inputStyle}
               />
