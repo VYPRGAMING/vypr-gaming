@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type InviteCode = { id: string; code: string; use_count: number; max_uses: number | null; expires_at: string | null };
 type Redemption = { id: string; invited_player_id: string; inviter_player_id: string; started_at: string; expires_at: string; total_days_awarded: number; status: string };
+type OdinInvite = { id: string; email: string; invited_player_id: string | null; redeemed_at: string | null; created_at: string };
 
 export default function InvitePage() {
   const supabase = useMemo(() => createClient(), []);
@@ -19,6 +20,10 @@ export default function InvitePage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [odinInvites, setOdinInvites] = useState<OdinInvite[]>([]);
+  const [odinEmail, setOdinEmail] = useState("");
+  const [addingOdinInvite, setAddingOdinInvite] = useState(false);
 
   async function load(playerId: string) {
     const [codeResult, redemptionResult] = await Promise.all([
@@ -43,6 +48,8 @@ export default function InvitePage() {
       if (!active) return;
       if (error || !data.user) { router.replace("/login"); return; }
       setUserId(data.user.id);
+      const { data: adminResult } = await supabase.rpc("is_vypr_admin");
+      if (adminResult === true) { setIsAdmin(true); const { data: allowed } = await supabase.from("vypr_odin23_invites").select("id,email,invited_player_id,redeemed_at,created_at").order("created_at", { ascending: false }); setOdinInvites((allowed || []) as OdinInvite[]); }
       await load(data.user.id);
     }
     init();
@@ -64,6 +71,8 @@ export default function InvitePage() {
     setBusy(false);
   }
 
+  async function addOdinInvite(event: FormEvent) { event.preventDefault(); const email=odinEmail.trim().toLowerCase(); if(!email||!email.includes("@")){setNotice("Enter a valid email address.");return;} setAddingOdinInvite(true); const {error}=await supabase.from("vypr_odin23_invites").insert({email,created_by:userId}); if(error)setNotice(error.code==="23505"?"That email is already on the personal ODIN23 list.":"Could not add invite: "+error.message); else {setNotice("Personal ODIN23 invitation added.");setOdinEmail("");const {data}=await supabase.from("vypr_odin23_invites").select("id,email,invited_player_id,redeemed_at,created_at").order("created_at",{ascending:false});setOdinInvites((data||[]) as OdinInvite[]);}setAddingOdinInvite(false); }
+
   async function copyCode() {
     if (!invite?.code) return;
     try {
@@ -80,9 +89,9 @@ export default function InvitePage() {
         <button onClick={() => router.push("/")} style={{ background: "none", border: 0, color: "#c6a6f4", display: "flex", alignItems: "center", gap: 8, padding: "8px 0 22px" }}><ArrowLeft size={17}/> Back to VYPR dashboard</button>
         <div style={{ color: "#b58af3", letterSpacing: 3, fontSize: 11, fontWeight: 800 }}>VYPR COMMUNITY</div>
         <h1 style={{ fontSize: 36, margin: "8px 0" }}>Invite a Player</h1>
-        <p style={{ color: "#aaa2b8", lineHeight: 1.6 }}>Bring your people into VYPR. Your personal code tracks referrals only. Daily 200 Match Points are reserved for players who redeem the special ODIN23 code.</p>
+        <p style={{ color: "#aaa2b8", lineHeight: 1.6 }}>Bring your people into VYPR. Your personal code tracks general referrals only. ODIN23 is reserved for friends and family personally invited by VYPR and added to a separate private access list.</p>
         {notice && <div role="status" style={{ background: "#211631", border: "1px solid #594077", borderRadius: 8, padding: 13, margin: "18px 0", color: "#e0cff7" }}>{notice}</div>}
-        {loading ? <p style={{ color: "#aaa2b8" }}><Loader2 size={16}/> Loading invite details...</p> : <>
+        {isAdmin && <section style={{ background: "#21172e", border: "1px solid #7653a0", borderRadius: 14, padding: 20, margin: "22px 0" }}><div style={{ color: "#d6b8ff", fontSize: 11, letterSpacing: 2, fontWeight: 800 }}>PRIVATE FOUNDER INVITATIONS · ODIN23</div><h2 style={{ margin: "8px 0" }}>Personally invited friends & family</h2><p style={{ color: "#c6b7d5", fontSize: 12, lineHeight: 1.6 }}>Add email addresses of people you personally invite. Only these addresses can redeem ODIN23. This is separate from every player's general referral code.</p><form onSubmit={addOdinInvite} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input type="email" required value={odinEmail} onChange={e=>setOdinEmail(e.target.value)} placeholder="Friend or family email" style={{ flex:"1 1 220px",minWidth:0,padding:12,borderRadius:8,border:"1px solid #594077",background:"#090811",color:"white" }}/><button disabled={addingOdinInvite} type="submit" style={{border:0,borderRadius:8,background:"#8547e8",color:"white",padding:"12px 16px",fontWeight:800}}>{addingOdinInvite?"Adding...":"Add personal invite"}</button></form><div style={{marginTop:14,display:"grid",gap:7}}>{odinInvites.map(item=><div key={item.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",borderTop:"1px solid #49365f",paddingTop:9,fontSize:12}}><span>{item.email}</span><b style={{color:item.redeemed_at?"#8ee0b2":"#c7a8ff"}}>{item.redeemed_at?"Redeemed":"Invited · not yet redeemed"}</b></div>)}{!odinInvites.length&&<small style={{color:"#b6a5c9"}}>No personal ODIN23 invitations added yet.</small>}</div></section>}        {loading ? <p style={{ color: "#aaa2b8" }}><Loader2 size={16}/> Loading invite details...</p> : <>
           <section style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#b58af3", fontSize: 11, letterSpacing: 2, fontWeight: 800 }}><Gift size={16}/> YOUR PERSONAL INVITE CODE</div>
             {invite ? <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 14 }}>

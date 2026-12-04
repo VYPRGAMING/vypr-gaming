@@ -25,7 +25,9 @@ type Tournament = {
   rules: string | null;
 };
 
-type Registration = { id: string; tournament_id: string; player_id: string | null; status: string };
+type Registration = { id: string; tournament_id: string; player_id: string | null; team_id: string | null; status: string };
+type TournamentMatch = { id: string; tournament_id: string; round_number: number; bracket_position: number; participant_one_id: string | null; participant_two_id: string | null; winner_registration_id: string | null; status: string; next_match_id: string | null };
+type MatchReport = { id: string; match_id: string; submitted_by: string; submitted_side: number; reported_winner_id: string; score_one: string | null; score_two: string | null; evidence_path: string | null };
 
 const games = [
   "Call of Duty: Warzone", "Call of Duty: Modern Warfare III", "Call of Duty: Black Ops 6",
@@ -59,6 +61,13 @@ export default function TournamentsPage() {
   const [loading, setLoading] = useState(true);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [matches, setMatches] = useState<TournamentMatch[]>([]);
+  const [matchReports, setMatchReports] = useState<MatchReport[]>([]);
+  const [reportingMatch, setReportingMatch] = useState("");
+  const [reportWinnerId, setReportWinnerId] = useState("");
+  const [reportScoreOne, setReportScoreOne] = useState("");
+  const [reportScoreTwo, setReportScoreTwo] = useState("");
+  const [reportEvidence, setReportEvidence] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -70,19 +79,43 @@ export default function TournamentsPage() {
 
   async function loadData(playerId: string) {
     setLoading(true);
-    const [tournamentResult, registrationResult] = await Promise.all([
+    const [tournamentResult, playerRegistrationResult, teamMembershipResult] = await Promise.all([
       supabase.from("tournaments")
         .select("id,name,description,game_title,game_mode,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules")
         .neq("status", "draft")
         .order("starts_at", { ascending: true, nullsFirst: false }),
       supabase.from("tournament_registrations")
-        .select("id,tournament_id,player_id,status")
+        .select("id,tournament_id,player_id,team_id,status")
         .eq("player_id", playerId),
+      supabase.from("team_members").select("team_id").eq("player_id", playerId).eq("status", "active"),
     ]);
     if (tournamentResult.error) setNotice("Couldn't load tournaments: " + tournamentResult.error.message);
-    else setTournaments((tournamentResult.data || []) as Tournament[]);
-    if (registrationResult.error) setNotice("Couldn't load your registrations: " + registrationResult.error.message);
-    else setRegistrations((registrationResult.data || []) as Registration[]);
+    const tournamentRows = (tournamentResult.data || []) as Tournament[];
+    setTournaments(tournamentRows);
+    if (playerRegistrationResult.error) setNotice("Couldn't load your registrations: " + playerRegistrationResult.error.message);
+    const teamIds = (teamMembershipResult.data || []).map((row: any) => row.team_id);
+    const teamRegistrationResult = teamIds.length
+      ? await supabase.from("tournament_registrations").select("id,tournament_id,player_id,team_id,status").in("team_id", teamIds)
+      : { data: [], error: null };
+    const ownRegistrations = [...(playerRegistrationResult.data || []), ...(teamRegistrationResult.data || [])] as Registration[];
+    setRegistrations(ownRegistrations);
+    if (tournamentRows.length) {
+      const matchResult = await supabase.from("tournament_matches")
+        .select("id,tournament_id,round_number,bracket_position,participant_one_id,participant_two_id,winner_registration_id,status,next_match_id")
+        .in("tournament_id", tournamentRows.map(t => t.id))
+        .order("round_number", { ascending: true })
+        .order("bracket_position", { ascending: true });
+      if (matchResult.error) setNotice("Couldn't load tournament brackets: " + matchResult.error.message);
+      const matchRows = (matchResult.data || []) as TournamentMatch[];
+      setMatches(matchRows);
+      if (matchRows.length) {
+        const reportResult = await supabase.from("tournament_match_reports")
+          .select("id,match_id,submitted_by,submitted_side,reported_winner_id,score_one,score_two,evidence_path")
+          .in("match_id", matchRows.map(m => m.id));
+        if (reportResult.error) setNotice("Couldn't load tournament reports: " + reportResult.error.message);
+        setMatchReports((reportResult.data || []) as MatchReport[]);
+      } else setMatchReports([]);
+    } else { setMatches([]); setMatchReports([]); }
     setLoading(false);
   }
 
@@ -113,6 +146,30 @@ export default function TournamentsPage() {
     if (error) setNotice(error.message);
     else setNotice("You're registered! Your tournament entry is saved.");
     await loadData(user.id);
+    setBusyId("");
+  }
+
+  async function submitMatchReport(event: FormEvent, match: TournamentMatch, ownRegistrationId: string) {
+    event.preventDefault();
+    if (!user) return;
+    const otherRegistrationId = match.participant_one_id === ownRegistrationId ? match.participant_two_id : match.participant_one_id;
+    if (!otherRegistrationId || !reportWinnerId) { setNotice("Both participants must be assigned before reporting."); return; }
+    setBusyId(match.id);
+    setNotice("");
+    const { data, error } = await supabase.rpc("submit_tournament_result", {
+      p_match_id: match.id,
+      p_winner_registration_id: reportWinnerId,
+      p_score_one: reportScoreOne.trim() || null,
+      p_score_two: reportScoreTwo.trim() || null,
+      p_evidence_path: reportEvidence.trim() || null,
+    });
+    if (error) setNotice(error.message);
+    else {
+      setNotice(data === "awaiting_confirmation" ? "Your result was submitted. Waiting for the other side to confirm." : data === "disputed" ? "The reports conflict. This match has been sent to VYPR admin review." : "Both sides agree. The winner has advanced to the next round.");
+      setReportingMatch("");
+      setReportScoreOne(""); setReportScoreTwo(""); setReportEvidence("");
+      await loadData(user.id);
+    }
     setBusyId("");
   }
 
@@ -225,6 +282,44 @@ export default function TournamentsPage() {
               </article>;
             })}
           </div>}
+        {isAdmin && <div style={{ marginTop: 22, display: "flex", justifyContent: "flex-end" }}><button onClick={() => router.push("/admin/tournament-disputes")} style={{ border: "1px solid #634986", borderRadius: 8, background: "#241735", color: "#e1cff7", padding: "10px 13px" }}>Review disputed results</button></div>}
+        {matches.filter(match => isAdmin || registrations.some(reg => reg.id === match.participant_one_id || reg.id === match.participant_two_id)).length > 0 && <section style={{ marginTop: 22, background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20 }}>
+          <h2 style={{ marginTop: 0 }}>Tournament brackets & match results</h2>
+          <p style={{ color: "#aaa2b8", fontSize: 12 }}>Both sides must submit matching winners and scores before a result is confirmed. Conflicting reports go to VYPR admin review.</p>
+          <div style={{ display: "grid", gap: 12 }}>
+            {matches.filter(match => isAdmin || registrations.some(reg => reg.id === match.participant_one_id || reg.id === match.participant_two_id)).map(match => {
+              const ownRegistration = registrations.find(reg => reg.id === match.participant_one_id || reg.id === match.participant_two_id);
+              const ownId = ownRegistration?.id || "";
+              const ownSide = ownId && ownId === match.participant_one_id ? 1 : 2;
+              const opponentId = ownSide === 1 ? match.participant_two_id : match.participant_one_id;
+              const reports = matchReports.filter(report => report.match_id === match.id);
+              const myReport = reports.find(report => report.submitted_by === user?.id);
+              const canReport = Boolean(ownId && opponentId && !myReport && ["scheduled","in_progress","awaiting_confirmation"].includes(match.status));
+              const tournament = tournaments.find(item => item.id === match.tournament_id);
+              return <article key={match.id} style={{ border: "1px solid #342544", borderRadius: 10, padding: 14, background: "#0e0b16" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                  <b>{tournament?.name || "VYPR Tournament"} · Round {match.round_number} · Match {match.bracket_position}</b>
+                  <span style={{ color: match.status === "completed" ? "#8ee0b2" : match.status === "disputed" ? "#ffbd9d" : "#c7a8ff", fontSize: 11, textTransform: "uppercase" }}>{match.status.replaceAll("_"," ")}</span>
+                </div>
+                <p style={{ color: "#bdb3c9", fontSize: 12, margin: "8px 0" }}>{ownId ? (ownSide === 1 ? "You (Side 1) vs Opponent (Side 2)" : "Opponent (Side 1) vs You (Side 2)") : "Participant 1 vs Participant 2"}{match.winner_registration_id ? " · Winner: " + (match.winner_registration_id === match.participant_one_id ? "Side 1" : "Side 2") : ""}</p>
+                <p style={{ color: "#9f92ae", fontSize: 11, margin: "6px 0" }}>{reports.length} of 2 result reports received{myReport ? " · Your report submitted" : ""}</p>
+                {reports.filter(report => report.evidence_path).map(report => <a key={report.id} href={report.evidence_path || "#"} target="_blank" rel="noreferrer" style={{ color: "#c7a8ff", fontSize: 11, marginRight: 10 }}>View evidence · Side {report.submitted_side}</a>)}
+                {canReport && <div style={{ marginTop: 10 }}>
+                  {reportingMatch !== match.id ? <button onClick={() => { setReportingMatch(match.id); setReportWinnerId(ownId); }} style={{ border: 0, borderRadius: 8, padding: "9px 13px", background: "#8547e8", color: "white", fontWeight: 800 }}>Report match result</button> :
+                    <form onSubmit={event => submitMatchReport(event, match, ownId)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 9 }}>
+                      <label style={{ fontSize: 11 }}>Winner<select value={reportWinnerId} onChange={e => setReportWinnerId(e.target.value)} style={inputStyle}><option value={ownId}>I won</option><option value={opponentId || ""}>Opponent won</option></select></label>
+                      <label style={{ fontSize: 11 }}>Side 1 score<input value={reportScoreOne} onChange={e => setReportScoreOne(e.target.value)} maxLength={30} style={inputStyle}/></label>
+                      <label style={{ fontSize: 11 }}>Side 2 score<input value={reportScoreTwo} onChange={e => setReportScoreTwo(e.target.value)} maxLength={30} style={inputStyle}/></label>
+                      <label style={{ fontSize: 11, gridColumn: "1 / -1" }}>Evidence URL or file path<input value={reportEvidence} onChange={e => setReportEvidence(e.target.value)} maxLength={1000} placeholder="Optional evidence link" style={inputStyle}/></label>
+                      <button disabled={busyId === match.id} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 11, fontWeight: 800 }}>{busyId === match.id ? "Submitting..." : "Submit result"}</button>
+                      <button type="button" onClick={() => setReportingMatch("")} style={{ border: "1px solid #594077", borderRadius: 8, background: "transparent", color: "#d9c8ef", padding: 11 }}>Cancel</button>
+                    </form>}
+                </div>}
+                {myReport && <p style={{ color: "#c7a8ff", fontSize: 11, marginBottom: 0 }}>Your report is saved. The result will finalize after opponent confirmation or admin review.</p>}
+              </article>;
+            })}
+          </div>
+        </section>}
         <div style={{ marginTop: 34, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Tournament registration is currently free and individual-only. No deposits, paid entry fees, or cash payouts are active.</div>
       </div>
     </main>

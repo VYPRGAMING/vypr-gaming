@@ -18,7 +18,16 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and
 - Admin-only simulated challenge test lab
 - Free solo tournament creation, player registration, and single-elimination bracket generation
 - Team creation, public recruitment listings, join requests, captain approvals, and team membership management
-- Admin-published VYPR announcements shown on the player dashboard
+- Admin-published VYPR announcements shown on the player dashboard, with player notifications
+- In-app notifications for announcements, new events, support tickets, and tournament result disputes
+- Admin-published Events calendar with free registration, Match Points event configuration, Rewards Points prizes, and VYPR-funded or entry-funded prize planning
+- Wallet ledger foundation with available/held balances, transaction history, KYC state, and withdrawal-request records; live money movement remains disabled pending processor approval
+- Direct player-to-player messaging and a persistent, minimizable community chat dock
+- Six built-in free player avatars (three masculine-presenting and three feminine-presenting styles)
+- Admin-controlled seasonal theme setting
+- Tournament result reporting with two-sided confirmation, automatic winner advancement, loser elimination, and an admin dispute-resolution queue
+- Personal ODIN23 invitation allowlist, separate from general player referral codes
+- Published Refund & Cancellation, Terms & Conditions, and Privacy Policy pages
 - Leaderboard based on completed, verified solo tournament wins
 - Player Rewards Center with balance, transaction history, and tournament-entry credit display
 - First-20 founding-member promotion awarded after a paid Premium subscription becomes active
@@ -29,20 +38,20 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and
 
 ## Not yet production-ready
 
-The following areas are still incomplete or require backend work and live testing:
+The following areas are still incomplete or require further backend work and live testing:
 
 - Team tournament registration and team roster workflows
 - Double-elimination, round-robin, and Swiss tournament formats
-- Tournament match dispute resolution and evidence-file uploads
+- Evidence file uploads (match result submissions currently accept an evidence URL or path)
 - Expanded skill ratings, game-specific ranking calculations, and team leaderboard support
 - Team-vs-team challenges and team tournament registration
 - Full tournament moderation and end-to-end tournament settlement verification
 - Evidence file uploads and moderation tools
 - Announcement scheduling and richer publishing controls
-- Help/support center and player invitation program
+- Support ticket email alerts (in-app admin alerts are implemented; email delivery still requires a configured mail provider)
 - Rewards redemption fulfillment (Premium discounts and major-tournament credits)
 - Completed live subscription, renewal, cancellation, refund, and webhook end-to-end tests
-- Real-money deposits, escrow, wagers, payouts, and withdrawals
+- Live real-money deposits, escrow, wagers, payouts, and withdrawals (wallet schema/UI are prepared but live processing remains disabled pending written processor approval)
 - Production security review, abuse prevention, monitoring, backups, and full end-to-end tests
 
 The Admin Test Lab is a browser-only simulation. It does not create database records or move Match Points.
@@ -84,7 +93,7 @@ The email template and Supabase project settings are outside this Git repository
 
 ## VYPR special reward codes
 
-- `ODIN23` is the only code that activates 200 Match Points per day for up to 365 days. It can be entered during account creation or later in Rewards Center.
+- `ODIN23` activates 200 Match Points per day for up to 365 days, but only for email addresses on the admin-managed personal invitation allowlist. It is separate from general player referral codes.
 - Personal invite codes track referrals only; they do not award daily Match Points.
 - The first 20 eligible new accounts receive a one-time `FIRST20` code for 150 VYPR Rewards Points. The founder's account and the existing test account are excluded.
 - Eligible accounts receive `first20_code=FIRST20` in their Supabase user metadata. To include the code in signup confirmation emails, use the conditional template in `FIRST20_EMAIL_TEMPLATE.html` in Supabase Authentication → Email Templates → Confirm signup. The template change is a Supabase Dashboard setting and is not deployed by GitHub. Supabase's built-in mailer is restricted to team-authorized addresses; configure custom SMTP (or a Send Email Hook) and keep Confirm email enabled to deliver the code to ordinary players.
@@ -107,12 +116,12 @@ A GitHub Actions build workflow is included at `.github/workflows/ci.yml` and ru
 Match Points are an internal game-point balance, separate from VYPR Rewards Points. Real-money features must remain disabled until payment processing, server-side controls, security review, and all applicable legal and publisher requirements are independently verified. Never trust client-side balances or client-submitted match outcomes to move money.
 
 
-## Policy pages (drafts for attorney review)
+## Published policy pages
 
-The following public routes are present for review and payment-provider diligence, but are prominently marked as drafts and must not be treated as final legal terms until counsel has reviewed and completed them:
+The following public policy routes are published and available for payment-provider diligence:
 
 - /refund-policy — Refund & Cancellation Policy
 - /terms — Terms & Conditions
 - /privacy — Privacy Policy
 
-A shared site footer links to these pages and Help & Support. Before enabling any paid entry, stored balance, wager, prize, or withdrawal feature, complete the policy placeholders (including legal business/contact details, effective dates, applicable jurisdictions, actual data practices, and provider-specific terms) and obtain legal and payment-provider approval.
+A shared site footer links to these pages and Help & Support. Real-money deposits, wagers, paid entries, cash prizes, and withdrawals remain disabled until the selected payment provider has approved VYPR’s complete model and the production integration is configured.

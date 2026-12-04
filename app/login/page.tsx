@@ -143,7 +143,7 @@ export default function LoginPage() {
           setMessage("Your account is almost ready. Enter the verification code from the email below, or use the confirmation link in the email.");
         } else {
           setMessage(specialCode.trim().toUpperCase() === "ODIN23"
-            ? "Account created! ODIN23 is active: your first 200 Match Points have been added. Daily rewards continue for up to 365 days."
+            ? "Account created! If your email was on VYPR's personal invitation list, the ODIN23 reward has been applied. Otherwise, your standard welcome rewards are ready."
             : "Account created! Welcome to VYPR.");
           router.push("/");
           router.refresh();
@@ -166,10 +166,10 @@ export default function LoginPage() {
           const { error: codeError, data: codeResult } = await supabase.rpc("redeem_vypr_special_code", {
             p_code: specialCode.trim().toUpperCase(),
           });
-          if (codeError) throw codeError;
+          if (codeError) { setMessage(codeError.message); router.push('/'); router.refresh(); return; }
           setMessage(codeResult?.reward_type === "first20_rewards"
             ? "FIRST20 redeemed! 150 Rewards Points have been added."
-            : "ODIN23 activated! Your first 200 Match Points have been added.");
+            : "ODIN23 activated for this personally invited account! Your first 200 Match Points have been added.");
         }
         router.push("/");
         router.refresh();

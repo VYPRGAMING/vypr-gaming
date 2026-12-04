@@ -2,24 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowUpRight, Bell, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Gamepad2,
+  Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Gamepad2,
   LayoutDashboard, Medal, Plus, Search, ShieldCheck, Swords, Trophy,
   Users, Wallet, Zap, Menu, X, Clock3, CheckCircle2, LockKeyhole, MessageCircle
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 const gameCatalog = [
-  { name: "Call of Duty: Warzone", short: "WZ", genre: "Battle Royale", tone: "cod", modes: ["Battle Royale", "Resurgence", "Private Match", "1v1", "2v2", "Custom"] },
-  { name: "Call of Duty: Modern Warfare III", short: "MW3", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match", "1v1", "2v2", "Custom"] },
-  { name: "Call of Duty: Black Ops 6", short: "BO6", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
-  { name: "Call of Duty: Black Ops 7", short: "BO7", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
-  { name: "Tom Clancy's Rainbow Six Siege", short: "R6", genre: "Tactical FPS", tone: "cod", modes: ["Ranked", "Unranked", "Quick Match", "Standard", "Team Deathmatch", "Custom Match", "1v1", "2v2", "3v3", "5v5"] },
-  { name: "Counter-Strike 2", short: "CS2", genre: "Tactical FPS", tone: "cod", modes: ["Premier", "Competitive", "Casual", "Deathmatch", "Wingman", "Arms Race", "Custom Match", "1v1", "2v2", "5v5"] },
-  { name: "NBA 2K26", short: "2K26", genre: "Basketball · Sports", tone: "sports", modes: ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5", "Custom"] },
-  { name: "Madden NFL 26", short: "M26", genre: "Football · Sports", tone: "sports", modes: ["Exhibition", "Online Head-to-Head", "MUT", "Franchise", "1v1", "Custom"] },
-  { name: "WWE 2K26", short: "WWE", genre: "Wrestling · Sports", tone: "sports", modes: ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble", "Custom"] },
-  { name: "NHL 26", short: "NHL", genre: "Hockey · Sports", tone: "sports", modes: ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6", "Custom"] },
-  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", modes: ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"] },
+  { name: "Call of Duty: Warzone", short: "WZ", genre: "Battle Royale", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/1962663/library_600x900.jpg", modes: ["Battle Royale", "Resurgence", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Call of Duty: Modern Warfare III", short: "MW3", genre: "FPS · Multiplayer", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/2519060/library_600x900.jpg", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Call of Duty: Black Ops 6", short: "BO6", genre: "FPS · Multiplayer", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/1938090/library_600x900.jpg", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Call of Duty: Black Ops 7", short: "BO7", genre: "FPS · Multiplayer", tone: "cod", art: "https://www.activision.com/content/dam/atvi/activision/atvi-touchui/activision/games/game-details/call-of-duty/black-ops-7/Chimera_VE-MLP_Multiplayer.webp", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
+  { name: "Tom Clancy's Rainbow Six Siege", short: "R6", genre: "Tactical FPS", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/359550/library_600x900.jpg", modes: ["Ranked", "Unranked", "Quick Match", "Standard", "Team Deathmatch", "Custom Match", "1v1", "2v2", "3v3", "5v5"] },
+  { name: "Counter-Strike 2", short: "CS2", genre: "Tactical FPS", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/730/library_600x900.jpg", modes: ["Premier", "Competitive", "Casual", "Deathmatch", "Wingman", "Arms Race", "Custom Match", "1v1", "2v2", "5v5"] },
+  { name: "NBA 2K26", short: "2K26", genre: "Basketball · Sports", tone: "sports", art: "https://cdn.prgloo.com/media/9c43c3138b1348c4871e3529f697fad8.jpg?height=1800&width=1200", modes: ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5", "Custom"] },
+  { name: "Madden NFL 26", short: "M26", genre: "Football · Sports", tone: "sports", art: "https://statics.foxsports.com/www.foxsports.com/content/uploads/2025/06/ea_madden26_standard_keyart_1-1_4320x4320-1-scaled.jpg", modes: ["Exhibition", "Online Head-to-Head", "MUT", "Franchise", "1v1", "Custom"] },
+  { name: "WWE 2K26", short: "WWE", genre: "Wrestling · Sports", tone: "sports", art: "https://mms.businesswire.com/media/20260130185664/en/2706626/5/WWE2K26-STANDARDEDITION_AG_ESRB.jpg?download=1", modes: ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble", "Custom"] },
+  { name: "NHL 26", short: "NHL", genre: "Hockey · Sports", tone: "sports", art: "https://cdn.mobygames.com/covers/20633875-nhl-26-xbox-series-front-cover.png", modes: ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6", "Custom"] },
+  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", art: "https://cdn.akamai.steamstatic.com/steam/apps/381210/library_600x900.jpg", modes: ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"] },
 ];
 const games = gameCatalog.map((game) => ({
   ...game,
@@ -65,6 +65,7 @@ export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const [player, setPlayer] = useState<any>(null);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [authLoading, setAuthLoading] = useState(true);
 const [username, setUsername] = useState("");
   useEffect(() => {
@@ -90,6 +91,20 @@ const [username, setUsername] = useState("");
 
     return () => listener.subscription.unsubscribe();
   }, [supabase, router]);
+ useEffect(() => {
+    if (!player?.id) return;
+    let activeRequest = true;
+    async function loadUnread() {
+      const { count, error } = await supabase.from("vypr_notifications").select("id", { count: "exact", head: true }).eq("user_id", player.id).is("read_at", null);
+      if (activeRequest && !error) setUnreadNotificationCount(count || 0);
+    }
+    loadUnread();
+    const channel = supabase.channel("vypr-notification-bell-" + player.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "vypr_notifications", filter: "user_id=eq." + player.id }, () => loadUnread())
+      .subscribe();
+    return () => { activeRequest = false; supabase.removeChannel(channel); };
+  }, [supabase, player?.id]);
+
  const [active, setActive] = useState("Discover");
 
   useEffect(() => {
@@ -301,7 +316,7 @@ const [username, setUsername] = useState("");
         setRewardsBalance(current => current + Number(data.points || 150));
         setSpecialCodeMessage("FIRST20 redeemed! 150 Rewards Points added.");
       } else {
-        setSpecialCodeMessage("ODIN23 activated! Your first 200 Match Points have been added, with daily awards for up to 365 days.");
+        setSpecialCodeMessage("ODIN23 activated for this personally invited account! Your first 200 Match Points have been added, with daily awards for up to 365 days.");
       }
       setSpecialCode("");
     } catch (error) {
@@ -733,6 +748,8 @@ const [username, setUsername] = useState("");
     { label: "Discover", icon: LayoutDashboard },
     { label: "My Matches", icon: Swords },
     { label: "Tournaments", icon: Trophy },
+    { label: "Events", icon: CalendarDays },
+    { label: "Rules & Help", icon: CircleHelp },
     { label: "Rewards", icon: Wallet },
     { label: "Teams", icon: Users },
     { label: "Leaderboards", icon: Medal },
@@ -816,16 +833,16 @@ const [username, setUsername] = useState("");
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
         <div className="brand"><div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
-        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Teams") { router.push("/teams"); return; } if (label === "Community Chat") { router.push("/community"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
+        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Events") { router.push("/events"); return; } if (label === "Rules & Help") { router.push("/rules"); return; } if (label === "Teams") { router.push("/teams"); return; } if (label === "Community Chat") { router.push("/community"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
         <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
         <button className="nav-item" onClick={() => router.push("/support")}><CircleHelp size={18}/><span>Help & Support</span></button>
         <button className="nav-item" onClick={() => router.push("/invite")}><Users size={18}/><span>Invite Friends</span></button>
         <button className="nav-item" onClick={() => router.push("/premium")}><Zap size={18}/><span>VYPR Premium</span></button>
-        <button className="nav-item" onClick={() => setNotice("Cash wallet features are not connected yet. Match Points challenges are available; real-money deposits and payouts are not enabled.")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
+        <button className="nav-item" onClick={() => router.push("/wallet")}><Wallet size={18}/><span>Wallet</span><LockKeyhole size={13} className="locked"/></button>
         <div className="sidebar-bottom">
           <div className="status-card"><div className="status-head"><span className="pulse"></span> PLATFORM STATUS</div><b>Development Preview</b><p>Match Points challenges are available. No real-money deposits or cash payouts yet.</p></div>
-          <button className="nav-item" onClick={() => setNotice("Support and help center will be added in a later milestone.")}><CircleHelp size={18}/><span>Help & Support</span></button>
+          <button className="nav-item" onClick={() => router.push("/support")}><CircleHelp size={18}/><span>Help & Support</span></button>
          <div className="user-mini">
   <div className="avatar">
     {(player.user_metadata?.username || player.email || "VG").slice(0, 2).toUpperCase()}
@@ -854,7 +871,7 @@ const [username, setUsername] = useState("");
           <div className="breadcrumb">VYPR <span>/</span> {active}</div>
                     <div className="top-actions">
             <div className="preview-pill"><span></span> SIGNED IN</div>
-            <button className="icon-btn" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/></button>
+            <button className="icon-btn notification-bell" aria-label={"Notifications" + (unreadNotificationCount ? ", " + unreadNotificationCount + " unread" : "")} onClick={() => router.push("/notifications")}><Bell size={18}/>{unreadNotificationCount > 0 && <span className="notification-count">{unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}</span>}</button>
             <div className="avatar small">
               {(player.user_metadata?.username || "VG").slice(0, 2).toUpperCase()}
             </div>
@@ -895,14 +912,14 @@ const [username, setUsername] = useState("");
               <span>{heroPanel === "mission" ? "01" : heroPanel === "announcements" ? "02" : "03"} / 03</span>
               <button type="button" className="hero-arrow" aria-label="Next banner" onClick={() => setHeroPanel(current => current === "mission" ? "announcements" : current === "announcements" ? "challenges" : "mission")}><ChevronRight size={19}/></button>
             </div>
-            <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR crowned V emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
+            <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR serpent emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
             <div className="hero-bottom"><span>01 / COMPETE</span><span>02 / CONNECT</span><span>03 / CONQUER</span></div>
           </div>
 
           <div className="section-heading"><div><div className="eyebrow">CHOOSE YOUR BATTLEGROUND</div><h2>Featured games</h2></div><button className="text-btn" onClick={() => setSelectedGame("All Games")}>View all games <ArrowUpRight size={15}/></button></div>
           <div className="game-grid">
             {games.map(g => <button key={g.name} className={`game-card ${selectedGame === g.name ? "game-selected" : ""}`} onClick={() => {setSelectedGame(selectedGame === g.name ? "All Games" : g.name);document.getElementById("open-matches")?.scrollIntoView({behavior:"smooth"});}}>
-              <div className={`game-art ${g.tone}`}><span className="game-short">{g.short}</span><span className="game-genre">{g.genre}</span><div className="art-lines"></div></div>
+              <div className={`game-art ${g.tone}`}>{g.art && <img className="game-cover" src={g.art} alt={g.name + " official game artwork"} loading="lazy" />}<span className="game-short">{g.short}</span><span className="game-genre">{g.genre}</span><div className="art-lines"></div></div>
               <div className="game-info"><b>{g.name}</b><span>{g.mode}</span><small><i className="online-dot"></i>VYPR supported title</small></div>
             </button>)}
           </div>
@@ -1179,6 +1196,7 @@ const [username, setUsername] = useState("");
                  <div className="match-main"><b>{challenge.game_title}</b><span>{challenge.match_format || "1v1"} · {challenge.game_mode || "Standard"} · {isInvited ? "From" : "To"} <strong>{otherName}</strong></span></div>
                  <div className="match-stake"><small>WAGER</small><b>{challenge.wager_points === 0 ? "Free" : challenge.wager_points + " points"}</b></div>
                  <span className={`challenge-status status-${challenge.status}`}>{challenge.status.replaceAll("_"," ")}</span>
+                  {otherId && <button className="outline-btn" onClick={() => router.push("/messages?with=" + otherId)}>Message</button>}
                  {canRespond ? <div className="challenge-actions">
                    <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"accept")}>{challengeActionId === challenge.id ? "Working..." : "Accept"}</button>
                    <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => respondToChallenge(challenge.id,"decline")}>Decline</button>

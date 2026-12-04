@@ -38,3 +38,18 @@
 
 /* Shared legal/support footer */
 .site-footer{max-width:1440px;margin:0 auto;padding:22px 28px 28px;border-top:1px solid #292035;display:flex;justify-content:space-between;align-items:center;gap:16px;color:#81758f;font-size:10px;letter-spacing:1px}.site-footer nav{display:flex;gap:18px;flex-wrap:wrap}.site-footer a{color:#a99bb8;text-decoration:none;letter-spacing:0}.site-footer a:hover{color:#d3b7fa;text-decoration:underline}@media(max-width:700px){.site-footer{margin:0 15px;padding:18px 0 25px;align-items:flex-start;flex-direction:column;line-height:1.7}.site-footer nav{gap:10px 16px}}
+
+/* Seasonal VYPR theme, enabled by an administrator from Events. */
+body.holiday-theme{background:#080d12}body.holiday-theme .hero{border-color:#477c68;box-shadow:0 0 35px #1c755322}body.holiday-theme .hero-tag{color:#b6f0cc}body.holiday-theme .primary-btn{background:linear-gradient(135deg,#176b4b,#2c9b69)}body.holiday-theme .nav-item.active{border-color:#3e8b67;background:#142a22}body.holiday-theme:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 8% 12%,#b5e8ff15 0 2px,transparent 3px),radial-gradient(circle at 78% 22%,#b5e8ff18 0 2px,transparent 3px),radial-gradient(circle at 48% 78%,#b5e8ff14 0 2px,transparent 3px);}
+
+/* Cover-art cards and polished hover states */
+.game-art{position:relative;overflow:hidden;isolation:isolate}
+.game-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;opacity:.78;z-index:-1;transition:transform .35s ease,opacity .35s ease}
+.game-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,5,15,.06),rgba(8,5,15,.88));z-index:-1;pointer-events:none}
+.game-short,.game-genre{position:relative;z-index:1;text-shadow:0 2px 12px #000}
+.game-card{overflow:hidden;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.game-card:hover{transform:translateY(-4px);border-color:#8955bd;box-shadow:0 14px 34px #0007}
+.game-card:hover .game-cover{transform:scale(1.055);opacity:.95}
+
+.notification-bell{position:relative}
+.notification-count{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:12px;background:#c04d73;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid #090811}
