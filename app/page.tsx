@@ -15,7 +15,6 @@ const gameCatalog = [
   { name: "Call of Duty: Black Ops 7", short: "BO7", genre: "FPS · Multiplayer", tone: "cod", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match", "1v1", "2v2", "Custom"] },
   { name: "NBA 2K26", short: "2K26", genre: "Basketball · Sports", tone: "sports", modes: ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5", "Custom"] },
   { name: "Madden NFL 26", short: "M26", genre: "Football · Sports", tone: "sports", modes: ["Exhibition", "Online Head-to-Head", "MUT", "Franchise", "1v1", "Custom"] },
-  { name: "EA SPORTS FC 26", short: "FC26", genre: "Soccer · Sports", tone: "sports", modes: ["Kick Off", "Ultimate Team", "Clubs", "1v1", "2v2", "Co-op", "Custom"] },
   { name: "WWE 2K26", short: "WWE", genre: "Wrestling · Sports", tone: "sports", modes: ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble", "Custom"] },
   { name: "NHL 26", short: "NHL", genre: "Hockey · Sports", tone: "sports", modes: ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6", "Custom"] },
   { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", modes: ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"] },
