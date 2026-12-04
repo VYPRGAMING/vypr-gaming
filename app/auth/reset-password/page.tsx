@@ -18,74 +18,38 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     let active = true;
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active && session) {
-        setHasRecoverySession(true);
-        setMessage("");
-        setCheckingLink(false);
-      }
-    });
-
     async function establishRecoverySession() {
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get("code");
-      const tokenHash = params.get("token_hash");
-      const tokenType = params.get("type");
-
-      // PKCE recovery links arrive with an authorization code. Exchange it
-      // in the browser so Supabase can use the verifier stored for this client.
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
-
-        if (error) {
-          if (active) {
-            setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
-            setCheckingLink(false);
-          }
-          return;
-        }
-
-        // Remove the one-time code from the visible address bar after use.
-        window.history.replaceState({}, document.title, window.location.pathname);
-      } else if (tokenHash && tokenType === "recovery") {
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: "recovery",
+      try {
+        const response = await fetch("/api/auth/recovery-status", {
+          cache: "no-store",
+          credentials: "same-origin",
         });
+        const status = await response.json();
 
-        if (error) {
-          if (active) {
-            setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
-            setCheckingLink(false);
-          }
-          return;
+        if (!active) return;
+
+        const { data, error } = await supabase.auth.getSession();
+        if (!active) return;
+
+        if (response.ok && status.valid === true && !error && data.session) {
+          setHasRecoverySession(true);
+          setMessage("");
+        } else {
+          setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
         }
-
-        // Remove the one-time token from the visible address bar after use.
-        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch {
+        if (active) {
+          setMessage("We couldn't verify this reset link. Request a new one and try again.");
+        }
+      } finally {
+        if (active) setCheckingLink(false);
       }
-
-      const { data, error } = await supabase.auth.getSession();
-      if (!active) return;
-
-      if (error) {
-        setMessage("We couldn't verify this reset link. Request a new one and try again.");
-      } else if (data.session) {
-        setHasRecoverySession(true);
-      } else {
-        setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
-      }
-
-      setCheckingLink(false);
     }
 
     establishRecoverySession();
 
     return () => {
       active = false;
-      subscription.unsubscribe();
     };
   }, [supabase]);
 
@@ -116,6 +80,7 @@ export default function ResetPasswordPage() {
 
       setMessage("Password updated successfully! You can now sign in with your new password.");
 
+      await fetch("/api/auth/recovery-status", { method: "DELETE", credentials: "same-origin" });
       await supabase.auth.signOut();
 
       window.setTimeout(() => {
