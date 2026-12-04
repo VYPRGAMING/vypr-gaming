@@ -100,7 +100,7 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-A GitHub Actions build workflow is included at `.github/workflows/ci.yml`. The latest recorded build for the current production commit passed.
+A GitHub Actions build workflow is included at `.github/workflows/ci.yml` and runs on pushes to `main` and pull requests targeting `main`.
 
 ## Important security boundary
 
