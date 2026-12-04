@@ -608,7 +608,7 @@ const [username, setUsername] = useState("");
     window.dispatchEvent(new CustomEvent("vypr-holiday-preview", { detail: next }));
     setNotice(next.enabled ? "Seasonal effects are live across VYPR." : "Seasonal effects are now turned off.");
   }
-  function previewHolidayEffect(effect: "christmas"|"new_year") { window.dispatchEvent(new CustomEvent("vypr-holiday-preview", { detail: { enabled:true, effect } })); }
+  function previewHolidayEffect(effect: "christmas"|"new_year") { window.dispatchEvent(new CustomEvent("vypr-holiday-preview", { detail: { enabled:true, effect, preview:true } })); }
 
   async function publishAnnouncement(e: React.FormEvent) {
     e.preventDefault();
@@ -966,7 +966,7 @@ const [username, setUsername] = useState("");
                   <button type="button" className={holidaySettings.effect === "new_year" ? "season-choice selected" : "season-choice"} onClick={() => setHolidaySettings(current => ({...current,effect:"new_year"}))}><span className="season-icon">✦</span><span><b>New Year</b><small>Fireworks and a Happy New Year message</small></span></button>
                 </div>
                 <div className="season-actions"><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => previewHolidayEffect(holidaySettings.effect)}>Preview effect</button><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:false})}>Turn off effects</button><button type="button" className="primary-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:true})}>{holidaySaving ? "Saving..." : "Save & activate"}</button></div>
-                <small className="season-footnote">{holidayLoading ? "Loading current setting..." : "Changes apply to signed-in players in real time. Preview does not change the saved site-wide setting."}</small>
+                <small className="season-footnote">{holidayLoading ? "Loading current setting..." : "Changes apply to signed-in players in real time. Preview runs for 8 seconds and does not change the saved site-wide setting."}</small>
               </section>
               <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow"><Bell size={14}/> ADMIN PUBLISHING</div>
