@@ -43,6 +43,7 @@ const platforms = [
   "Nintendo Switch",
   "Epic Games",
   "Battle.net",
+  "Activision",
 ];
 
 const inputStyle: React.CSSProperties = {
