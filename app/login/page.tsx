@@ -69,8 +69,8 @@ export default function LoginPage() {
   async function handleEmailConfirmation(e: React.FormEvent) {
     e.preventDefault();
     const token = confirmationCode.replace(/\D/g, "");
-    if (!email.trim() || token.length !== 6) {
-      setMessage("Enter the 6-digit code from your confirmation email.");
+    if (!email.trim() || token.length !== 8) {
+      setMessage("Enter the 8-digit code from your confirmation email.");
       return;
     }
 
@@ -157,7 +157,7 @@ export default function LoginPage() {
         if (error) {
           if (error.message.toLowerCase().includes("email not confirmed")) {
             setAwaitingEmailConfirmation(true);
-            setMessage("Your email still needs confirmation. Enter the 6-digit code we sent, or resend the confirmation email.");
+            setMessage("Your email still needs confirmation. Enter the 8-digit code we sent, or resend the confirmation email.");
             return;
           }
           throw error;
@@ -314,7 +314,7 @@ export default function LoginPage() {
             onClick={() => { setAwaitingEmailConfirmation(true); setMessage(""); }}
             style={{ display: "block", margin: "18px auto 0", background: "none", border: 0, color: "#c7a8ff", cursor: "pointer", textDecoration: "underline" }}
           >
-            Already have a 6-digit verification code?
+            Already have an 8-digit verification code?
           </button>
         )}
 
@@ -334,16 +334,16 @@ export default function LoginPage() {
               />
             </label>
             <p style={{ color: "#c8bfd4", fontSize: 13, lineHeight: 1.5 }}>
-              Enter the 6-digit code sent to this email address. Check your spam folder if you don't see it.
+              Enter the 8-digit code sent to this email address. Check your spam folder if you don't see it.
             </p>
             <form onSubmit={handleEmailConfirmation}>
               <input
                 required
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={8}
                 value={confirmationCode}
-                onChange={e => setConfirmationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={e => setConfirmationCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 placeholder="Verification code"
                 style={inputStyle}
               />
