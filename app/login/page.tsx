@@ -86,7 +86,7 @@ export default function LoginPage() {
       if (error) throw error;
       setAwaitingEmailConfirmation(false);
       setMessage("Email confirmed! Welcome to VYPR.");
-      router.push("/");
+      router.push("/?vypr-entry=1");
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "That code could not be verified. Request a new email and try again.");
@@ -143,7 +143,7 @@ export default function LoginPage() {
           setMessage("Your account is almost ready. Enter the verification code from the email below, or use the confirmation link in the email.");
         } else {
           setMessage("Account created! Welcome to VYPR.");
-          router.push("/");
+          router.push("/?vypr-entry=1");
           router.refresh();
         }
       } else {
@@ -169,7 +169,7 @@ export default function LoginPage() {
             ? "FIRST20 redeemed! 150 Rewards Points have been added."
             : "Your eligible offer has been applied.");
         }
-        router.push("/");
+        router.push("/?vypr-entry=1");
         router.refresh();
       }
     } catch (error) {
@@ -182,15 +182,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={{
-      minHeight: "100vh",
-      display: "grid",
-      placeItems: "center",
-      background: "#090811",
-      color: "white",
-      padding: 24,
-      fontFamily: "Arial, sans-serif"
-    }}>
+    <main className="auth-page">
       <section style={{
         width: "100%",
         maxWidth: 430,
@@ -199,12 +191,7 @@ export default function LoginPage() {
         borderRadius: 18,
         background: "#13101d"
       }}>
-        <div style={{
-          color: "#a879ff",
-          fontSize: 13,
-          letterSpacing: 5,
-          fontWeight: 800
-        }}>VYPR GAMING</div>
+        <div className="auth-brand"><img src="/vypr-mark.svg" alt="" /><span>VYPR <em>GAMING</em></span></div>
 
         <h1 style={{ fontSize: 30, marginBottom: 8 }}>
           {mode === "signup" ? "Join the arena." : "Welcome back."}

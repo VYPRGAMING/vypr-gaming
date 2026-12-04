@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import ChatDock from "@/components/ChatDock";
 import HolidayTheme from "@/components/HolidayTheme";
+import ViperEntryTransition from "@/components/ViperEntryTransition";
 
 export const metadata: Metadata = {
   title: "VYPR Gaming — Your Skill. Your Rival. Your Arena.",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><HolidayTheme />{children}<ChatDock />
+  return <html lang="en"><body><HolidayTheme /><ViperEntryTransition />{children}<ChatDock />
     <footer className="site-footer">
       <span>© {new Date().getFullYear()} VYPR GAMING</span>
       <nav aria-label="Legal and support links">

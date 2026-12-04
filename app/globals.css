@@ -169,3 +169,52 @@ body{background:radial-gradient(ellipse at 68% -10%,#28153d 0,transparent 42%),#
 .arena-highlight small{font-size:10px;line-height:1.45;color:#a99fb1;margin-top:5px}
 .arena-highlight-arrow{margin-left:auto;flex:0 0 auto;color:#9f73c7}
 @media(max-width:900px){.arena-highlights{grid-template-columns:1fr;gap:9px;margin-top:-15px}.arena-highlight{padding:13px 14px}}
+
+
+/* VYPR identity system — obsidian, ultraviolet and forged silver */
+:root{--bg:#050409;--panel:#0c0912;--panel2:#151020;--line:#30213f;--purple:#a45cff;--violet:#6d25c8;--text:#f7f3ff;--muted:#a49ab5;--steel:#c8c5d2}
+body{background-color:#050409;background-image:radial-gradient(ellipse at 72% 8%,#35105244 0,transparent 36%),radial-gradient(ellipse at 8% 78%,#24104733 0,transparent 40%)}
+.brand-mark{background:linear-gradient(145deg,#eeeaf5 0%,#8c8799 34%,#b77aff 65%,#32124f 100%);box-shadow:0 0 26px #9b5cff66}
+.brand b{color:#f4f0fa;text-shadow:0 0 18px #9b5cff55}
+.topbar{background:linear-gradient(90deg,#09070e,#100a18 60%,#09070e)}
+.hero{background:radial-gradient(ellipse at 78% 48%,#54217d 0%,#241033 38%,#09070f 82%);border-color:#6e3c91;box-shadow:inset 0 0 50px #a45cff18,0 18px 50px #0007}
+.hero:before{background:linear-gradient(90deg,#09070f 0%,#09070f88 44%,transparent 82%),repeating-linear-gradient(135deg,transparent 0 35px,#ffffff06 36px 37px)}
+.hero-emblem{border-color:#b88aff77;box-shadow:0 0 55px #a65cff35,inset 0 0 35px #a65cff2b}
+.emblem-v{color:#e6d9ff;text-shadow:0 0 30px #a35cff,0 0 70px #7b35d6}
+.primary-btn{background:linear-gradient(110deg,#c18bff,#7730cb 55%,#4b1686);box-shadow:0 7px 24px #7537c355,inset 0 1px #ffffff44}
+.nav-item.active{background:linear-gradient(90deg,#2b1742,#1b1128);box-shadow:inset 2px 0 #c18bff,0 0 22px #8a41d51c}
+.game-card:hover,.game-selected{border-color:#bd8aff;box-shadow:0 8px 26px #8e48d833}
+.site-footer{border-top:1px solid #2d203b;padding:22px 28px;margin-top:20px;background:#08060d}
+.site-footer nav{display:flex;flex-wrap:wrap;gap:18px}
+.site-footer a{color:#9e8bb4;text-decoration:none}
+.site-footer a:hover{color:#d8baff}
+
+/* Cinematic sign-in / create-account screen */
+.auth-page{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;position:relative;overflow:hidden;color:#f8f4ff;background:radial-gradient(ellipse at 78% 48%,#35124f 0%,#170d25 36%,#06040a 78%)}
+.auth-page:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#050409ee 0%,#08050eb8 48%,#08050e55 100%),url('/vypr-mark.svg') no-repeat 82% 48%/min(58vw,620px);opacity:.94;filter:drop-shadow(0 0 32px #8c3de766);pointer-events:none}
+.auth-page:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 42px,#ffffff05 43px 44px);pointer-events:none}
+.auth-card{position:relative;z-index:1;width:min(100%,460px);padding:34px;border:1px solid #69438b;border-radius:18px;background:linear-gradient(145deg,#15101feF,#09070ff5);box-shadow:0 28px 100px #000c,0 0 48px #7d37c52b,inset 0 1px #ffffff12;backdrop-filter:blur(14px)}
+.auth-brand{display:flex;align-items:center;gap:13px;margin-bottom:22px;color:#f2eef8;font:900 24px 'Barlow Condensed';letter-spacing:4px;text-shadow:0 0 20px #a35cff55}
+.auth-brand img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 12px #a35cff99)}
+.auth-brand em{display:block;font:700 9px 'DM Sans',sans-serif;letter-spacing:5px;color:#b88aff;font-style:normal;margin-top:2px}
+.auth-card h1{font:800 38px 'Barlow Condensed';letter-spacing:.5px;margin:0 0 8px}
+.auth-card p{line-height:1.55}
+.auth-card label{color:#c8bdd7}
+.auth-card input{width:100%;padding:13px 14px!important;border:1px solid #443054!important;border-radius:8px!important;background:#08060f!important;color:#fff!important;outline:none}
+.auth-card input:focus{border-color:#b67aff!important;box-shadow:0 0 0 3px #a45cff22}
+.auth-card button[type=submit]{background:linear-gradient(110deg,#bd84ff,#742dcb 58%,#4b1686)!important;box-shadow:0 8px 26px #7537c355,inset 0 1px #ffffff44}
+.auth-card button[type=submit]:hover{filter:brightness(1.12)}
+@media(max-width:700px){.auth-page{padding:14px}.auth-page:before{background-position:50% 5%;background-size:100vw;opacity:.36}.auth-card{padding:24px 20px}.auth-brand{margin-bottom:18px}}
+
+/* The VYPR arrival: a quick, skippable-feeling cinematic strike */
+.vypr-entry-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#271039 0%,#09060f 54%,#020106 100%);animation:vypr-overlay-out 2.05s ease forwards;pointer-events:all}
+.vypr-entry-overlay:before{content:"";position:absolute;inset:-30%;background:conic-gradient(from 0deg,transparent,#8c3de522,transparent,#c18bff20,transparent);animation:vypr-aura-spin 2s linear}
+.vypr-entry-overlay:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 0%,#020106aa 78%)}
+.vypr-entry-snake{position:relative;z-index:1;width:min(76vw,560px);height:min(76vw,560px);object-fit:contain;filter:drop-shadow(0 0 25px #a34cff) drop-shadow(0 0 70px #7b26c9);animation:vypr-strike 1.7s cubic-bezier(.18,.72,.18,1) both}
+.vypr-entry-wordmark{position:absolute;z-index:2;bottom:15%;font:900 clamp(46px,10vw,104px)/.8 'Barlow Condensed';font-style:italic;letter-spacing:7px;color:#e8e3ef;text-shadow:0 2px 0 #5b5663,0 0 22px #ad71ff,0 0 55px #7c30ce;animation:vypr-wordmark 1.8s ease both}
+.vypr-entry-wordmark span{display:block;text-align:center;margin-top:12px;font:800 11px 'DM Sans';letter-spacing:10px;color:#bd8aff}
+@keyframes vypr-strike{0%{transform:translateY(28vh) scale(.12) rotate(18deg);opacity:0;filter:blur(12px) drop-shadow(0 0 0 #a34cff)}22%{opacity:1;filter:blur(0) drop-shadow(0 0 25px #a34cff)}60%{transform:translateY(-2vh) scale(1.2) rotate(-5deg)}78%{transform:translateY(0) scale(1.55) rotate(0);opacity:1}100%{transform:translateY(-8vh) scale(1.8);opacity:0}}
+@keyframes vypr-wordmark{0%,45%{opacity:0;transform:translateY(18px);filter:blur(8px)}65%,100%{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes vypr-overlay-out{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes vypr-aura-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.vypr-entry-overlay,.vypr-entry-snake,.vypr-entry-wordmark,.vypr-entry-overlay:before{animation-duration:.01ms!important;animation-iteration-count:1!important}}

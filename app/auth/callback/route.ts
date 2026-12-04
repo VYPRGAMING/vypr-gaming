@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const redirectTo =
     next && next.startsWith("/") && !next.startsWith("//")
       ? next
-      : "/";
+      : "/?vypr-entry=1";
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey =
