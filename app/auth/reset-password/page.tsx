@@ -30,10 +30,26 @@ export default function ResetPasswordPage() {
 
     async function establishRecoverySession() {
       const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
       const tokenHash = params.get("token_hash");
       const tokenType = params.get("type");
 
-      if (tokenHash && tokenType === "recovery") {
+      // PKCE recovery links arrive with an authorization code. Exchange it
+      // in the browser so Supabase can use the verifier stored for this client.
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+
+        if (error) {
+          if (active) {
+            setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
+            setCheckingLink(false);
+          }
+          return;
+        }
+
+        // Remove the one-time code from the visible address bar after use.
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (tokenHash && tokenType === "recovery") {
         const { error } = await supabase.auth.verifyOtp({
           token_hash: tokenHash,
           type: "recovery",
