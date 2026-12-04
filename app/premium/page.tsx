@@ -109,16 +109,21 @@ export default function PremiumPage() {
           <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "grid", gap: 12, color: "#e5deef" }}>
             {["Premium membership access","Secure hosted checkout through Stripe","Self-service billing and cancellation"].map((item) => <li key={item} style={{ display: "flex", gap: 10, alignItems: "center" }}><CheckCircle2 size={17} color="#a879ff" />{item}</li>)}
           </ul>
-          {loading ? <p><Loader2 size={16} /> Checking membership...</p> : hasMembership ? (
+          {loading ? <p><Loader2 size={16} /> Checking membership...</p> : (
             <div>
-              <p style={{ color: "#c7a9ff" }}><ShieldCheck size={17} style={{ verticalAlign: "middle" }} /> Membership status: <b>{membership.status}</b></p>
-              {membership.trial_end && membership.status === "trialing" && <p style={{ color: "#bdb4ca" }}>Trial ends: {new Date(membership.trial_end).toLocaleDateString()}</p>}
-              {membership.current_period_end && <p style={{ color: "#bdb4ca" }}>Current period ends: {new Date(membership.current_period_end).toLocaleDateString()}</p>}
-              {membership.cancel_at_period_end && <p style={{ color: "#e9c98d" }}>Your membership is set to cancel at the end of this billing period.</p>}
-              <button disabled={busy} onClick={manageMembership} style={primaryButton}>{busy ? "PLEASE WAIT..." : "MANAGE MEMBERSHIP"}</button>
+              {hasMembership ? (
+                <>
+                  <p style={{ color: "#c7a9ff" }}><ShieldCheck size={17} style={{ verticalAlign: "middle" }} /> Membership status: <b>{membership.status}</b></p>
+                  {membership.trial_end && membership.status === "trialing" && <p style={{ color: "#bdb4ca" }}>Trial ends: {new Date(membership.trial_end).toLocaleDateString()}</p>}
+                  {membership.current_period_end && <p style={{ color: "#bdb4ca" }}>Current period ends: {new Date(membership.current_period_end).toLocaleDateString()}</p>}
+                  {membership.cancel_at_period_end && <p style={{ color: "#e9c98d" }}>Your membership is set to cancel at the end of this billing period.</p>}
+                </>
+              ) : (
+                <p style={{ color: "#bdb4ca", lineHeight: 1.5 }}>You don't have an active Premium membership on this account yet.</p>
+              )}
+              <button disabled={busy} onClick={manageMembership} style={{ ...primaryButton, marginBottom: 10, background: "linear-gradient(90deg,#443653,#66517f)" }}>{busy ? "PLEASE WAIT..." : "MANAGE SUBSCRIPTION"}</button>
+              {!hasMembership && <button disabled={busy} onClick={startCheckout} style={primaryButton}>{busy ? "CONNECTING TO STRIPE..." : "START 7-DAY FREE TRIAL"}</button>}
             </div>
-          ) : (
-            <button disabled={busy} onClick={startCheckout} style={primaryButton}>{busy ? "CONNECTING TO STRIPE..." : "START 7-DAY FREE TRIAL"}</button>
           )}
           {message && <p role="status" style={{ color: "#c9a9ff", lineHeight: 1.5, marginTop: 18 }}>{message}</p>}
           <p style={{ color: "#82798f", fontSize: 11, lineHeight: 1.5, marginTop: 24 }}>Payments are processed securely by Stripe. Premium subscription billing is separate from Match Points. No real-money player wagers, escrow, deposits, or player payouts are enabled.</p>
