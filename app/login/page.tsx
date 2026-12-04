@@ -15,6 +15,8 @@ export default function LoginPage() {
   const [specialCode, setSpecialCode] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [awaitingEmailConfirmation, setAwaitingEmailConfirmation] = useState(false);
+  const [confirmationCode, setConfirmationCode] = useState("");
 
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get("error");
@@ -58,6 +60,53 @@ export default function LoginPage() {
     }
   }
 
+  async function handleEmailConfirmation(e: React.FormEvent) {
+    e.preventDefault();
+    const token = confirmationCode.replace(/\\D/g, "");
+    if (!email.trim() || token.length < 6 || token.length > 8) {
+      setMessage("Enter the 6–8 digit code from your confirmation email.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token,
+        type: "email",
+      });
+      if (error) throw error;
+      setAwaitingEmailConfirmation(false);
+      setMessage("Email confirmed! Welcome to VYPR.");
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "That code could not be verified. Request a new email and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendConfirmation() {
+    if (!email.trim()) return;
+    setLoading(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) throw error;
+      setMessage("A fresh confirmation email has been sent. Check your inbox and spam folder.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "We couldn't resend the confirmation email. Please wait a minute and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -65,7 +114,7 @@ export default function LoginPage() {
 
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
@@ -78,9 +127,16 @@ export default function LoginPage() {
         });
 
         if (error) throw error;
-        setMessage(specialCode.trim().toUpperCase() === "ODIN23"
-          ? "Account created! ODIN23 is active: your first 200 Match Points have been added. Daily rewards continue for up to 365 days."
-          : "Account created! Check your email if confirmation is required. If you qualify for FIRST20, your one-time 150-point code will be included in your signup email once VYPR email delivery is configured.");
+        if (!data.session) {
+          setAwaitingEmailConfirmation(true);
+          setMessage("Your account is almost ready. Enter the verification code from the email below, or use the confirmation link in the email.");
+        } else {
+          setMessage(specialCode.trim().toUpperCase() === "ODIN23"
+            ? "Account created! ODIN23 is active: your first 200 Match Points have been added. Daily rewards continue for up to 365 days."
+            : "Account created! Welcome to VYPR.");
+          router.push("/");
+          router.refresh();
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -234,6 +290,33 @@ export default function LoginPage() {
           </button>
         </form>
 
+        {awaitingEmailConfirmation && (
+          <section style={{ marginTop: 22, padding: 18, border: "1px solid #60428a", borderRadius: 10, background: "#1b1428" }}>
+            <h2 style={{ fontSize: 18, marginTop: 0 }}>Verify your email</h2>
+            <p style={{ color: "#c8bfd4", fontSize: 13, lineHeight: 1.5 }}>
+              Enter the 6–8 digit code from your VYPR confirmation email. You can also click the confirmation link in that email.
+            </p>
+            <form onSubmit={handleEmailConfirmation}>
+              <input
+                required
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={8}
+                value={confirmationCode}
+                onChange={e => setConfirmationCode(e.target.value.replace(/\\D/g, "").slice(0, 8))}
+                placeholder="Verification code"
+                style={inputStyle}
+              />
+              <button disabled={loading} type="submit" style={{ width: "100%", marginTop: 12, padding: 13, border: 0, borderRadius: 9, background: "#8547e8", color: "white", fontWeight: 800, cursor: "pointer" }}>
+                {loading ? "VERIFYING..." : "CONFIRM EMAIL"}
+              </button>
+            </form>
+            <button type="button" onClick={handleResendConfirmation} disabled={loading} style={{ display: "block", margin: "14px auto 0", background: "none", border: 0, color: "#c7a8ff", cursor: "pointer", textDecoration: "underline" }}>
+              Resend confirmation email
+            </button>
+          </section>
+        )}
+
         {message && (
           <p role="status" style={{ color: "#c7a8ff", marginTop: 18, lineHeight: 1.5 }}>
             {message}
@@ -247,6 +330,8 @@ export default function LoginPage() {
             type="button"
             onClick={() => {
               setMode(mode === "signup" ? "login" : "signup");
+              setAwaitingEmailConfirmation(false);
+              setConfirmationCode("");
               setMessage("");
             }}
             style={{
