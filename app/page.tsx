@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Gamepad2,
   LayoutDashboard, Medal, Plus, Search, ShieldCheck, Swords, Trophy,
-  Users, Wallet, Zap, Menu, X, Clock3, CheckCircle2, LockKeyhole
+  Users, Wallet, Zap, Menu, X, Clock3, CheckCircle2, LockKeyhole, MessageCircle
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -729,6 +729,7 @@ const [username, setUsername] = useState("");
     { label: "Teams", icon: Users },
     { label: "Leaderboards", icon: Medal },
     { label: "Players", icon: Users },
+    { label: "Community Chat", icon: MessageCircle },
     ...(isAdmin ? [{ label: "Admin Lab", icon: ShieldCheck }] : []),
   ];
   if (authLoading) {
@@ -807,7 +808,7 @@ const [username, setUsername] = useState("");
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
         <div className="brand"><div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
-        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Teams") { router.push("/teams"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
+        {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Teams") { router.push("/teams"); return; } if (label === "Community Chat") { router.push("/community"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
         <button className="nav-item" onClick={() => router.push("/profile")}><Users size={18}/><span>My Profile</span></button>
         <button className="nav-item" onClick={() => router.push("/support")}><CircleHelp size={18}/><span>Help & Support</span></button>
