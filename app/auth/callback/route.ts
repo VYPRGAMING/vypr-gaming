@@ -1,4 +1,3 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -16,17 +15,6 @@ export async function GET(request: NextRequest) {
   if (!code && !(tokenHash && tokenType === "recovery")) {
     return NextResponse.redirect(
       new URL("/login?error=missing_code", origin)
-    );
-  }
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.redirect(
-      new URL("/login?error=supabase_not_configured", origin)
     );
   }
 
