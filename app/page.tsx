@@ -401,6 +401,13 @@ const [username, setUsername] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNav) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mobileNav]);
   const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", rules: "" });
   const [query, setQuery] = useState("");
 
