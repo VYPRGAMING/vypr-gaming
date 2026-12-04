@@ -28,7 +28,30 @@ export default function ResetPasswordPage() {
       }
     });
 
-    supabase.auth.getSession().then(({ data, error }) => {
+    async function establishRecoverySession() {
+      const params = new URLSearchParams(window.location.search);
+      const tokenHash = params.get("token_hash");
+      const tokenType = params.get("type");
+
+      if (tokenHash && tokenType === "recovery") {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: "recovery",
+        });
+
+        if (error) {
+          if (active) {
+            setMessage("This password-reset link is invalid or has expired. Return to sign in and request a new link.");
+            setCheckingLink(false);
+          }
+          return;
+        }
+
+        // Remove the one-time token from the visible address bar after use.
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const { data, error } = await supabase.auth.getSession();
       if (!active) return;
 
       if (error) {
@@ -40,7 +63,9 @@ export default function ResetPasswordPage() {
       }
 
       setCheckingLink(false);
-    });
+    }
+
+    establishRecoverySession();
 
     return () => {
       active = false;
