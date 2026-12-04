@@ -30,32 +30,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const response = NextResponse.redirect(new URL(redirectTo, origin));
-  const supabase = createServerClient(supabaseUrl, supabaseKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet: { name: string; value: string; options: any }[]) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-      },
-    },
-  });
+  // Password recovery is initiated in the browser. Keep the one-time
+  // Supabase credential in the redirect URL so the browser client can
+  // exchange it using the PKCE verifier stored in that browser's cookies.
+  const destination = new URL(redirectTo, origin);
 
-  const { error } = code
-    ? await supabase.auth.exchangeCodeForSession(code)
-    : await supabase.auth.verifyOtp({
-        token_hash: tokenHash!,
-        type: "recovery",
-      });
-
-  if (error) {
-    return NextResponse.redirect(
-      new URL("/login?error=auth_callback_failed", origin)
-    );
+  if (code) {
+    destination.searchParams.set("code", code);
+  } else {
+    destination.searchParams.set("token_hash", tokenHash!);
+    destination.searchParams.set("type", "recovery");
   }
 
-  return response;
+  return NextResponse.redirect(destination);
 }
