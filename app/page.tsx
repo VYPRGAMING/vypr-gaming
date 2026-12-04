@@ -1,6 +1,6 @@
  "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Gamepad2,
   LayoutDashboard, Medal, Plus, Search, ShieldCheck, Swords, Trophy,
@@ -106,6 +106,29 @@ const [username, setUsername] = useState("");
   }, [supabase, player?.id]);
 
  const [active, setActive] = useState("Discover");
+  const handlingSectionPop = useRef(false);
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      handlingSectionPop.current = true;
+      setActive(typeof event.state?.vyprSection === "string" ? event.state.vyprSection : "Discover");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (handlingSectionPop.current) {
+      handlingSectionPop.current = false;
+      return;
+    }
+    const nextState = { ...(window.history.state || {}), vyprDashboard: true, vyprSection: active };
+    if (!window.history.state?.vyprDashboard) {
+      window.history.replaceState(nextState, "", window.location.href);
+    } else {
+      window.history.pushState(nextState, "", window.location.href);
+    }
+  }, [active]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
