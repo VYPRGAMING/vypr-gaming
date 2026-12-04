@@ -14,8 +14,8 @@ type Membership = {
 
 const panel: React.CSSProperties = {
   width: "100%",
-  maxWidth: 560,
-  padding: 30,
+  maxWidth: 500,
+  padding: 22,
   border: "1px solid #38264d",
   borderRadius: 18,
   background: "linear-gradient(145deg,#171222,#0f0c17)",
@@ -91,22 +91,22 @@ export default function PremiumPage() {
   const hasMembership = membership && ["trialing", "active", "past_due", "unpaid"].includes(membership.status);
 
   return (
-    <main style={{ minHeight: "100vh", background: "#090811", color: "#f7f3ff", padding: "36px 18px", fontFamily: "Arial,sans-serif" }}>
+    <main style={{ minHeight: "100vh", background: "#090811", color: "#f7f3ff", padding: "20px 14px", fontFamily: "Arial,sans-serif" }}>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>
         <button onClick={() => router.push("/")} style={{ border: 0, background: "transparent", color: "#c5a5ff", display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 24 }}>
           <ArrowLeft size={17} /> Back to VYPR
         </button>
         <section style={{ ...panel, margin: "0 auto" }}>
           <div style={{ color: "#bb8cff", fontSize: 12, fontWeight: 800, letterSpacing: 4 }}>VYPR GAMING</div>
-          <h1 style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 34, margin: "12px 0" }}><Crown color="#bb8cff" /> Premium</h1>
-          <p style={{ color: "#bdb4ca", lineHeight: 1.6 }}>Unlock the VYPR Premium membership and take your competitive gaming experience further.</p>
-          <div style={{ margin: "26px 0", padding: 22, borderRadius: 14, background: "#0b0911", border: "1px solid #342344" }}>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 30, margin: "8px 0" }}><Crown color="#bb8cff" /> Premium</h1>
+          <p style={{ color: "#bdb4ca", lineHeight: 1.45, margin: "6px 0 12px" }}>Unlock the VYPR Premium membership and take your competitive gaming experience further.</p>
+          <div style={{ margin: "14px 0", padding: 16, borderRadius: 14, background: "#0b0911", border: "1px solid #342344" }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <strong style={{ fontSize: 42 }}>$5.99</strong><span style={{ color: "#aaa0b9" }}>/ month</span>
+              <strong style={{ fontSize: 36 }}>$5.99</strong><span style={{ color: "#aaa0b9" }}>/ month</span>
             </div>
             <p style={{ color: "#c2b8d0", marginBottom: 0 }}>7-day free trial. A payment method is collected at signup. Your first $5.99 subscription payment is due after the trial, then monthly until cancelled.</p>
           </div>
-          <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "grid", gap: 12, color: "#e5deef" }}>
+          <ul style={{ listStyle: "none", padding: 0, margin: "0 0 16px", display: "grid", gap: 8, color: "#e5deef" }}>
             {["Premium membership access","Secure hosted checkout through Stripe","Self-service billing and cancellation"].map((item) => <li key={item} style={{ display: "flex", gap: 10, alignItems: "center" }}><CheckCircle2 size={17} color="#a879ff" />{item}</li>)}
           </ul>
           {loading ? <p><Loader2 size={16} /> Checking membership...</p> : (
@@ -126,7 +126,7 @@ export default function PremiumPage() {
             </div>
           )}
           {message && <p role="status" style={{ color: "#c9a9ff", lineHeight: 1.5, marginTop: 18 }}>{message}</p>}
-          <p style={{ color: "#82798f", fontSize: 11, lineHeight: 1.5, marginTop: 24 }}>Payments are processed securely by Stripe. Premium subscription billing is separate from Match Points. No real-money player wagers, escrow, deposits, or player payouts are enabled.</p>
+          <p style={{ color: "#82798f", fontSize: 11, lineHeight: 1.4, marginTop: 14 }}>Payments are processed securely by Stripe. Premium subscription billing is separate from Match Points. No real-money player wagers, escrow, deposits, or player payouts are enabled.</p>
         </section>
       </div>
     </main>
@@ -137,7 +137,7 @@ const primaryButton: React.CSSProperties = {
   width: "100%",
   border: 0,
   borderRadius: 10,
-  padding: 15,
+  padding: 12,
   background: "linear-gradient(90deg,#7943d7,#a45bf1)",
   color: "#fff",
   fontWeight: 800,
