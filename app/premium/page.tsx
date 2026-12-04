@@ -104,7 +104,7 @@ export default function PremiumPage() {
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
               <strong style={{ fontSize: 36 }}>$5.99</strong><span style={{ color: "#aaa0b9" }}>/ month</span>
             </div>
-            <p style={{ color: "#c2b8d0", marginBottom: 0 }}>7-day free trial. A payment method is collected at signup. Your first $5.99 subscription payment is due after the trial, then monthly until cancelled.</p>
+            <p style={{ color: "#c2b8d0", marginBottom: 0 }}>2-day free trial. A payment method is collected at signup. Your first $5.99 subscription payment is due after the trial, then monthly until cancelled.</p>
           </div>
           <ul style={{ listStyle: "none", padding: 0, margin: "0 0 16px", display: "grid", gap: 8, color: "#e5deef" }}>
             {["Premium membership access","Secure hosted checkout through Stripe","Self-service billing and cancellation"].map((item) => <li key={item} style={{ display: "flex", gap: 10, alignItems: "center" }}><CheckCircle2 size={17} color="#a879ff" />{item}</li>)}
@@ -122,7 +122,7 @@ export default function PremiumPage() {
                 <p style={{ color: "#bdb4ca", lineHeight: 1.5 }}>You don't have an active Premium membership on this account yet.</p>
               )}
               <button disabled={busy} onClick={manageMembership} style={{ ...primaryButton, marginBottom: 10, background: "linear-gradient(90deg,#443653,#66517f)" }}>{busy ? "PLEASE WAIT..." : "MANAGE SUBSCRIPTION"}</button>
-              {!hasMembership && <button disabled={busy} onClick={startCheckout} style={primaryButton}>{busy ? "CONNECTING TO STRIPE..." : "START 7-DAY FREE TRIAL"}</button>}
+              {!hasMembership && <button disabled={busy} onClick={startCheckout} style={primaryButton}>{busy ? "CONNECTING TO STRIPE..." : "START 2-DAY FREE TRIAL"}</button>}
             </div>
           )}
           {message && <p role="status" style={{ color: "#c9a9ff", lineHeight: 1.5, marginTop: 18 }}>{message}</p>}
