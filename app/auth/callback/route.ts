@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+  const tokenHash = searchParams.get("token_hash");
+  const tokenType = searchParams.get("type");
   const next = searchParams.get("next");
 
   const redirectTo =
@@ -11,7 +13,7 @@ export async function GET(request: NextRequest) {
       ? next
       : "/";
 
-  if (!code) {
+  if (!code && !(tokenHash && tokenType === "recovery")) {
     return NextResponse.redirect(
       new URL("/login?error=missing_code", origin)
     );
@@ -42,7 +44,12 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { error } = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : await supabase.auth.verifyOtp({
+        token_hash: tokenHash!,
+        type: "recovery",
+      });
 
   if (error) {
     return NextResponse.redirect(
