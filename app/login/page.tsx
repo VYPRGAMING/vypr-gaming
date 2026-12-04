@@ -62,7 +62,7 @@ export default function LoginPage() {
 
   async function handleEmailConfirmation(e: React.FormEvent) {
     e.preventDefault();
-    const token = confirmationCode.replace(/\\D/g, "");
+    const token = confirmationCode.replace(/\D/g, "");
     if (!email.trim() || token.length < 6 || token.length > 8) {
       setMessage("Enter the 6–8 digit code from your confirmation email.");
       return;
@@ -303,7 +303,7 @@ export default function LoginPage() {
                 autoComplete="one-time-code"
                 maxLength={8}
                 value={confirmationCode}
-                onChange={e => setConfirmationCode(e.target.value.replace(/\\D/g, "").slice(0, 8))}
+                onChange={e => setConfirmationCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 placeholder="Verification code"
                 style={inputStyle}
               />
