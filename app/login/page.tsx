@@ -96,7 +96,11 @@ export default function LoginPage() {
   }
 
   async function handleResendConfirmation() {
-    if (!email.trim()) return;
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setMessage("Enter the email address you used to create your VYPR account first.");
+      return;
+    }
     setLoading(true);
     setMessage("");
     try {
@@ -317,8 +321,20 @@ export default function LoginPage() {
         {awaitingEmailConfirmation && (
           <section style={{ marginTop: 22, padding: 18, border: "1px solid #60428a", borderRadius: 10, background: "#1b1428" }}>
             <h2 style={{ fontSize: 18, marginTop: 0 }}>Verify your email</h2>
+            <label style={{ display: "block", marginBottom: 14, color: "#c8bfd4", fontSize: 13 }}>
+              Email address used to create your account
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                style={inputStyle}
+              />
+            </label>
             <p style={{ color: "#c8bfd4", fontSize: 13, lineHeight: 1.5 }}>
-              We sent a code to <strong>{email}</strong>. Enter the 6-digit code below, or use the confirmation link in that email. Check your spam folder if you don't see the message.
+              Enter the 6-digit code sent to this email address. Check your spam folder if you don't see it.
             </p>
             <form onSubmit={handleEmailConfirmation}>
               <input
