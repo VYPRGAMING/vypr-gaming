@@ -32,3 +32,5 @@
   .practice-warning{align-items:flex-start}
   .modal form>.primary-btn.full{position:sticky;bottom:0;min-height:50px}
 }
+
+.hero-controls{position:absolute;z-index:3;right:38px;bottom:54px;display:flex;align-items:center;gap:10px;color:#d7c1f1;font-size:9px;letter-spacing:1px}.hero-arrow{width:36px;height:36px;border:1px solid #a77bd0;background:#211433cc;color:#fff;border-radius:50%;display:grid;place-items:center;transition:background .2s,border-color .2s}.hero-arrow:hover{background:#7541b8;border-color:#d0a8ff}.hero-arrow:focus-visible{outline:2px solid #d0a8ff;outline-offset:3px}@media(max-width:700px){.hero-controls{right:18px;bottom:52px}.hero-arrow{width:32px;height:32px}}
