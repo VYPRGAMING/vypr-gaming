@@ -19,7 +19,13 @@ export default function LoginPage() {
   const [confirmationCode, setConfirmationCode] = useState("");
 
   useEffect(() => {
-    const error = new URLSearchParams(window.location.search).get("error");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verify") === "1") {
+      setMode("login");
+      setAwaitingEmailConfirmation(true);
+    }
+
+    const error = params.get("error");
     if (!error) return;
 
     const messages: Record<string, string> = {
@@ -74,7 +80,8 @@ export default function LoginPage() {
       const { error } = await supabase.auth.verifyOtp({
         email: email.trim(),
         token,
-        type: "signup",
+        // Supabase email confirmation OTPs use the "email" verification type.
+        type: "email",
       });
       if (error) throw error;
       setAwaitingEmailConfirmation(false);
@@ -296,6 +303,16 @@ export default function LoginPage() {
               mode === "signup" ? "CREATE ACCOUNT" : "SIGN IN"}
           </button>
         </form>}
+
+        {!awaitingEmailConfirmation && (
+          <button
+            type="button"
+            onClick={() => { setAwaitingEmailConfirmation(true); setMessage(""); }}
+            style={{ display: "block", margin: "18px auto 0", background: "none", border: 0, color: "#c7a8ff", cursor: "pointer", textDecoration: "underline" }}
+          >
+            Already have a 6-digit verification code?
+          </button>
+        )}
 
         {awaitingEmailConfirmation && (
           <section style={{ marginTop: 22, padding: 18, border: "1px solid #60428a", borderRadius: 10, background: "#1b1428" }}>
