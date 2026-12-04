@@ -26,7 +26,6 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and
 - Six built-in free player avatars (three masculine-presenting and three feminine-presenting styles)
 - Admin-controlled seasonal theme setting
 - Tournament result reporting with two-sided confirmation, automatic winner advancement, loser elimination, and an admin dispute-resolution queue
-- Personal ODIN23 invitation allowlist, separate from general player referral codes
 - Published Refund & Cancellation, Terms & Conditions, and Privacy Policy pages
 - Leaderboard based on completed, verified solo tournament wins
 - Player Rewards Center with balance, transaction history, and tournament-entry credit display
@@ -93,8 +92,7 @@ The email template and Supabase project settings are outside this Git repository
 
 ## VYPR special reward codes
 
-- `ODIN23` activates 200 Match Points per day for up to 365 days, but only for email addresses on the admin-managed personal invitation allowlist. It is separate from general player referral codes.
-- Personal invite codes track referrals only; they do not award daily Match Points.
+- Personal invite codes track referrals only.
 - The first 20 eligible new accounts receive a one-time `FIRST20` code for 150 VYPR Rewards Points. The founder's account and the existing test account are excluded.
 - Eligible accounts receive `first20_code=FIRST20` in their Supabase user metadata. To include the code in signup confirmation emails, use the conditional template in `FIRST20_EMAIL_TEMPLATE.html` in Supabase Authentication → Email Templates → Confirm signup. The template change is a Supabase Dashboard setting and is not deployed by GitHub. Supabase's built-in mailer is restricted to team-authorized addresses; configure custom SMTP (or a Send Email Hook) and keep Confirm email enabled to deliver the code to ordinary players.
 

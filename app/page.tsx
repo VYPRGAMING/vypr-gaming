@@ -147,9 +147,6 @@ const [username, setUsername] = useState("");
   const [first20Status, setFirst20Status] = useState<any | null>(null);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [rewardsError, setRewardsError] = useState("");
-  const [specialCode, setSpecialCode] = useState("");
-  const [specialCodeBusy, setSpecialCodeBusy] = useState(false);
-  const [specialCodeMessage, setSpecialCodeMessage] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [heroPanel, setHeroPanel] = useState<"mission" | "announcements" | "challenges">("mission");
   const [adminAnnouncements, setAdminAnnouncements] = useState<Announcement[]>([]);
@@ -159,6 +156,9 @@ const [username, setUsername] = useState("");
   const [announcementBusyId, setAnnouncementBusyId] = useState<string | null>(null);
   const [testScenario, setTestScenario] = useState("agreement");
   const [testStep, setTestStep] = useState(0);
+  const [holidaySettings, setHolidaySettings] = useState<{enabled:boolean;effect:"christmas"|"new_year"}>({enabled:false,effect:"christmas"});
+  const [holidayLoading, setHolidayLoading] = useState(false);
+  const [holidaySaving, setHolidaySaving] = useState(false);
 
   useEffect(() => {
     if (!player?.id) return;
@@ -244,6 +244,20 @@ const [username, setUsername] = useState("");
   }, [active, isAdmin, supabase]);
 
   useEffect(() => {
+    if (active !== "Admin Lab" || !isAdmin) return;
+    let activeRequest = true;
+    (async () => {
+      setHolidayLoading(true);
+      const { data, error } = await supabase.from("vypr_platform_settings").select("setting_value").eq("setting_key", "holiday_theme").maybeSingle();
+      if (!activeRequest) return;
+      if (error) setNotice("Unable to load seasonal effects: " + error.message);
+      else { const value = (data?.setting_value || {}) as any; setHolidaySettings({ enabled: Boolean(value.enabled), effect: value.effect === "new_year" ? "new_year" : "christmas" }); }
+      setHolidayLoading(false);
+    })();
+    return () => { activeRequest = false; };
+  }, [active, isAdmin, supabase]);
+
+  useEffect(() => {
     if (active !== "Leaderboards") return;
     let activeRequest = true;
     async function loadLeaderboard() {
@@ -297,32 +311,6 @@ const [username, setUsername] = useState("");
       setRewardActionMessage(error instanceof Error ? error.message : "We couldn't redeem that reward.");
     } finally {
       setRewardActionBusy(null);
-    }
-  }
-
-  async function redeemSpecialCode() {
-    if (!specialCode.trim()) {
-      setSpecialCodeMessage("Enter a code first.");
-      return;
-    }
-    setSpecialCodeBusy(true);
-    setSpecialCodeMessage("");
-    try {
-      const { data, error } = await supabase.rpc("redeem_vypr_special_code", {
-        p_code: specialCode.trim().toUpperCase(),
-      });
-      if (error) throw error;
-      if (data?.reward_type === "first20_rewards") {
-        setRewardsBalance(current => current + Number(data.points || 150));
-        setSpecialCodeMessage("FIRST20 redeemed! 150 Rewards Points added.");
-      } else {
-        setSpecialCodeMessage("ODIN23 activated for this personally invited account! Your first 200 Match Points have been added, with daily awards for up to 365 days.");
-      }
-      setSpecialCode("");
-    } catch (error) {
-      setSpecialCodeMessage(error instanceof Error ? error.message : "We couldn't redeem that code.");
-    } finally {
-      setSpecialCodeBusy(false);
     }
   }
 
@@ -610,6 +598,18 @@ const [username, setUsername] = useState("");
     }
   }
 
+  async function saveHolidaySettings(next: {enabled:boolean;effect:"christmas"|"new_year"}) {
+    if (!player?.id || !isAdmin) return;
+    setHolidaySaving(true);
+    const { error } = await supabase.from("vypr_platform_settings").update({ setting_value: { enabled: next.enabled, effect: next.effect }, updated_by: player.id, updated_at: new Date().toISOString() }).eq("setting_key", "holiday_theme");
+    setHolidaySaving(false);
+    if (error) { setNotice("Unable to update seasonal effects: " + error.message); return; }
+    setHolidaySettings(next);
+    window.dispatchEvent(new CustomEvent("vypr-holiday-preview", { detail: next }));
+    setNotice(next.enabled ? "Seasonal effects are live across VYPR." : "Seasonal effects are now turned off.");
+  }
+  function previewHolidayEffect(effect: "christmas"|"new_year") { window.dispatchEvent(new CustomEvent("vypr-holiday-preview", { detail: { enabled:true, effect } })); }
+
   async function publishAnnouncement(e: React.FormEvent) {
     e.preventDefault();
     if (!player?.id) return;
@@ -831,7 +831,7 @@ const [username, setUsername] = useState("");
   return (
    <main className="shell">
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
-        <div className="brand"><div className="brand-mark"><img src="/vypr-mark.svg" alt="VYPR" /></div><div><b>VYPR</b><span>GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+        <div className="brand"><img className="brand-wordmark" src="/vypr-logo.svg" alt="VYPR Gaming — viper emblem" /><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
         {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Events") { router.push("/events"); return; } if (label === "Rules & Help") { router.push("/rules"); return; } if (label === "Teams") { router.push("/teams"); return; } if (label === "Community Chat") { router.push("/community"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
@@ -959,6 +959,15 @@ const [username, setUsername] = useState("");
           </div>
           {active === "Admin Lab" ? (
             <div className="match-list">
+              <section className="admin-season-panel">
+                <div className="admin-season-head"><div><div className="eyebrow">LIVE SITE-WIDE VISUAL EFFECTS</div><h3>Seasonal effects control</h3><p>Launch full-screen effects across the VYPR experience. These are independent of the site color theme.</p></div><span className={holidaySettings.enabled ? "season-status on" : "season-status"}>{holidaySettings.enabled ? "LIVE" : "OFF"}</span></div>
+                <div className="season-options">
+                  <button type="button" className={holidaySettings.effect === "christmas" ? "season-choice selected" : "season-choice"} onClick={() => setHolidaySettings(current => ({...current,effect:"christmas"}))}><span className="season-icon">❄</span><span><b>Christmas</b><small>Falling snow across the screen</small></span></button>
+                  <button type="button" className={holidaySettings.effect === "new_year" ? "season-choice selected" : "season-choice"} onClick={() => setHolidaySettings(current => ({...current,effect:"new_year"}))}><span className="season-icon">✦</span><span><b>New Year</b><small>Fireworks and a Happy New Year message</small></span></button>
+                </div>
+                <div className="season-actions"><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => previewHolidayEffect(holidaySettings.effect)}>Preview effect</button><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:false})}>Turn off effects</button><button type="button" className="primary-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:true})}>{holidaySaving ? "Saving..." : "Save & activate"}</button></div>
+                <small className="season-footnote">{holidayLoading ? "Loading current setting..." : "Changes apply to signed-in players in real time. Preview does not change the saved site-wide setting."}</small>
+              </section>
               <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow"><Bell size={14}/> ADMIN PUBLISHING</div>
                 <h3 style={{ margin: "7px 0" }}>VYPR announcements</h3>

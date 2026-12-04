@@ -40,7 +40,6 @@
 .site-footer{max-width:1440px;margin:0 auto;padding:22px 28px 28px;border-top:1px solid #292035;display:flex;justify-content:space-between;align-items:center;gap:16px;color:#81758f;font-size:10px;letter-spacing:1px}.site-footer nav{display:flex;gap:18px;flex-wrap:wrap}.site-footer a{color:#a99bb8;text-decoration:none;letter-spacing:0}.site-footer a:hover{color:#d3b7fa;text-decoration:underline}@media(max-width:700px){.site-footer{margin:0 15px;padding:18px 0 25px;align-items:flex-start;flex-direction:column;line-height:1.7}.site-footer nav{gap:10px 16px}}
 
 /* Seasonal VYPR theme, enabled by an administrator from Events. */
-body.holiday-theme{background:#080d12}body.holiday-theme .hero{border-color:#477c68;box-shadow:0 0 35px #1c755322}body.holiday-theme .hero-tag{color:#b6f0cc}body.holiday-theme .primary-btn{background:linear-gradient(135deg,#176b4b,#2c9b69)}body.holiday-theme .nav-item.active{border-color:#3e8b67;background:#142a22}body.holiday-theme:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 8% 12%,#b5e8ff15 0 2px,transparent 3px),radial-gradient(circle at 78% 22%,#b5e8ff18 0 2px,transparent 3px),radial-gradient(circle at 48% 78%,#b5e8ff14 0 2px,transparent 3px);}
 
 /* Cover-art cards and polished hover states */
 .game-art{position:relative;overflow:hidden;isolation:isolate}
@@ -53,3 +52,109 @@ body.holiday-theme{background:#080d12}body.holiday-theme .hero{border-color:#477
 
 .notification-bell{position:relative}
 .notification-count{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:12px;background:#c04d73;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid #090811}
+
+
+/* VYPR premium interface system */
+:root{--bg:#08070d;--panel:#100e17;--panel-raised:#171320;--line:#292334;--text:#f4f1f8;--muted:#a49bac;--accent:#a45cf0;--accent-strong:#7c35ca;--steel:#d7d2df}
+body{background:radial-gradient(ellipse at 68% -10%,#28153d 0,transparent 42%),#08070d;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.shell{background:transparent}
+.sidebar{width:270px;background:linear-gradient(180deg,#0d0b13 0%,#09080d 100%);border-right:1px solid #30263d;padding:25px 17px 18px;box-shadow:16px 0 50px #0003}
+.brand{gap:12px;padding:0 8px 32px;align-items:center}
+.brand-mark{width:54px;height:54px;flex:0 0 54px;border-radius:12px;background:transparent;box-shadow:none;transform:none;overflow:visible}
+.brand-mark img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 14px #8b42cc55)}
+.brand b{font:900 27px/1 "Arial Black",Inter,sans-serif;letter-spacing:3px}
+.brand span{font-size:9px;letter-spacing:5px;color:#b98de9;margin-top:6px}
+.side-label{font-size:9px;letter-spacing:2.4px;color:#756c80;padding:0 13px 11px}
+.nav-item{border:1px solid transparent;color:#aaa2b3;padding:12px 13px;border-radius:10px;font-size:12px;transition:background .18s,border-color .18s,color .18s}
+.nav-item:hover{background:#17121f;border-color:#342744;color:#fff}
+.nav-item.active{background:linear-gradient(100deg,#27173a,#17111f);border-color:#49305f;color:#fff;box-shadow:inset 3px 0 #b77af0,0 6px 20px #0002}
+.topbar{height:76px;padding:0 clamp(20px,3vw,48px);background:#0b0911d9;backdrop-filter:blur(18px);border-bottom:1px solid #292232;position:sticky;top:0;z-index:5}
+.breadcrumb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#d5ccdf}
+.preview-pill{font-size:9px;letter-spacing:1.4px;border-color:#3d304b;background:#15101d}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:#15111c;border-color:#3b3048}
+.content{max-width:1540px;padding:clamp(22px,3.1vw,48px) clamp(18px,3.2vw,52px) 34px}
+.welcome-row{align-items:center;margin-bottom:28px}
+.welcome-row h1{font:850 clamp(38px,4vw,58px)/.98 "Arial Black",Inter,sans-serif;letter-spacing:-.045em}
+.welcome-row h1 em{color:#c49aef}
+.eyebrow{font-size:9px;letter-spacing:2.2px;color:#c39aee}
+.subhead{font-size:13px;color:#a9a0b2}
+.primary-btn{background:linear-gradient(115deg,#a55de9,#6e32bd);border-radius:9px;padding:13px 18px;font-size:11px;box-shadow:0 8px 28px #7937bf35;transition:transform .18s,filter .18s}
+.primary-btn:hover{filter:brightness(1.14);transform:translateY(-2px)}
+.hero{height:300px;border-radius:18px;border:1px solid #49325d;background:radial-gradient(ellipse at 78% 46%,#452164 0,#21142f 34%,#0d0a12 78%);box-shadow:0 20px 60px #0005;margin-bottom:42px}
+.hero:before{background:linear-gradient(90deg,#0d0a12 0%,#0d0a12b0 36%,transparent 82%),repeating-linear-gradient(135deg,transparent 0 42px,#ffffff06 43px 44px)}
+.hero-content{padding:40px 44px}
+.hero-tag{font-size:9px;letter-spacing:3px;color:#d0a9f4}
+.hero h2{font:950 clamp(42px,4.3vw,60px)/.94 "Arial Black",Inter,sans-serif;letter-spacing:-.045em}
+.hero h2 span{color:#c49aef}
+.hero p{font-size:13px;color:#c9bfd3;max-width:420px}
+.hero-emblem{right:13%;top:30px;width:225px;height:225px;border:0;border-radius:0;transform:none;box-shadow:none;inset:auto}
+.emblem-ring{inset:0;border:1px solid #c79af855;border-radius:50%;box-shadow:0 0 42px #9c4cda22}
+.hero-mark{width:86%;height:86%;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 12px 20px #0009)}
+.emblem-caption{bottom:-4px;font-size:8px;letter-spacing:2.5px;color:#d9c1f3}
+.hero-bottom{padding:12px 44px;font-size:9px;letter-spacing:2px;color:#b9a9c8}
+.hero-controls{position:absolute;right:44px;bottom:48px;display:flex;align-items:center;gap:12px;color:#d4c7e1;font-size:10px;z-index:2}
+.hero-arrow{width:30px;height:30px;border-radius:50%;border:1px solid #73538d;background:#160f20;color:#e9ddf5;display:grid;place-items:center}
+.section-heading{margin-bottom:17px}
+.section-heading h2{font:800 28px/1.1 "Arial Black",Inter,sans-serif;letter-spacing:-.03em}
+.game-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.game-card{background:linear-gradient(160deg,#171320,#0e0c13);border:1px solid #30283a;border-radius:13px;box-shadow:0 10px 24px #0002;transition:transform .22s,border-color .22s,box-shadow .22s}
+.game-card:hover,.game-selected{border-color:#9a5ed0;transform:translateY(-4px);box-shadow:0 18px 32px #0005,0 0 0 1px #9b60d033}
+.game-art{height:155px;background:#171320}
+.game-cover{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;filter:saturate(.88) contrast(1.05);transition:transform .35s}
+.game-card:hover .game-cover{transform:scale(1.06)}
+.game-art:after{background:linear-gradient(0deg,#0b0911ed 0%,#0b091155 40%,transparent 100%)}
+.game-short{position:absolute;bottom:10px;left:12px;font-size:32px;text-shadow:0 3px 12px #000}
+.game-genre{left:auto;right:10px;top:10px;background:#0a0811b8;border:1px solid #ffffff26;border-radius:30px;padding:5px 8px;font-size:8px;backdrop-filter:blur(8px)}
+.art-lines{display:none}
+.game-info{padding:13px 13px 14px}
+.game-info b{font-size:12px;letter-spacing:-.01em}
+.game-info span{font-size:10px;line-height:1.45;color:#aaa1b2}
+.game-info small{font-size:8px;letter-spacing:.06em;color:#8e8798}
+.matches-heading{margin-top:42px}
+.match-list,.info-panel,.empty-panel{background:linear-gradient(155deg,#15111d,#0e0c13);border:1px solid #30273a;border-radius:14px;box-shadow:0 14px 34px #0002}
+.match-row{background:transparent;border-color:#2a2332;padding:16px 18px}
+.match-row:hover{background:#ffffff04}
+.match-icon,.panel-icon{border:1px solid #4b3561;background:linear-gradient(145deg,#342044,#1a1422);border-radius:11px}
+.match-main b{font-size:12px}
+.match-main span,.match-meta span{font-size:10px}
+.outline-btn{border:1px solid #51405f;background:#191321;color:#e0d3ed;border-radius:8px;padding:9px 12px;font-size:10px}
+.outline-btn:hover{background:#2b1c3a;border-color:#9860c9}
+.bottom-grid{gap:16px}
+.info-panel{padding:18px}
+.status-card{background:#14101b;border-color:#34263f;border-radius:12px}
+.notice{border-radius:11px;font-size:11px}
+.site-footer{max-width:1540px;margin:0 auto;padding:25px clamp(18px,3.2vw,52px) 30px;border-top:1px solid #211b2a;color:#746c7d;font-size:9px;letter-spacing:.08em}
+.site-footer nav{gap:18px;flex-wrap:wrap}
+.site-footer a{color:#a79aae}.site-footer a:hover{color:#d7b7f5}
+.admin-season-panel{padding:22px;border-bottom:1px solid #30263a;background:radial-gradient(ellipse at 90% 0%,#43245b55,transparent 55%),#100d16}
+.admin-season-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.admin-season-head h3{font-size:21px;margin:7px 0}
+.admin-season-head p{font-size:11px;color:#a99fb1;line-height:1.6;margin:0;max-width:520px}
+.season-status{border:1px solid #51485b;border-radius:30px;padding:6px 12px;font-size:9px;letter-spacing:1.5px;color:#a59aaa}
+.season-status.on{color:#8de7b2;border-color:#347b58;background:#153022}
+.season-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.season-choice{display:flex;align-items:center;gap:13px;text-align:left;border:1px solid #342b3e;border-radius:12px;background:#0d0b12;color:#eee;padding:14px;transition:.2s}
+.season-choice.selected{border-color:#9c62d1;background:#24172f;box-shadow:0 0 0 1px #9c62d144}
+.season-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#21172c;color:#d8b3fa;font-size:22px}
+.season-choice b,.season-choice small{display:block}.season-choice b{font-size:12px}.season-choice small{font-size:10px;color:#a99fb1;margin-top:4px}
+.season-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.season-footnote{display:block;color:#81788c;font-size:9px;margin-top:13px}
+.holiday-overlay{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+.holiday-christmas{background:linear-gradient(180deg,#c5eaff08,#d7f4ff04)}
+.snowflake{position:absolute;top:-8vh;color:#fff;text-shadow:0 0 9px #d6f4ff,0 0 18px #a8dfff;animation-name:vypr-snowfall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+@keyframes vypr-snowfall{0%{transform:translate3d(0,-10vh,0) rotate(0deg)}50%{transform:translate3d(32px,55vh,0) rotate(180deg)}100%{transform:translate3d(-22px,115vh,0) rotate(360deg)}}
+.holiday-new-year{background:radial-gradient(ellipse at 50% 25%,#4c267033,transparent 60%)}
+.firework-burst{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 #fff,0 -45px 0 -2px #e8caff,32px -32px 0 -2px #f9d88e,45px 0 0 -2px #a7e9ff,32px 32px 0 -2px #e8caff,0 45px 0 -2px #f9d88e,-32px 32px 0 -2px #a7e9ff,-45px 0 0 -2px #e8caff,-32px -32px 0 -2px #f9d88e;animation:vypr-firework 2.8s ease-out infinite;opacity:0}
+.burst-one{left:22%;top:28%;animation-delay:0s}.burst-two{left:76%;top:24%;animation-delay:.8s;transform:scale(1.3)}.burst-three{left:52%;top:43%;animation-delay:1.6s;transform:scale(.8)}
+@keyframes vypr-firework{0%{opacity:0;transform:scale(.2)}12%{opacity:1}70%{opacity:.85;transform:scale(1.8)}100%{opacity:0;transform:scale(2.4)}}
+.new-year-message{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;padding:22px 30px;border:1px solid #c99aff66;border-radius:18px;background:#100a1dbd;box-shadow:0 15px 60px #0007;backdrop-filter:blur(12px);animation:vypr-message-glow 3s ease-in-out infinite}
+.new-year-message span,.new-year-message strong,.new-year-message i{display:block}
+.new-year-message span{font-size:9px;letter-spacing:4px;color:#d6b4f7}
+.new-year-message strong{font:900 clamp(30px,5vw,58px)/1.05 "Arial Black",Inter,sans-serif;letter-spacing:-.04em;color:#fff;text-shadow:0 0 26px #b56aff}
+.new-year-message i{font-style:normal;font-size:9px;letter-spacing:3px;color:#d3c5df;margin-top:10px}
+@keyframes vypr-message-glow{50%{box-shadow:0 15px 80px #8f40e955}}
+@media(max-width:1050px){.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sidebar{width:245px}}
+@media(max-width:700px){.content{padding:22px 15px 28px}.topbar{height:64px;padding:0 15px}.welcome-row{align-items:flex-start;gap:14px;flex-direction:column}.welcome-row h1{font-size:40px}.hero{height:280px}.hero-content{padding:27px 23px}.hero-emblem{right:6%;top:85px;width:125px;height:125px;opacity:.68}.hero h2{font-size:39px}.hero-controls{right:20px;bottom:49px}.hero-bottom{padding:10px 20px;gap:15px;font-size:7px}.game-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.game-art{height:125px}.game-info{padding:10px}.section-heading h2{font-size:24px}.match-row{flex-wrap:wrap;padding:13px}.match-meta{width:100%;order:4}.season-options{grid-template-columns:1fr}.admin-season-panel{padding:16px}.new-year-message{width:calc(100% - 32px);padding:18px 14px}.site-footer{padding:20px 15px}.site-footer nav{gap:12px}}
+@media(prefers-reduced-motion:reduce){.snowflake,.firework-burst,.new-year-message{animation:none!important}}
+
+.brand{padding-bottom:30px}.brand-wordmark{display:block;width:100%;max-width:220px;height:auto;object-fit:contain;filter:drop-shadow(0 8px 16px #0007)}

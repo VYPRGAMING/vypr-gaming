@@ -544,24 +544,24 @@ export default function ProfilePage() {
             <label style={labelStyle}>Choose your free VYPR avatar</label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(104px,1fr))", gap: 10 }}>
               {[
-                { id: "masculine-01", label: "Vanguard", group: "Masculine" },
-                { id: "masculine-02", label: "Phantom", group: "Masculine" },
-                { id: "masculine-03", label: "Wraith", group: "Masculine" },
-                { id: "feminine-01", label: "Valkyrie", group: "Feminine" },
-                { id: "feminine-02", label: "Raven", group: "Feminine" },
-                { id: "feminine-03", label: "Nyx", group: "Feminine" },
+                { id: "rook", label: "Rook", group: "Striker" },
+                { id: "maverick", label: "Maverick", group: "Recon" },
+                { id: "ghost", label: "Ghost", group: "Veteran" },
+                { id: "valkyrie", label: "Valkyrie", group: "Assault" },
+                { id: "nyx", label: "Nyx", group: "Shadow" },
+                { id: "raven", label: "Raven", group: "Marksman" },
               ].map((avatar) => {
                 const value = "/avatars/" + avatar.id + ".svg";
                 const selected = avatarUrl === value;
                 return <button key={avatar.id} type="button" onClick={() => setAvatarUrl(value)} aria-pressed={selected} style={{ border: selected ? "2px solid #bd91f3" : "1px solid #343044", background: selected ? "#241735" : "#111019", borderRadius: 12, padding: 9, color: "#fff", cursor: "pointer" }}>
-                  <img src={value} alt={avatar.label + " avatar"} style={{ width: 76, height: 76, display: "block", margin: "0 auto 8px", borderRadius: 12 }} />
+                  <img src={value} alt={avatar.label + " avatar"} style={{ width: "100%", maxWidth: 118, aspectRatio: "1 / 1", objectFit: "cover", display: "block", margin: "0 auto 10px", borderRadius: 14 }} />
                   <b style={{ display: "block", fontSize: 12 }}>{avatar.label}</b>
                   <small style={{ color: "#a99bb8", fontSize: 10 }}>{avatar.group}</small>
                   {selected && <small style={{ display: "block", color: "#d8baff", marginTop: 4 }}>Selected</small>}
                 </button>;
               })}
             </div>
-            <p style={{ color: "#817b91", fontSize: 12, marginBottom: 0 }}>Six free avatars are included. Additional premium avatar packs can be added later.</p>
+            <p style={{ color: "#817b91", fontSize: 12, marginBottom: 0 }}>Six original VYPR character portraits are included. Premium character collections can be added later.</p>
           </div>
 
           <div style={{ marginTop: 16 }}>
