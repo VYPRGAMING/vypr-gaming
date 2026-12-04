@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     form.set("client_reference_id", user.id);
     if (pendingRewardCustomerId) form.set("customer", pendingRewardCustomerId);
     else if (user.email) form.set("customer_email", user.email);
-    form.set("subscription_data[trial_period_days]", "7");
+    form.set("subscription_data[trial_period_days]", "2");
     form.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
     form.set("subscription_data[metadata][supabase_user_id]", user.id);
     form.set("subscription_data[metadata][plan]", "vypr_premium");
