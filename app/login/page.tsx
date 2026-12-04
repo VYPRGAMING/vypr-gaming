@@ -283,13 +283,13 @@ export default function LoginPage() {
             <input
               value={specialCode}
               onChange={e => setSpecialCode(e.target.value.toUpperCase())}
-              placeholder="Enter ODIN23 or FIRST20"
+              placeholder="Enter promotional code"
               autoCapitalize="characters"
               maxLength={32}
               style={inputStyle}
             />
             <span style={{ display: "block", color: "#aaa2b8", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
-              ODIN23 activates daily Match Points for eligible accounts. FIRST20 is a one-time 150 Rewards Point code emailed to eligible founding members after production email delivery is configured.
+              Have a promotional code? Enter it here to claim any eligible offer.
             </span>
           </label>
 
