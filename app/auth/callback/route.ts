@@ -40,10 +40,10 @@ export async function GET(request: NextRequest) {
 
   let authError: Error | null = null;
 
-  if (tokenHash && tokenType === "recovery") {
+  if (tokenHash && (tokenType === "recovery" || tokenType === "email" || tokenType === "signup")) {
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: "recovery",
+      type: tokenType as "recovery" | "email" | "signup",
     });
     authError = error;
   } else if (code) {
