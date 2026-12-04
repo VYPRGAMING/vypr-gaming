@@ -131,6 +131,7 @@ const [username, setUsername] = useState("");
   const [specialCodeBusy, setSpecialCodeBusy] = useState(false);
   const [specialCodeMessage, setSpecialCodeMessage] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [heroPanel, setHeroPanel] = useState<"tagline" | "announcements">("tagline");
   const [adminAnnouncements, setAdminAnnouncements] = useState<Announcement[]>([]);
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementMessage, setAnnouncementMessage] = useState("");
@@ -853,19 +854,21 @@ const [username, setUsername] = useState("");
           </div>
 
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")}>×</button></div>}
-          {announcements.length > 0 && <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
-            {announcements.map(item => <div key={item.id} style={{ background: "#211631", border: "1px solid #60427d", borderLeft: "3px solid #b58af3", borderRadius: 9, padding: "12px 15px" }}>
-              <div style={{ color: "#cba8ff", fontSize: 9, letterSpacing: 1.8, fontWeight: 800 }}>VYPR ANNOUNCEMENT</div>
-              <b style={{ display: "block", marginTop: 5, fontSize: 13 }}>{item.title}</b>
-              <p style={{ color: "#c8bdd5", fontSize: 11, lineHeight: 1.6, margin: "5px 0 0", whiteSpace: "pre-wrap" }}>{item.message}</p>
-            </div>)}
-          </div>}
-
           <div className="hero">
             <div className="hero-glow"></div><div className="hero-content">
-              <div className="hero-tag">WELCOME TO THE ARENA</div>
-              <h2>SKILL IS<br/><span>THE CURRENCY.</span></h2>
-              <p>Find players. Set the rules. Let the game speak.</p>
+              {heroPanel === "tagline" || announcements.length === 0 ? <>
+                <div className="hero-tag">WELCOME TO THE ARENA</div>
+                <h2>SKILL IS<br/><span>THE CURRENCY.</span></h2>
+                <p>Find players. Set the rules. Let the game speak.</p>
+              </> : <>
+                <div className="hero-tag">VYPR PLAYER UPDATE</div>
+                <h2 style={{ fontSize: 26, lineHeight: 1.15 }}>{announcements[0].title}</h2>
+                <p style={{ whiteSpace: "pre-wrap", maxWidth: 480 }}>{announcements[0].message}</p>
+              </>}
+              {announcements.length > 0 && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+                <button type="button" className="hero-btn" onClick={() => setHeroPanel("tagline")} aria-pressed={heroPanel === "tagline"}>VYPR MISSION</button>
+                <button type="button" className="hero-btn" onClick={() => setHeroPanel("announcements")} aria-pressed={heroPanel === "announcements"}>ANNOUNCEMENTS ({announcements.length})</button>
+              </div>}
               <button className="hero-btn" onClick={() => {setActive("Discover");document.getElementById("open-matches")?.scrollIntoView({behavior:"smooth"});}}>Explore challenges <ArrowUpRight size={16}/></button>
             </div>
             <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR crowned V emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
@@ -996,29 +999,6 @@ const [username, setUsername] = useState("");
                 <div className="eyebrow"><Wallet size={14}/> VYPR REWARDS</div>
                 <h3 style={{ margin: "8px 0", fontSize: 28 }}>{rewardsBalance.toLocaleString()} <span style={{ color: "#a99bb8", fontSize: 14 }}>points</span></h3>
                 <p style={{ color: "#a99bb8", margin: 0, fontSize: 12 }}>Earn Rewards Points through verified VYPR achievements and eligible promotions. These are separate from Match Points used in private challenges.</p>
-              </div>
-              <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
-                <div className="eyebrow">REDEEM A SPECIAL CODE</div>
-                <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                  <input
-                    value={specialCode}
-                    onChange={e => setSpecialCode(e.target.value.toUpperCase())}
-                    placeholder="ODIN23 or FIRST20"
-                    maxLength={32}
-                    style={{ flex: "1 1 180px", minWidth: 0, padding: 12, borderRadius: 8, border: "1px solid #40334f", background: "#090811", color: "white" }}
-                  />
-                  <button className="primary-btn" type="button" disabled={specialCodeBusy || !specialCode.trim()} onClick={redeemSpecialCode}>
-                    {specialCodeBusy ? "Redeeming..." : "Redeem code"}
-                  </button>
-                </div>
-                {specialCodeMessage && <p role="status" style={{ color: "#c7a8ff", fontSize: 12, marginBottom: 0 }}>{specialCodeMessage}</p>}
-                {first20Status && (
-                  <p style={{ color: first20Status.redeemed_at ? "#8ee0b2" : "#f0c98b", fontSize: 12, marginBottom: 0 }}>
-                    {first20Status.redeemed_at
-                      ? "Your FIRST20 one-time 150 Rewards Point bonus has already been redeemed."
-                      : `You're eligible for FIRST20 (founding member slot #${first20Status.claim_number}). Enter FIRST20 above to claim your 150 Rewards Points. Email delivery still needs production SMTP setup.`}
-                  </p>
-                )}
               </div>
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">REDEMPTION TIERS</div>
