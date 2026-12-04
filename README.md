@@ -105,3 +105,14 @@ A GitHub Actions build workflow is included at `.github/workflows/ci.yml` and ru
 ## Important security boundary
 
 Match Points are an internal game-point balance, separate from VYPR Rewards Points. Real-money features must remain disabled until payment processing, server-side controls, security review, and all applicable legal and publisher requirements are independently verified. Never trust client-side balances or client-submitted match outcomes to move money.
+
+
+## Policy pages (drafts for attorney review)
+
+The following public routes are present for review and payment-provider diligence, but are prominently marked as drafts and must not be treated as final legal terms until counsel has reviewed and completed them:
+
+- /refund-policy — Refund & Cancellation Policy
+- /terms — Terms & Conditions
+- /privacy — Privacy Policy
+
+A shared site footer links to these pages and Help & Support. Before enabling any paid entry, stored balance, wager, prize, or withdrawal feature, complete the policy placeholders (including legal business/contact details, effective dates, applicable jurisdictions, actual data practices, and provider-specific terms) and obtain legal and payment-provider approval.

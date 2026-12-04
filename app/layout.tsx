@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,5 +9,15 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body>{children}
+    <footer className="site-footer">
+      <span>© {new Date().getFullYear()} VYPR GAMING</span>
+      <nav aria-label="Legal and support links">
+        <Link href="/refund-policy">Refund &amp; Cancellation</Link>
+        <Link href="/terms">Terms &amp; Conditions</Link>
+        <Link href="/privacy">Privacy Policy</Link>
+        <Link href="/support">Help &amp; Support</Link>
+      </nav>
+    </footer>
+  </body></html>;
 }

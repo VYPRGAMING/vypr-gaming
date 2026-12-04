@@ -34,3 +34,7 @@
 }
 
 .hero-controls{position:absolute;z-index:3;right:38px;bottom:54px;display:flex;align-items:center;gap:10px;color:#d7c1f1;font-size:9px;letter-spacing:1px}.hero-arrow{width:36px;height:36px;border:1px solid #a77bd0;background:#211433cc;color:#fff;border-radius:50%;display:grid;place-items:center;transition:background .2s,border-color .2s}.hero-arrow:hover{background:#7541b8;border-color:#d0a8ff}.hero-arrow:focus-visible{outline:2px solid #d0a8ff;outline-offset:3px}@media(max-width:700px){.hero-controls{right:18px;bottom:52px}.hero-arrow{width:32px;height:32px}}
+
+
+/* Shared legal/support footer */
+.site-footer{max-width:1440px;margin:0 auto;padding:22px 28px 28px;border-top:1px solid #292035;display:flex;justify-content:space-between;align-items:center;gap:16px;color:#81758f;font-size:10px;letter-spacing:1px}.site-footer nav{display:flex;gap:18px;flex-wrap:wrap}.site-footer a{color:#a99bb8;text-decoration:none;letter-spacing:0}.site-footer a:hover{color:#d3b7fa;text-decoration:underline}@media(max-width:700px){.site-footer{margin:0 15px;padding:18px 0 25px;align-items:flex-start;flex-direction:column;line-height:1.7}.site-footer nav{gap:10px 16px}}
