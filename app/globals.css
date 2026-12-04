@@ -158,3 +158,14 @@ body{background:radial-gradient(ellipse at 68% -10%,#28153d 0,transparent 42%),#
 @media(prefers-reduced-motion:reduce){.snowflake,.firework-burst,.new-year-message{animation:none!important}}
 
 .brand{padding-bottom:30px}.brand-wordmark{display:block;width:100%;max-width:220px;height:auto;object-fit:contain;filter:drop-shadow(0 8px 16px #0007)}
+
+/* Competitive feature rail */
+.arena-highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:-20px 0 42px}
+.arena-highlight{min-width:0;display:flex;align-items:center;gap:13px;padding:17px 16px;text-align:left;background:linear-gradient(145deg,#171320,#0d0b12);border:1px solid #30273a;border-radius:13px;color:#f4f1f8;transition:transform .2s,border-color .2s,background .2s}
+.arena-highlight:hover{transform:translateY(-3px);border-color:#8f59be;background:linear-gradient(145deg,#241731,#100d17)}
+.arena-highlight-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid #594071;border-radius:12px;background:#251832;color:#d6b5f4}
+.arena-highlight b,.arena-highlight small{display:block}
+.arena-highlight b{font-size:10px;letter-spacing:1.5px}
+.arena-highlight small{font-size:10px;line-height:1.45;color:#a99fb1;margin-top:5px}
+.arena-highlight-arrow{margin-left:auto;flex:0 0 auto;color:#9f73c7}
+@media(max-width:900px){.arena-highlights{grid-template-columns:1fr;gap:9px;margin-top:-15px}.arena-highlight{padding:13px 14px}}

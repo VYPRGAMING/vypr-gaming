@@ -890,8 +890,8 @@ const [username, setUsername] = useState("");
             <div className="hero-content">
               {heroPanel === "mission" ? <>
                 <div className="hero-tag">WELCOME TO THE ARENA</div>
-                <h2>SKILL IS<br/><span>THE CURRENCY.</span></h2>
-                <p>Find players. Set the rules. Let the game speak.</p>
+                <h2>ENTER THE<br/><span>COMPETITIVE.</span></h2>
+                <p>Challenge the field. Rise through the ranks. Make every match count.</p>
               </> : heroPanel === "announcements" ? <>
                 <div className="hero-tag">VYPR PLAYER UPDATE</div>
                 {announcements.length > 0 ? <>
@@ -915,6 +915,12 @@ const [username, setUsername] = useState("");
             <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR serpent emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
             <div className="hero-bottom"><span>01 / COMPETE</span><span>02 / CONNECT</span><span>03 / CONQUER</span></div>
           </div>
+
+          <section className="arena-highlights" aria-label="VYPR competitive features">
+            <button type="button" className="arena-highlight" onClick={() => setActive("My Matches")}><span className="arena-highlight-icon"><Swords size={20}/></span><span><b>PRIVATE DUELS</b><small>Challenge players head-to-head or as a team.</small></span><ArrowUpRight size={16} className="arena-highlight-arrow"/></button>
+            <button type="button" className="arena-highlight" onClick={() => router.push("/events")}><span className="arena-highlight-icon"><CalendarDays size={20}/></span><span><b>LIVE EVENTS</b><small>Enter community events and compete for rewards.</small></span><ArrowUpRight size={16} className="arena-highlight-arrow"/></button>
+            <button type="button" className="arena-highlight" onClick={() => setActive("Players")}><span className="arena-highlight-icon"><Users size={20}/></span><span><b>PLAYER NETWORK</b><small>Find opponents, connect, and build your roster.</small></span><ArrowUpRight size={16} className="arena-highlight-arrow"/></button>
+          </section>
 
           <div className="section-heading"><div><div className="eyebrow">CHOOSE YOUR BATTLEGROUND</div><h2>Featured games</h2></div><button className="text-btn" onClick={() => setSelectedGame("All Games")}>View all games <ArrowUpRight size={15}/></button></div>
           <div className="game-grid">
