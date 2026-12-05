@@ -173,14 +173,17 @@ export async function POST(request: NextRequest) {
     } else if (type === "charge.dispute.created") {
       const paymentIntentId = objectId(object.payment_intent);
       if (paymentIntentId) {
-        const { data, error } = await admin.rpc("vypr_wallet_record_dispute", {
-          p_stripe_dispute_id: object.id,
-          p_payment_intent_id: paymentIntentId,
-          p_amount_cents: Number(object.amount || 0),
-          p_status: String(object.status || "needs_response"),
-          p_reason: String(object.reason || ""),
-        });
-        if (error || data === false) throw new Error("Could not record the wallet deposit dispute.");
+        const paymentIntent = await stripeCashRequest("/v1/payment_intents/" + encodeURIComponent(paymentIntentId), stripeSecret);
+        if (paymentIntent?.metadata?.vypr_flow === "wallet_deposit") {
+          const { data, error } = await admin.rpc("vypr_wallet_record_dispute", {
+            p_stripe_dispute_id: object.id,
+            p_payment_intent_id: paymentIntentId,
+            p_amount_cents: Number(object.amount || 0),
+            p_status: String(object.status || "needs_response"),
+            p_reason: String(object.reason || ""),
+          });
+          if (error || data === false) throw new Error("Could not record the wallet deposit dispute.");
+        }
       }
     } else if (type === "charge.dispute.closed") {
       await admin.from("vypr_wallet_disputes")
@@ -190,14 +193,17 @@ export async function POST(request: NextRequest) {
     } else if (type === "charge.refunded" && Number(object.amount_refunded || 0) > 0) {
       const paymentIntentId = objectId(object.payment_intent);
       if (paymentIntentId) {
-        const { error } = await admin.rpc("vypr_wallet_record_dispute", {
-          p_stripe_dispute_id: `refund_${event.id}`,
-          p_payment_intent_id: paymentIntentId,
-          p_amount_cents: Number(object.amount_refunded),
-          p_status: "refunded",
-          p_reason: "stripe_charge_refunded",
-        });
-        if (error || data === false) throw new Error("Could not flag the refunded wallet deposit for review.");
+        const paymentIntent = await stripeCashRequest("/v1/payment_intents/" + encodeURIComponent(paymentIntentId), stripeSecret);
+        if (paymentIntent?.metadata?.vypr_flow === "wallet_deposit") {
+          const { data, error } = await admin.rpc("vypr_wallet_record_dispute", {
+            p_stripe_dispute_id: "refund_" + event.id,
+            p_payment_intent_id: paymentIntentId,
+            p_amount_cents: Number(object.amount_refunded),
+            p_status: "refunded",
+            p_reason: "stripe_charge_refunded",
+          });
+          if (error || data === false) throw new Error("Could not flag the refunded wallet deposit for review.");
+        }
       }
     } else if (type.startsWith("v2.core.account")) {
       const accountId = objectId(object) || objectId(event.related_object);
