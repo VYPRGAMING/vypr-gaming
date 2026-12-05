@@ -242,7 +242,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_account public.vypr_wallet_accounts%rowtype; v_tx_id uuid;
+declare v_account public.vypr_wallet_accounts%rowtype; v_tx_id uuid; v_pending_amount bigint;
 begin
   if p_user_id is null or p_amount_cents <= 0 or p_idempotency_key is null then
     raise exception 'Invalid withdrawal request.';
@@ -261,6 +261,20 @@ begin
   if v_account.risk_status <> 'clear' or v_account.debt_balance_cents > 0 then
     raise exception 'Withdrawals are paused while your wallet is under review.';
   end if;
+
+  -- Reuse the same held ledger row after an uncertain Stripe response.
+  -- This ensures a retry with a fresh browser request key cannot create a second transfer.
+  select id,amount_cents into v_tx_id,v_pending_amount
+  from public.vypr_wallet_transactions
+  where user_id=p_user_id and transaction_type='withdrawal' and status='held'
+  for update;
+  if v_tx_id is not null then
+    if abs(v_pending_amount) <> p_amount_cents then
+      raise exception 'A previous withdrawal is still being reconciled.';
+    end if;
+    return v_tx_id;
+  end if;
+
   if v_account.available_balance_cents < p_amount_cents then
     raise exception 'Insufficient available wallet balance.';
   end if;
