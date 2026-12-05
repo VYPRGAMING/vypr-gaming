@@ -93,8 +93,10 @@ The email template and Supabase project settings are outside this Git repository
 ## VYPR special reward codes
 
 - Personal invite codes track referrals only.
-- The first 20 eligible new accounts receive a one-time `FIRST20` code for 150 VYPR Rewards Points. The founder's account and the existing test account are excluded.
-- Eligible accounts receive `first20_code=FIRST20` in their Supabase user metadata. To include the code in signup confirmation emails, use the conditional template in `FIRST20_EMAIL_TEMPLATE.html` in Supabase Authentication → Email Templates → Confirm signup. The template change is a Supabase Dashboard setting and is not deployed by GitHub. Supabase's built-in mailer is restricted to team-authorized addresses; configure custom SMTP (or a Send Email Hook) and keep Confirm email enabled to deliver the code to ordinary players.
+- The first 20 eligible new accounts receive the one-time founding-member offer. The founder and designated test account are excluded from the count.
+- The database allocates each eligible slot atomically during account creation and stores the original registered email address. The redemption function checks that exact email address and rejects accounts whose email has since changed.
+- The actual promotional code is not stored in player-readable metadata or exposed through the public website. The signup confirmation email template conditionally includes it using the server-assigned `first20_claim_number` marker. The code is never shown in the signup UI.
+- Install the HTML from `FIRST20_EMAIL_TEMPLATE.html` in Supabase Authentication → Email Templates → Confirm signup. This template setting is managed in Supabase and is not deployed by GitHub. Supabase's built-in mailer is restricted to team-authorized addresses; configure custom SMTP (or a Send Email Hook) and keep Confirm email enabled to deliver to ordinary players. Existing eligible accounts created before this template was configured need a separate transactional email send once the mail provider is configured.
 
 ## Local development
 
