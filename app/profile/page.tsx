@@ -545,10 +545,10 @@ export default function ProfilePage() {
 
           <section style={{ marginTop: 18, padding: 18, borderRadius: 16, border: "1px solid #3b2a50", background: "radial-gradient(circle at 15% 0%, #38204f 0%, #17121f 45%, #100e17 100%)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16, flexWrap: "wrap" }}>
-              <div><div style={{ color: "#c5a1f4", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>VYPR IDENTITY STUDIO</div><h3 style={{ margin: "6px 0", fontSize: 22 }}>Build your character</h3><p style={{ color: "#a99db7", fontSize: 12, margin: 0 }}>Create a signature avatar. Every style option is available to every player.</p></div>
+              <div><div style={{ color: "#c5a1f4", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>VYPR IDENTITY STUDIO</div><h3 style={{ margin: "6px 0", fontSize: 22 }}>Build your character</h3><p style={{ color: "#a99db7", fontSize: 12, margin: 0 }}>Create a signature avatar. Masculine and feminine collections follow your presentation; non-binary presentation unlocks both.</p></div>
               <span style={{ color: "#d8c2f4", background: "#332147", border: "1px solid #63458a", borderRadius: 30, padding: "6px 10px", fontSize: 10 }}>FREE STARTER COLLECTION</span>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(190px, .8fr) minmax(260px, 1.2fr)", gap: 20, marginTop: 18 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 20, marginTop: 18 }}>
               <div style={{ alignSelf: "start" }}>
                 <img src={vyprAvatarDataUri(avatarConfig)} alt="Your VYPR character preview" style={{ width: "100%", maxWidth: 300, display: "block", margin: "0 auto", borderRadius: 18, border: "1px solid #5b4176", boxShadow: "0 18px 50px #0008" }} />
                 <div style={{ textAlign: "center", color: "#d5c5e7", fontSize: 11, marginTop: 9 }}>LIVE CHARACTER PREVIEW</div>

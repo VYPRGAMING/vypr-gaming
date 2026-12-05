@@ -183,14 +183,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
-      <section style={{
-        width: "100%",
-        maxWidth: 430,
-        padding: 32,
-        border: "1px solid #302344",
-        borderRadius: 18,
-        background: "#13101d"
-      }}>
+      <section className="auth-card">
         <div className="auth-brand"><img src="/vypr-mark.svg" alt="" /><span>VYPR <em>GAMING</em></span></div>
 
         <h1 style={{ fontSize: 30, marginBottom: 8 }}>

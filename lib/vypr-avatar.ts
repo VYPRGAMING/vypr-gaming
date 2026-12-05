@@ -1,5 +1,5 @@
 export type VyprAvatarConfig = {
-  presentation: "masculine" | "feminine" | "androgynous";
+  presentation: "masculine" | "feminine" | "non-binary";
   skin: string;
   hair: string;
   hairstyle: string;
@@ -11,13 +11,13 @@ export type VyprAvatarConfig = {
 };
 
 export const defaultVyprAvatar: VyprAvatarConfig = {
-  presentation: "androgynous", skin: "#bd8064", hair: "#211b27",
+  presentation: "non-binary", skin: "#bd8064", hair: "#211b27",
   hairstyle: "textured", outfit: "streetwear", eyes: "#49302b",
   piercings: "none", tattoo: "none", accessory: "none",
 };
 
 export const avatarChoices = {
-  presentation: ["masculine", "feminine", "androgynous"],
+  presentation: ["masculine", "feminine", "non-binary"],
   skin: ["#f1c7a5", "#dca783", "#bd8064", "#925b46", "#653d32", "#3d2926"],
   hair: ["#17151b", "#38251f", "#75472e", "#c6a16a", "#b34e37", "#ded7cc"],
   hairstyle: ["textured", "fade", "long", "curls", "undercut", "shaved"],
