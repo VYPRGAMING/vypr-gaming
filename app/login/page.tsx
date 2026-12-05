@@ -184,7 +184,7 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <div className="auth-brand"><img src="/vypr-mark.svg" alt="" /><span>VYPR <em>GAMING</em></span></div>
+        <div className="auth-brand"><span>VYPR <em>GAMING</em></span></div>
 
         <h1 style={{ fontSize: 30, marginBottom: 8 }}>
           {mode === "signup" ? "Join the arena." : "Welcome back."}

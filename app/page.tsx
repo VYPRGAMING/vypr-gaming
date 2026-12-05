@@ -1155,21 +1155,7 @@ const [username, setUsername] = useState("");
                          overflow: "hidden",
                        }}
                      >
-                       {profile.avatar_url ? (
-                         <img
-                           src={profile.avatar_url}
-                           alt=""
-                           style={{
-                             width: "100%",
-                             height: "100%",
-                             objectFit: "cover",
-                           }}
-                         />
-                       ) : (
-                         (profile.display_name || profile.username || "VG")
-                           .slice(0, 2)
-                           .toUpperCase()
-                       )}
+                       {(profile.display_name || profile.username || "VG").slice(0, 2).toUpperCase()}
                      </div>
 
                      <div className="match-main">
