@@ -501,6 +501,7 @@ declare
   v_gross integer;
   v_fee integer;
   v_pool integer;
+  v_updated integer;
 begin
   if auth.uid() is null then raise exception 'You must be logged in.'; end if;
   select * into c from public.private_challenges where id=p_challenge_id for update;
@@ -542,6 +543,7 @@ begin
   select count(*) into v_hold_count from public.vypr_wallet_transactions
   where provider_reference=p_challenge_id::text
     and transaction_type='wager_hold' and status='held'
+    and amount_cents = -w.stake_cents
     and user_id in (c.challenger_id,c.challenged_player_id);
   if v_hold_count <> 2 then raise exception 'Both funded wallet holds must be verified before payout.'; end if;
 
@@ -554,13 +556,8 @@ begin
   set held_balance_cents=held_balance_cents-w.stake_cents,updated_at=now()
   where user_id in (c.challenger_id,c.challenged_player_id)
     and held_balance_cents>=w.stake_cents;
-  if (select count(*) from public.vypr_wallet_accounts
-      where user_id in (c.challenger_id,c.challenged_player_id)) <> 2 then
-    raise exception 'A player wallet is missing.';
-  end if;
-  if (select count(*) from public.vypr_wallet_accounts
-      where user_id in (c.challenger_id,c.challenged_player_id)
-        and held_balance_cents >= 0) <> 2 then
+  get diagnostics v_updated = row_count;
+  if v_updated <> 2 then
     raise exception 'Wallet hold mismatch; administrator review required.';
   end if;
 
@@ -684,8 +681,13 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_tx public.vypr_wallet_transactions%rowtype; v_new boolean;
+declare
+  v_tx public.vypr_wallet_transactions%rowtype;
+  v_inserted integer;
 begin
+  if p_amount_cents is null or p_amount_cents <= 0 then
+    raise exception 'Dispute/refund amount must be positive.';
+  end if;
   select * into v_tx from public.vypr_wallet_transactions
   where stripe_payment_intent_id=p_payment_intent_id and transaction_type='deposit'
   for update;
@@ -696,16 +698,26 @@ begin
   ) values (
     p_stripe_dispute_id,v_tx.id,v_tx.user_id,p_amount_cents,p_status,p_reason
   )
-  on conflict (stripe_dispute_id) do update
-    set status=excluded.status,reason=excluded.reason,updated_at=now();
+  on conflict (stripe_dispute_id) do nothing;
+  get diagnostics v_inserted = row_count;
 
-  select not exists(select 1 from public.vypr_wallet_disputes
-    where stripe_dispute_id=p_stripe_dispute_id and created_at < now() - interval '1 second')
-    into v_new;
-
-  update public.vypr_wallet_accounts
-  set risk_status='restricted',withdrawals_enabled=false,updated_at=now()
-  where user_id=v_tx.user_id;
+  if v_inserted > 0 then
+    -- Offset available funds first, then record the remaining platform exposure as player debt.
+    update public.vypr_wallet_accounts
+    set debt_balance_cents = debt_balance_cents + greatest(p_amount_cents - available_balance_cents, 0),
+        available_balance_cents = greatest(available_balance_cents - p_amount_cents, 0),
+        risk_status = 'restricted',
+        withdrawals_enabled = false,
+        updated_at = now()
+    where user_id=v_tx.user_id;
+  else
+    update public.vypr_wallet_disputes
+    set status=p_status,reason=p_reason,updated_at=now()
+    where stripe_dispute_id=p_stripe_dispute_id;
+    update public.vypr_wallet_accounts
+    set risk_status='restricted',withdrawals_enabled=false,updated_at=now()
+    where user_id=v_tx.user_id;
+  end if;
   return true;
 end;
 $$;
