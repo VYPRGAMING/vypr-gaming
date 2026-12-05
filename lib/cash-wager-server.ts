@@ -5,7 +5,7 @@ import { resolveCashStripeSecret } from "@/lib/cash-wager-config.mjs";
 
 export const STRIPE_CONNECT_API_VERSION = "2026-11-18.endive";
 
-export async function getCashWagerContext() {
+export async function getCashWagerContext(request?: Request) {
   const cookieStore = await cookies();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey =
@@ -28,7 +28,20 @@ export async function getCashWagerContext() {
     },
   });
 
-  const { data, error } = await authClient.auth.getUser();
+  // Browser sessions can be held in Supabase-managed cookies or browser storage.
+  // Prefer an explicitly supplied bearer token and let Supabase verify it server-side.
+  const authorization = request?.headers.get("authorization") || "";
+  const bearerToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  let { data, error } = bearerToken
+    ? await authClient.auth.getUser(bearerToken)
+    : await authClient.auth.getUser();
+
+  // Preserve cookie-based sessions for older clients or when no bearer token exists.
+  if ((!data.user || error) && bearerToken) {
+    const cookieResult = await authClient.auth.getUser();
+    data = cookieResult.data;
+    error = cookieResult.error;
+  }
   if (error || !data.user) return null;
 
   const admin = createSupabaseAdmin(supabaseUrl, serviceRoleKey, {

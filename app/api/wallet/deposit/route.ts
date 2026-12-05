@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Stripe cash payments are not configured. VYPR needs its dedicated live Stripe cash key before deposits can start." }, { status: 503 });
     }
 
-    const context = await getCashWagerContext();
+    const context = await getCashWagerContext(request);
     if (!context) return NextResponse.json({ error: "Sign in to add funds to your VYPR Wallet." }, { status: 401 });
 
     const body = await request.json().catch(() => ({}));
@@ -27,8 +27,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Refresh the page and try again." }, { status: 400 });
     }
 
-    await context.admin.from("vypr_wallet_accounts")
+    const { error: accountError } = await context.admin.from("vypr_wallet_accounts")
       .upsert({ user_id: context.user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+    if (accountError) throw new Error("Could not prepare the VYPR wallet account.");
 
     const idempotencyKey = `wallet-deposit:${context.user.id}:${requestKey}`;
     let { data: tx, error: txError } = await context.admin

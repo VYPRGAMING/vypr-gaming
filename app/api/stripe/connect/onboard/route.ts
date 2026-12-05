@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     if (!secret) {
       return NextResponse.json({ error: "Stripe Connect is not configured. VYPR needs its dedicated live Stripe cash key before payout onboarding can start." }, { status: 503 });
     }
-    const context = await getCashWagerContext();
+    const context = await getCashWagerContext(request);
     if (!context) return NextResponse.json({ error: "Sign in to connect your payout account." }, { status: 401 });
 
     const { data: existing, error: lookupError } = await context.admin
