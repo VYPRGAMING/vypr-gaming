@@ -21,7 +21,7 @@ export default function TeamsPage() {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [teamChallenges, setTeamChallenges] = useState<TeamChallenge[]>([]);
   const [challengeReports, setChallengeReports] = useState<Record<string, TeamChallengeReport[]>>({});
-  const [teamChallengeForm, setTeamChallengeForm] = useState({ challengerTeamId: "", challengedTeamId: "", gameTitle: "Call of Duty: Black Ops 7", gameMode: "Search and Destroy", rules: "" });
+  const [teamChallengeForm, setTeamChallengeForm] = useState({ challengerTeamId: "", challengedTeamId: "", gameTitle: "Call of Duty: Black Ops 7", gameMode: "Search and Destroy", rules: "", wagerPoints: "0" });
   const [teamChallengeBusy, setTeamChallengeBusy] = useState("");
   const [reportDrafts, setReportDrafts] = useState<Record<string, { winner: "challenger" | "challenged"; score: string; evidence: string; notes: string }>>({});
   const [profiles, setProfiles] = useState<Record<string, string>>({});
@@ -135,6 +135,7 @@ export default function TeamsPage() {
       p_game_title: teamChallengeForm.gameTitle,
       p_game_mode: teamChallengeForm.gameMode || null,
       p_rules: teamChallengeForm.rules.trim() || null,
+      p_wager_points: Number(teamChallengeForm.wagerPoints || 0),
     });
     setTeamChallengeBusy("");
     if (error) setNotice("Couldn't send team challenge: " + error.message);
@@ -239,12 +240,13 @@ export default function TeamsPage() {
         <section style={{ marginTop: 28, padding: 20, borderRadius: 14, background: "#13101d", border: "1px solid #493064" }}>
           <div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>TEAM COMPETITION</div>
           <h2 style={{ margin: "7px 0" }}>Team-versus-team challenges</h2>
-          <p style={{ color: "#aaa2b8", fontSize: 12, marginTop: 0 }}>Captains can challenge another VYPR team. Both captains confirm the result; disputed reports go to VYPR admin review. Team challenges are free in this release.</p>
+          <p style={{ color: "#aaa2b8", fontSize: 12, marginTop: 0 }}>Captains can challenge another VYPR team. Both captains confirm the result; disputed reports go to VYPR admin review. Optional Match Points wagers are staked by every active player on both teams.</p>
           {teams.some(team => team.captain_id === user?.id) ? <form onSubmit={createTeamChallenge} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
             <label style={{ fontSize: 11 }}>Your team<select required value={teamChallengeForm.challengerTeamId || teams.find(team => team.captain_id === user?.id)?.id || ""} onChange={e=>setTeamChallengeForm(current=>({...current,challengerTeamId:e.target.value,challengedTeamId:""}))} style={fieldStyle}>{teams.filter(team=>team.captain_id===user?.id).map(team=><option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select></label>
             <label style={{ fontSize: 11 }}>Opposing team<select required value={teamChallengeForm.challengedTeamId} onChange={e=>setTeamChallengeForm(current=>({...current,challengedTeamId:e.target.value}))} style={fieldStyle}><option value="">Choose opponent</option>{teams.filter(team=>team.id!==(teamChallengeForm.challengerTeamId || teams.find(item=>item.captain_id===user?.id)?.id)).map(team=><option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select></label>
             <label style={{ fontSize: 11 }}>Game<input required maxLength={100} value={teamChallengeForm.gameTitle} onChange={e=>setTeamChallengeForm(current=>({...current,gameTitle:e.target.value}))} style={fieldStyle}/></label>
             <label style={{ fontSize: 11 }}>Game mode<input maxLength={100} value={teamChallengeForm.gameMode} onChange={e=>setTeamChallengeForm(current=>({...current,gameMode:e.target.value}))} style={fieldStyle}/></label>
+            <label style={{ fontSize: 11 }}>Match Points wager per player<input type="number" min={0} max={100000} step={1} value={teamChallengeForm.wagerPoints} onChange={e=>setTeamChallengeForm(current=>({...current,wagerPoints:e.target.value}))} style={fieldStyle}/><span style={{ color: "#a99bb8", display: "block", marginTop: 5 }}>0 = free match. Every active player stakes this amount.</span></label>
             <label style={{ fontSize: 11, gridColumn: "1 / -1" }}>Rules / match details<textarea rows={2} maxLength={1000} value={teamChallengeForm.rules} onChange={e=>setTeamChallengeForm(current=>({...current,rules:e.target.value}))} style={fieldStyle}/></label>
             <button disabled={teamChallengeBusy==="create" || teams.filter(team=>team.id!==(teamChallengeForm.challengerTeamId || teams.find(item=>item.captain_id===user?.id)?.id)).length===0} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 13, fontWeight: 800 }}>{teamChallengeBusy==="create" ? "Sending..." : "Send team challenge"}</button>
           </form> : <p style={{ color: "#aaa2b8", fontSize: 12 }}>Create a team and become its captain to send team challenges.</p>}
@@ -258,7 +260,7 @@ export default function TeamsPage() {
               const myReport = mySide ? reports.some(report=>report.submitted_side===mySide) : false;
               const draft = reportDrafts[challenge.id] || { winner: "challenger" as const, score: "", evidence: "", notes: "" };
               return <article key={challenge.id} style={{ border: "1px solid #3b2c4d", borderRadius: 10, padding: 14, background: "#0d0a14" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><b>{challengerTeam?.name || "Challenger team"} vs {challengedTeam?.name || "Opponent team"}</b><div style={{ color: "#bca9d0", fontSize: 11, marginTop: 5 }}>{challenge.game_title}{challenge.game_mode ? " · "+challenge.game_mode : ""}</div></div><span style={{ color: "#d9c4ff", fontSize: 10, textTransform: "uppercase" }}>{challenge.status.replaceAll("_"," ")}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><b>{challengerTeam?.name || "Challenger team"} vs {challengedTeam?.name || "Opponent team"}</b><div style={{ color: "#bca9d0", fontSize: 11, marginTop: 5 }}>{challenge.game_title}{challenge.game_mode ? " · "+challenge.game_mode : ""}{challenge.wager_type==="match_points" ? " · "+challenge.wager_points.toLocaleString()+" Match Points per player" : " · Free match"}</div></div><span style={{ color: "#d9c4ff", fontSize: 10, textTransform: "uppercase" }}>{challenge.status.replaceAll("_"," ")}</span></div>
                 {challenge.status==="pending" && challenge.challenged_player_id===user?.id && <div style={{ display: "flex", gap: 8, marginTop: 12 }}><button disabled={teamChallengeBusy===challenge.id} onClick={()=>respondToTeamChallenge(challenge,true)} style={{ background: "#1e4a32", color: "#a9e7bf", border: "1px solid #376b4d", borderRadius: 7, padding: "8px 12px" }}>Accept challenge</button><button disabled={teamChallengeBusy===challenge.id} onClick={()=>respondToTeamChallenge(challenge,false)} style={{ background: "#321a25", color: "#efb7c1", border: "1px solid #75404b", borderRadius: 7, padding: "8px 12px" }}>Decline</button></div>}
                 {reports.map(report=><div key={report.id} style={{ color: "#bca9d0", fontSize: 11, marginTop: 8 }}>Result from {report.submitted_side} captain: {report.reported_winner} won{report.reported_score ? " · "+report.reported_score : ""}</div>)}
                 {isMyCaptain && mySide && ["accepted","scheduled","in_progress","awaiting_confirmation"].includes(challenge.status) && !myReport && <div style={{ borderTop: "1px solid #342544", marginTop: 12, paddingTop: 12, display: "grid", gap: 8 }}>
@@ -274,7 +276,7 @@ export default function TeamsPage() {
           </div>}
           <button onClick={()=>router.push("/tournaments")} style={{ marginTop: 16, background: "#241735", border: "1px solid #634986", borderRadius: 8, color: "#e1cff7", padding: "10px 13px" }}>Open Tournament Center & team roster registration</button>
         </section>
-        <div style={{ marginTop: 18, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Team creation, join requests, captain approvals, team-versus-team challenges, result confirmation, and tournament roster registration are active.</div>
+        <div style={{ marginTop: 18, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Team creation, join requests, captain approvals, team-versus-team challenges with optional Match Points wagers, result confirmation, and tournament roster registration are active.</div>
       </div>
     </main>
   );
