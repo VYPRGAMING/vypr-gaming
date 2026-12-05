@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   let stripeUpdated = false;
   try {
     const user = await getAuthenticatedUser();
-    if (!user) return NextResponse.json({ error: "Sign in before redeeming Rewards Points." }, { status: 401 });
+    if (!user) return NextResponse.json({ error: "Sign in before redeeming Match Points." }, { status: 401 });
 
     const body = await request.json();
     const rewardType = String(body?.rewardType || "");
