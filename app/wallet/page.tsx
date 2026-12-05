@@ -133,6 +133,20 @@ export default function WalletPage() {
     }
   }
 
+  async function openStripeDashboard() {
+    setBusy("dashboard");
+    setNotice("");
+    try {
+      const response = await fetch("/api/stripe/connect/dashboard", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error(data.error || "Couldn't open Stripe Express.");
+      window.location.href = data.url;
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Couldn't open Stripe Express.");
+      setBusy("");
+    }
+  }
+
   async function withdraw() {
     const amountCents = amountToCents(withdrawAmount);
     if (!Number.isSafeInteger(amountCents) || amountCents < 100) {
@@ -221,6 +235,7 @@ export default function WalletPage() {
             <button style={buttonStyle} disabled={busy !== ""} onClick={connectStripe}>
               {busy === "connect" ? "Opening Stripe..." : connect ? "Continue Stripe setup" : "Connect Stripe"}
             </button>
+            {connect?.transfer_capability_status === "active" && <button style={{ ...buttonStyle, background: "#2a2037", border: "1px solid #694c8b" }} disabled={busy !== ""} onClick={openStripeDashboard}>{busy === "dashboard" ? "Opening..." : "Open Stripe Express"}</button>}
           </div>
         </section>
 
