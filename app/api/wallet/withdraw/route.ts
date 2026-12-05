@@ -86,6 +86,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "This withdrawal request has already been resolved. Start a new request if needed." }, { status: 409 });
     }
 
+    // Recheck wallet risk after the reservation and immediately before calling Stripe.
+    const { data: latestWallet, error: latestWalletError } = await context.admin.from("vypr_wallet_accounts")
+      .select("kyc_status,withdrawals_enabled,risk_status,debt_balance_cents")
+      .eq("user_id", context.user.id).maybeSingle();
+    if (latestWalletError) throw new Error("Could not recheck wallet withdrawal eligibility.");
+    if (!latestWallet || latestWallet.kyc_status !== "verified" || !latestWallet.withdrawals_enabled
+      || latestWallet.risk_status !== "clear" || Number(latestWallet.debt_balance_cents || 0) > 0) {
+      return NextResponse.json({ error: "Wallet withdrawals are paused pending verification or risk review. The amount remains held." }, { status: 409 });
+    }
+
     const transferForm = new URLSearchParams();
     transferForm.set("amount", String(amountCents));
     transferForm.set("currency", "usd");
