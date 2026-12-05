@@ -40,7 +40,7 @@
 7. Preserve the existing two-sided result reporting and admin dispute workflow. A player must not be able to choose a winner or trigger a transfer from the browser.
 8. After authorized match finalization, calculate the fee from the verified funded stakes and create an idempotent transfer for the winner pool. Record transfer IDs and failures for reconciliation.
 9. Implement refund and dispute handling, including transfer reversals where appropriate, and retain a complete audit trail.
-10. Add tests for payment success/failure, underfunded or mismatched stakes, duplicate webhooks, webhook signature failures, challenge cancellation, disputed matches, repeat settlement, transfer failures, refund/reversal paths, and unavailable recipient capabilities.
+10. Add tests for payment success/failure, underfunded or mismatched 1v1/team stakes, roster changes before acceptance, equal team roster enforcement, duplicate webhooks, webhook signature failures, challenge cancellation, disputed matches, repeat settlement, team split/cent remainder reconciliation, transfer failures, refund/reversal paths, and unavailable recipient capabilities.
 
 ## Current branch work
 
@@ -52,7 +52,7 @@
 - Stripe Connect uses Accounts v2 recipient accounts, Express dashboard access, platform fee/loss responsibility, and a transfer-capability check before withdrawals.
 - Wallet withdrawals transfer to the connected Stripe balance. The connected account's Stripe payout schedule controls when funds reach the player's bank; do not promise instant bank settlement.
 - Actual Stripe processing fees are captured from Stripe balance transactions when available. They are not hardcoded or deducted from the advertised 5% VYPR fee.
-- The first cash release supports 1v1 private challenges only. Team cash wagers remain disabled until per-member funding and payout splits are designed and tested.
+- The first cash release supports both 1v1 private challenges and team-versus-team challenges. For team cash wagers, every active roster member funds the same per-player stake (up to $50), both teams must have equal roster sizes, and a roster snapshot is stored with the challenge. The winning team's net pool is split evenly across the snapshot roster; leftover cents are allocated by stable player-ID order so the total always reconciles.
 - The app has separate environment gates: `CASH_WAGERS_ENABLED=true`, `STRIPE_CASH_SECRET_KEY` (test key during sandbox), and `STRIPE_CASH_WEBHOOK_SECRET`. `CASH_WAGERS_LIVE_ENABLED` must remain unset/false during sandbox work. Never reuse the Premium subscription secret or webhook secret for cash wagers.
 - The database cash-wager setting gates new cash challenge creation and acceptance. The server environment gate also protects deposits, Connect, withdrawals, and the dedicated webhook. Keep the server gate enabled while any deposits, disputes, or held withdrawals still need webhook processing; pause new wagers with the database setting instead.
 - No Supabase development branch was created because the isolated database branch would incur an hourly charge. No production database migration, Stripe account creation, charge, transfer, or Vercel environment change has been performed.
