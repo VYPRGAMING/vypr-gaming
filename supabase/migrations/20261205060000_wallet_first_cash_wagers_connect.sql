@@ -58,6 +58,48 @@ create table if not exists public.vypr_cash_wagers (
   settled_at timestamptz
 );
 
+create table if not exists public.vypr_cash_wager_settings (
+  singleton boolean primary key default true check (singleton = true),
+  enabled boolean not null default false,
+  updated_by uuid references auth.users(id),
+  updated_at timestamptz not null default now()
+);
+insert into public.vypr_cash_wager_settings(singleton,enabled)
+values (true,false) on conflict (singleton) do nothing;
+alter table public.vypr_cash_wager_settings enable row level security;
+revoke all on public.vypr_cash_wager_settings from public, anon, authenticated;
+
+create or replace function public.get_cash_wagers_enabled()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select coalesce((select enabled from public.vypr_cash_wager_settings where singleton=true),false);
+$;
+revoke all on function public.get_cash_wagers_enabled() from public, anon;
+grant execute on function public.get_cash_wagers_enabled() to authenticated;
+
+create or replace function public.admin_set_cash_wagers_enabled(p_enabled boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or not public.is_vypr_admin() then
+    raise exception 'Administrator permission required.';
+  end if;
+  update public.vypr_cash_wager_settings
+  set enabled=p_enabled,updated_by=auth.uid(),updated_at=now()
+  where singleton=true;
+  return true;
+end;
+$;
+revoke all on function public.admin_set_cash_wagers_enabled(boolean) from public, anon;
+grant execute on function public.admin_set_cash_wagers_enabled(boolean) to authenticated;
+
 alter table public.vypr_cash_wagers enable row level security;
 drop policy if exists "Players view own cash wagers" on public.vypr_cash_wagers;
 create policy "Players view own cash wagers"
@@ -323,6 +365,7 @@ as $$
 declare v_challenge_id uuid; v_account public.vypr_wallet_accounts%rowtype;
 begin
   if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  if not public.get_cash_wagers_enabled() then raise exception 'Cash wagers are not enabled right now.'; end if;
   if p_challenged_player_id is null or p_challenged_player_id = auth.uid() then
     raise exception 'Choose another VYPR player.';
   end if;
@@ -394,6 +437,7 @@ as $$
 declare c public.private_challenges%rowtype; w public.vypr_cash_wagers%rowtype; a public.vypr_wallet_accounts%rowtype;
 begin
   if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  if not public.get_cash_wagers_enabled() then raise exception 'Cash wagers are not enabled right now.'; end if;
   select * into c from public.private_challenges where id=p_challenge_id for update;
   if not found then raise exception 'Challenge not found.'; end if;
   if c.wager_type <> 'cash' or c.match_format <> '1v1' then raise exception 'Not a supported cash challenge.'; end if;
@@ -498,6 +542,7 @@ declare
   v_agreed_count integer;
   v_reported text;
   v_hold_count integer;
+  v_hold_users integer;
   v_gross integer;
   v_fee integer;
   v_pool integer;
@@ -518,7 +563,7 @@ begin
     end if;
     if c.status <> 'awaiting_confirmation' then raise exception 'Challenge is not ready for settlement.'; end if;
   end if;
-  if p_winner_id not in (c.challenger_id,c.challenged_player_id) then
+  if p_winner_id is null or p_winner_id not in (c.challenger_id,c.challenged_player_id) then
     raise exception 'Winner must be one of the two challenge players.';
   end if;
 
@@ -540,12 +585,13 @@ begin
     end if;
   end if;
 
-  select count(*) into v_hold_count from public.vypr_wallet_transactions
+  select count(*),count(distinct user_id) into v_hold_count,v_hold_users
+  from public.vypr_wallet_transactions
   where provider_reference=p_challenge_id::text
     and transaction_type='wager_hold' and status='held'
     and amount_cents = -w.stake_cents
     and user_id in (c.challenger_id,c.challenged_player_id);
-  if v_hold_count <> 2 then raise exception 'Both funded wallet holds must be verified before payout.'; end if;
+  if v_hold_count <> 2 or v_hold_users <> 2 then raise exception 'Both funded wallet holds must be verified before payout.'; end if;
 
   -- Lock both player wallets in deterministic order before changing balances.
   perform 1 from public.vypr_wallet_accounts
