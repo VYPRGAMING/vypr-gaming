@@ -152,6 +152,7 @@ const [username, setUsername] = useState("");
   const [reportNotes, setReportNotes] = useState("");
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState("");
+  const [cashWagerFeatureEnabled, setCashWagerFeatureEnabled] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminCheckDone, setAdminCheckDone] = useState(false);
   const [adminDisputes, setAdminDisputes] = useState<PrivateChallenge[]>([]);
@@ -497,6 +498,15 @@ const [username, setUsername] = useState("");
       activeRequest = false;
     };
   }, [player?.id, player?.user_metadata?.username, supabase]);
+
+  useEffect(() => {
+    if (!player?.id) return;
+    let activeRequest = true;
+    supabase.rpc("get_cash_wagers_enabled").then(({ data, error }) => {
+      if (activeRequest && !error) setCashWagerFeatureEnabled(data === true);
+    });
+    return () => { activeRequest = false; };
+  }, [player?.id, supabase]);
 
   useEffect(() => {
     if (!player?.id) return;
@@ -1310,7 +1320,7 @@ const [username, setUsername] = useState("");
           </select></label>
           <label>Game<select value={form.game} onChange={e => { const nextGame = e.target.value; const nextModes = gameCatalog.find(game => game.name === nextGame)?.modes || ["Custom"]; setForm({...form,game:nextGame,mode:nextModes[0]}); }}>{gameCatalog.map(game => <option key={game.name} value={game.name}>{game.name}</option>)}</select></label>
           <label>Game mode<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})} required>{availableModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>
-          <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option><option value="cash">Cash wager (VYPR Wallet)</option></select></label>
+          <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option>{cashWagerFeatureEnabled && <option value="cash">Cash wager (VYPR Wallet)</option>}</select></label>
           {form.wagerType === "cash" && <label>Cash wager per player (USD)<input type="number" min="0.01" max="50" step="0.01" required value={form.cashWagerDollars} onChange={e => setForm({...form,cashWagerDollars:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Up to $50 per player. The amount is held from your available VYPR Wallet balance when you send the challenge.</span></label>}{form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
           <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
           <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "match_points" ? "Both players stake the same number of Match Points. Matching result reports pay the combined pot to the winner; an administrator can review disputes or void the match and refund stakes." : "No points are wagered."}</span></div>
