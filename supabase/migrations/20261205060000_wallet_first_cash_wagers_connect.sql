@@ -1,0 +1,718 @@
+-- Wallet-first cash wagers and Stripe Connect (Accounts v2).
+-- This migration is committed to the feature branch only. It has NOT been applied
+-- to the production Supabase project.
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+alter table public.vypr_wallet_accounts
+  add column if not exists debt_balance_cents bigint not null default 0,
+  add column if not exists risk_status text not null default 'clear';
+
+alter table public.vypr_wallet_accounts
+  add constraint vypr_wallet_accounts_debt_nonnegative
+    check (debt_balance_cents >= 0),
+  add constraint vypr_wallet_accounts_risk_status_check
+    check (risk_status in ('clear','review','restricted'));
+
+alter table public.vypr_wallet_transactions
+  add column if not exists stripe_payment_intent_id text;
+
+create unique index if not exists vypr_wallet_transactions_payment_intent_unique
+  on public.vypr_wallet_transactions(stripe_payment_intent_id)
+  where stripe_payment_intent_id is not null;
+
+create table if not exists public.vypr_stripe_connect_accounts (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  stripe_account_id text not null unique,
+  account_status text not null default 'created'
+    check (account_status in ('created','onboarding','restricted','active','disabled')),
+  transfer_capability_status text not null default 'pending'
+    check (transfer_capability_status in ('pending','active','inactive','restricted')),
+  requirements jsonb not null default '{}'::jsonb,
+  last_synced_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.vypr_stripe_connect_accounts enable row level security;
+drop policy if exists "Players view own Stripe Connect status" on public.vypr_stripe_connect_accounts;
+create policy "Players view own Stripe Connect status"
+  on public.vypr_stripe_connect_accounts for select to authenticated
+  using (user_id = (select auth.uid()) or public.is_vypr_admin());
+revoke insert, update, delete on public.vypr_stripe_connect_accounts from anon, authenticated;
+grant select on public.vypr_stripe_connect_accounts to authenticated;
+
+create table if not exists public.vypr_cash_wagers (
+  challenge_id uuid primary key references public.private_challenges(id) on delete restrict,
+  challenger_id uuid not null references public.profiles(id) on delete restrict,
+  challenged_player_id uuid not null references public.profiles(id) on delete restrict,
+  stake_cents integer not null check (stake_cents between 1 and 5000),
+  gross_pot_cents integer not null check (gross_pot_cents >= 0),
+  platform_fee_cents integer not null default 0 check (platform_fee_cents >= 0),
+  winner_pool_cents integer not null default 0 check (winner_pool_cents >= 0),
+  status text not null default 'pending_acceptance'
+    check (status in ('pending_acceptance','active','disputed','settled','refunded')),
+  winner_id uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  settled_at timestamptz
+);
+
+alter table public.vypr_cash_wagers enable row level security;
+drop policy if exists "Players view own cash wagers" on public.vypr_cash_wagers;
+create policy "Players view own cash wagers"
+  on public.vypr_cash_wagers for select to authenticated
+  using (challenger_id = (select auth.uid())
+      or challenged_player_id = (select auth.uid())
+      or public.is_vypr_admin());
+revoke insert, update, delete on public.vypr_cash_wagers from anon, authenticated;
+grant select on public.vypr_cash_wagers to authenticated;
+
+create table if not exists public.vypr_wallet_disputes (
+  stripe_dispute_id text primary key,
+  wallet_transaction_id uuid references public.vypr_wallet_transactions(id) on delete set null,
+  user_id uuid references public.profiles(id) on delete set null,
+  amount_cents bigint not null check (amount_cents > 0),
+  status text not null,
+  reason text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.vypr_wallet_disputes enable row level security;
+drop policy if exists "Players view own wallet disputes" on public.vypr_wallet_disputes;
+create policy "Players view own wallet disputes"
+  on public.vypr_wallet_disputes for select to authenticated
+  using (user_id = (select auth.uid()) or public.is_vypr_admin());
+revoke insert, update, delete on public.vypr_wallet_disputes from anon, authenticated;
+grant select on public.vypr_wallet_disputes to authenticated;
+
+create table if not exists public.vypr_cash_stripe_events (
+  event_id text primary key,
+  event_type text not null,
+  livemode boolean not null,
+  payload jsonb not null,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz,
+  last_error text
+);
+alter table public.vypr_cash_stripe_events enable row level security;
+revoke all on public.vypr_cash_stripe_events from public, anon, authenticated;
+
+-- Deposits are credited only by the signed Stripe webhook after Checkout reports paid.
+create or replace function public.vypr_wallet_credit_deposit(
+  p_wallet_transaction_id uuid,
+  p_checkout_session_id text,
+  p_payment_intent_id text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_tx public.vypr_wallet_transactions%rowtype;
+begin
+  select * into v_tx
+  from public.vypr_wallet_transactions
+  where id = p_wallet_transaction_id
+  for update;
+
+  if not found then raise exception 'Wallet deposit transaction not found.'; end if;
+  if v_tx.transaction_type <> 'deposit' or v_tx.provider <> 'stripe' then
+    raise exception 'Transaction is not a Stripe wallet deposit.';
+  end if;
+  if v_tx.provider_reference is distinct from p_checkout_session_id then
+    raise exception 'Checkout session does not match the pending deposit.';
+  end if;
+  if v_tx.status = 'posted' then return true; end if;
+  if v_tx.status <> 'pending' then raise exception 'Deposit is not pending.'; end if;
+  if p_payment_intent_id is null or length(p_payment_intent_id) < 8 then
+    raise exception 'Stripe payment intent is missing.';
+  end if;
+
+  insert into public.vypr_wallet_accounts(user_id)
+  values (v_tx.user_id) on conflict (user_id) do nothing;
+
+  update public.vypr_wallet_accounts
+  set available_balance_cents = available_balance_cents + v_tx.amount_cents,
+      updated_at = now()
+  where user_id = v_tx.user_id;
+
+  update public.vypr_wallet_transactions
+  set status = 'posted',
+      stripe_payment_intent_id = p_payment_intent_id,
+      metadata = metadata || jsonb_build_object(
+        'stripe_checkout_session_id', p_checkout_session_id,
+        'stripe_payment_intent_id', p_payment_intent_id,
+        'credited_at', now()
+      )
+  where id = p_wallet_transaction_id;
+
+  return true;
+end;
+$$;
+revoke all on function public.vypr_wallet_credit_deposit(uuid,text,text) from public, anon, authenticated;
+grant execute on function public.vypr_wallet_credit_deposit(uuid,text,text) to service_role;
+
+create or replace function public.vypr_wallet_fail_deposit(
+  p_wallet_transaction_id uuid,
+  p_checkout_session_id text,
+  p_reason text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_tx public.vypr_wallet_transactions%rowtype;
+begin
+  select * into v_tx from public.vypr_wallet_transactions
+  where id = p_wallet_transaction_id for update;
+  if not found then return false; end if;
+  if v_tx.transaction_type <> 'deposit' or v_tx.provider_reference is distinct from p_checkout_session_id then
+    raise exception 'Deposit reference mismatch.';
+  end if;
+  if v_tx.status = 'failed' then return true; end if;
+  if v_tx.status <> 'pending' then return false; end if;
+  update public.vypr_wallet_transactions
+  set status = 'failed',
+      metadata = metadata || jsonb_build_object('failure_reason', coalesce(p_reason,'payment_not_completed'))
+  where id = p_wallet_transaction_id;
+  return true;
+end;
+$$;
+revoke all on function public.vypr_wallet_fail_deposit(uuid,text,text) from public, anon, authenticated;
+grant execute on function public.vypr_wallet_fail_deposit(uuid,text,text) to service_role;
+
+-- Wallet balance changes are atomic and only these server-side functions can mutate cash balances.
+create or replace function public.vypr_wallet_reserve_withdrawal(
+  p_user_id uuid,
+  p_amount_cents bigint,
+  p_idempotency_key text
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_account public.vypr_wallet_accounts%rowtype; v_tx_id uuid;
+begin
+  if p_user_id is null or p_amount_cents <= 0 or p_idempotency_key is null then
+    raise exception 'Invalid withdrawal request.';
+  end if;
+
+  select id into v_tx_id from public.vypr_wallet_transactions
+  where idempotency_key = p_idempotency_key;
+  if v_tx_id is not null then return v_tx_id; end if;
+
+  select * into v_account from public.vypr_wallet_accounts
+  where user_id = p_user_id for update;
+  if not found then raise exception 'Wallet account not found.'; end if;
+  if v_account.kyc_status <> 'verified' or not v_account.withdrawals_enabled then
+    raise exception 'Complete payout verification before withdrawing.';
+  end if;
+  if v_account.risk_status <> 'clear' or v_account.debt_balance_cents > 0 then
+    raise exception 'Withdrawals are paused while your wallet is under review.';
+  end if;
+  if v_account.available_balance_cents < p_amount_cents then
+    raise exception 'Insufficient available wallet balance.';
+  end if;
+
+  update public.vypr_wallet_accounts
+  set available_balance_cents = available_balance_cents - p_amount_cents,
+      held_balance_cents = held_balance_cents + p_amount_cents,
+      updated_at = now()
+  where user_id = p_user_id;
+
+  insert into public.vypr_wallet_transactions(
+    user_id, transaction_type, amount_cents, status, provider,
+    idempotency_key, description, metadata
+  ) values (
+    p_user_id, 'withdrawal', -p_amount_cents, 'held', 'stripe',
+    p_idempotency_key, 'VYPR Wallet withdrawal to connected Stripe account',
+    jsonb_build_object('withdrawal_requested_at', now())
+  ) returning id into v_tx_id;
+
+  return v_tx_id;
+end;
+$$;
+revoke all on function public.vypr_wallet_reserve_withdrawal(uuid,bigint,text) from public, anon, authenticated;
+grant execute on function public.vypr_wallet_reserve_withdrawal(uuid,bigint,text) to service_role;
+
+create or replace function public.vypr_wallet_complete_withdrawal(
+  p_wallet_transaction_id uuid,
+  p_stripe_transfer_id text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_tx public.vypr_wallet_transactions%rowtype; v_amount bigint;
+begin
+  select * into v_tx from public.vypr_wallet_transactions
+  where id = p_wallet_transaction_id for update;
+  if not found then raise exception 'Withdrawal transaction not found.'; end if;
+  if v_tx.transaction_type <> 'withdrawal' or v_tx.provider <> 'stripe' then
+    raise exception 'Not a Stripe withdrawal.';
+  end if;
+  if v_tx.status = 'posted' then return true; end if;
+  if v_tx.status <> 'held' then raise exception 'Withdrawal is not held.'; end if;
+  if p_stripe_transfer_id is null then raise exception 'Stripe transfer ID is required.'; end if;
+  v_amount := abs(v_tx.amount_cents);
+
+  update public.vypr_wallet_accounts
+  set held_balance_cents = held_balance_cents - v_amount,
+      updated_at = now()
+  where user_id = v_tx.user_id and held_balance_cents >= v_amount;
+  if not found then raise exception 'Held wallet balance does not match withdrawal.'; end if;
+
+  update public.vypr_wallet_transactions
+  set status = 'posted',
+      provider_reference = p_stripe_transfer_id,
+      metadata = metadata || jsonb_build_object('stripe_transfer_id',p_stripe_transfer_id,'completed_at',now())
+  where id = p_wallet_transaction_id;
+  return true;
+end;
+$$;
+revoke all on function public.vypr_wallet_complete_withdrawal(uuid,text) from public, anon, authenticated;
+grant execute on function public.vypr_wallet_complete_withdrawal(uuid,text) to service_role;
+
+create or replace function public.vypr_wallet_fail_withdrawal(
+  p_wallet_transaction_id uuid,
+  p_reason text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_tx public.vypr_wallet_transactions%rowtype; v_amount bigint;
+begin
+  select * into v_tx from public.vypr_wallet_transactions
+  where id = p_wallet_transaction_id for update;
+  if not found then return false; end if;
+  if v_tx.status = 'failed' then return true; end if;
+  if v_tx.transaction_type <> 'withdrawal' or v_tx.status <> 'held' then return false; end if;
+  v_amount := abs(v_tx.amount_cents);
+
+  update public.vypr_wallet_accounts
+  set held_balance_cents = held_balance_cents - v_amount,
+      available_balance_cents = available_balance_cents + v_amount,
+      updated_at = now()
+  where user_id = v_tx.user_id and held_balance_cents >= v_amount;
+  if not found then raise exception 'Held wallet balance does not match withdrawal.'; end if;
+
+  update public.vypr_wallet_transactions
+  set status = 'failed',
+      metadata = metadata || jsonb_build_object('failure_reason',coalesce(p_reason,'transfer_failed'))
+  where id = p_wallet_transaction_id;
+  return true;
+end;
+$$;
+revoke all on function public.vypr_wallet_fail_withdrawal(uuid,text) from public, anon, authenticated;
+grant execute on function public.vypr_wallet_fail_withdrawal(uuid,text) to service_role;
+
+-- 1v1 cash challenges only in the first release. Team cash pots need a separate
+-- per-member split/rounding model and are intentionally not silently approximated.
+create or replace function public.create_cash_private_challenge(
+  p_challenged_player_id uuid,
+  p_game_title text,
+  p_game_mode text default null,
+  p_cash_wager_cents integer default 0,
+  p_rules text default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_challenge_id uuid; v_account public.vypr_wallet_accounts%rowtype;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  if p_challenged_player_id is null or p_challenged_player_id = auth.uid() then
+    raise exception 'Choose another VYPR player.';
+  end if;
+  if p_cash_wager_cents is null or p_cash_wager_cents < 1 or p_cash_wager_cents > 5000 then
+    raise exception 'Cash wagers must be between $0.01 and $50.00 per player.';
+  end if;
+  if p_game_title is null or length(btrim(p_game_title)) = 0 then
+    raise exception 'A game title is required.';
+  end if;
+  if not exists(select 1 from public.profiles where id = p_challenged_player_id) then
+    raise exception 'Opponent not found.';
+  end if;
+
+  insert into public.vypr_wallet_accounts(user_id)
+  values (auth.uid()) on conflict (user_id) do nothing;
+  select * into v_account from public.vypr_wallet_accounts
+  where user_id = auth.uid() for update;
+  if v_account.available_balance_cents < p_cash_wager_cents then
+    raise exception 'Not enough available VYPR Wallet funds. Add money to your wallet first.';
+  end if;
+  if v_account.risk_status <> 'clear' or v_account.debt_balance_cents > 0 then
+    raise exception 'Cash wagering is paused for this wallet. Contact VYPR support.';
+  end if;
+
+  insert into public.private_challenges(
+    challenger_id, challenged_player_id, game_title, game_mode, match_format,
+    wager_points, wager_type, cash_wager_cents, status, rules
+  ) values (
+    auth.uid(), p_challenged_player_id, btrim(p_game_title), nullif(btrim(p_game_mode),''),
+    '1v1', 0, 'cash', p_cash_wager_cents, 'pending', nullif(btrim(p_rules),'')
+  ) returning id into v_challenge_id;
+
+  update public.vypr_wallet_accounts
+  set available_balance_cents = available_balance_cents - p_cash_wager_cents,
+      held_balance_cents = held_balance_cents + p_cash_wager_cents,
+      updated_at = now()
+  where user_id = auth.uid();
+
+  insert into public.vypr_wallet_transactions(
+    user_id, transaction_type, amount_cents, status, provider, provider_reference,
+    idempotency_key, description, metadata
+  ) values (
+    auth.uid(), 'wager_hold', -p_cash_wager_cents, 'held', 'vypr', v_challenge_id::text,
+    'cash-wager:'||v_challenge_id::text||':'||auth.uid()::text,
+    'Cash wager held for private challenge',
+    jsonb_build_object('challenge_id',v_challenge_id,'side','challenger')
+  );
+
+  insert into public.vypr_cash_wagers(
+    challenge_id, challenger_id, challenged_player_id, stake_cents,
+    gross_pot_cents, status
+  ) values (
+    v_challenge_id, auth.uid(), p_challenged_player_id, p_cash_wager_cents,
+    p_cash_wager_cents * 2, 'pending_acceptance'
+  );
+
+  return v_challenge_id;
+end;
+$$;
+revoke all on function public.create_cash_private_challenge(uuid,text,text,integer,text) from public, anon;
+grant execute on function public.create_cash_private_challenge(uuid,text,text,integer,text) to authenticated;
+
+create or replace function public.accept_cash_private_challenge(p_challenge_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare c public.private_challenges%rowtype; w public.vypr_cash_wagers%rowtype; a public.vypr_wallet_accounts%rowtype;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  select * into c from public.private_challenges where id=p_challenge_id for update;
+  if not found then raise exception 'Challenge not found.'; end if;
+  if c.wager_type <> 'cash' or c.match_format <> '1v1' then raise exception 'Not a supported cash challenge.'; end if;
+  if c.challenged_player_id is distinct from auth.uid() then raise exception 'You are not the invited opponent.'; end if;
+  if c.status <> 'pending' then raise exception 'This challenge is no longer available.'; end if;
+  select * into w from public.vypr_cash_wagers where challenge_id=p_challenge_id for update;
+  if not found or w.status <> 'pending_acceptance' then raise exception 'Cash wager is not available.'; end if;
+
+  insert into public.vypr_wallet_accounts(user_id)
+  values (auth.uid()) on conflict (user_id) do nothing;
+  select * into a from public.vypr_wallet_accounts where user_id=auth.uid() for update;
+  if a.available_balance_cents < w.stake_cents then
+    raise exception 'Not enough available VYPR Wallet funds. Add money to your wallet first.';
+  end if;
+  if a.risk_status <> 'clear' or a.debt_balance_cents > 0 then
+    raise exception 'Cash wagering is paused for this wallet. Contact VYPR support.';
+  end if;
+
+  update public.vypr_wallet_accounts
+  set available_balance_cents=available_balance_cents-w.stake_cents,
+      held_balance_cents=held_balance_cents+w.stake_cents, updated_at=now()
+  where user_id=auth.uid();
+
+  insert into public.vypr_wallet_transactions(
+    user_id,transaction_type,amount_cents,status,provider,provider_reference,
+    idempotency_key,description,metadata
+  ) values (
+    auth.uid(),'wager_hold',-w.stake_cents,'held','vypr',p_challenge_id::text,
+    'cash-wager:'||p_challenge_id::text||':'||auth.uid()::text,
+    'Cash wager held for accepted private challenge',
+    jsonb_build_object('challenge_id',p_challenge_id,'side','challenged')
+  );
+
+  update public.vypr_cash_wagers set status='active' where challenge_id=p_challenge_id;
+  update public.private_challenges set status='accepted',accepted_at=now() where id=p_challenge_id;
+  return true;
+end;
+$$;
+revoke all on function public.accept_cash_private_challenge(uuid) from public, anon;
+grant execute on function public.accept_cash_private_challenge(uuid) to authenticated;
+
+create or replace function public.decline_cash_private_challenge(p_challenge_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare c public.private_challenges%rowtype; w public.vypr_cash_wagers%rowtype; t public.vypr_wallet_transactions%rowtype;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  select * into c from public.private_challenges where id=p_challenge_id for update;
+  if not found then raise exception 'Challenge not found.'; end if;
+  if c.wager_type <> 'cash' or c.challenged_player_id is distinct from auth.uid() or c.status <> 'pending' then
+    raise exception 'This cash challenge cannot be declined.';
+  end if;
+  select * into w from public.vypr_cash_wagers where challenge_id=p_challenge_id for update;
+  select * into t from public.vypr_wallet_transactions
+  where provider_reference=p_challenge_id::text and transaction_type='wager_hold'
+    and user_id=w.challenger_id and status='held' for update;
+  if not found then raise exception 'The challenger hold could not be verified.'; end if;
+
+  update public.vypr_wallet_accounts
+  set held_balance_cents=held_balance_cents-w.stake_cents,
+      available_balance_cents=available_balance_cents+w.stake_cents,updated_at=now()
+  where user_id=w.challenger_id and held_balance_cents>=w.stake_cents;
+  if not found then raise exception 'Wallet hold mismatch; support review required.'; end if;
+
+  update public.vypr_wallet_transactions set status='reversed' where id=t.id;
+  insert into public.vypr_wallet_transactions(
+    user_id,transaction_type,amount_cents,status,provider,provider_reference,
+    idempotency_key,description,metadata
+  ) values (
+    w.challenger_id,'refund',w.stake_cents,'posted','vypr',p_challenge_id::text,
+    'cash-wager-decline-refund:'||p_challenge_id::text,
+    'Cash wager refunded after challenge decline',
+    jsonb_build_object('challenge_id',p_challenge_id)
+  );
+  update public.vypr_cash_wagers set status='refunded' where challenge_id=p_challenge_id;
+  update public.private_challenges set status='declined' where id=p_challenge_id;
+  return true;
+end;
+$$;
+revoke all on function public.decline_cash_private_challenge(uuid) from public, anon;
+grant execute on function public.decline_cash_private_challenge(uuid) to authenticated;
+
+-- Internal settlement helper: never exposed through the Data API.
+create or replace function private.settle_cash_wager_internal(
+  p_challenge_id uuid,
+  p_winner_id uuid,
+  p_admin_override boolean default false,
+  p_admin_reason text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.private_challenges%rowtype;
+  w public.vypr_cash_wagers%rowtype;
+  v_report_count integer;
+  v_side_count integer;
+  v_agreed_count integer;
+  v_reported text;
+  v_hold_count integer;
+  v_gross integer;
+  v_fee integer;
+  v_pool integer;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  select * into c from public.private_challenges where id=p_challenge_id for update;
+  if not found then raise exception 'Challenge not found.'; end if;
+  if c.wager_type <> 'cash' or c.match_format <> '1v1' then raise exception 'Not a supported cash challenge.'; end if;
+  if p_admin_override then
+    if not public.is_vypr_admin() then raise exception 'Administrator permission required.'; end if;
+    if p_admin_reason is null or length(btrim(p_admin_reason)) < 5 then
+      raise exception 'A meaningful administrator resolution reason is required.';
+    end if;
+  else
+    if auth.uid() not in (c.challenger_id,c.challenged_player_id) then
+      raise exception 'Only a challenge participant can confirm this result.';
+    end if;
+    if c.status <> 'awaiting_confirmation' then raise exception 'Challenge is not ready for settlement.'; end if;
+  end if;
+  if p_winner_id not in (c.challenger_id,c.challenged_player_id) then
+    raise exception 'Winner must be one of the two challenge players.';
+  end if;
+
+  select * into w from public.vypr_cash_wagers where challenge_id=p_challenge_id for update;
+  if not found or w.status not in ('active','disputed') then
+    raise exception 'Cash wager is not active or has already been resolved.';
+  end if;
+
+  if not p_admin_override then
+    select count(*),count(distinct submitted_side),count(distinct reported_winner),min(reported_winner)
+      into v_report_count,v_side_count,v_agreed_count,v_reported
+    from public.challenge_reports where challenge_id=p_challenge_id;
+    if v_report_count<>2 or v_side_count<>2 or v_agreed_count<>1 then
+      raise exception 'Two matching result reports are required before payout.';
+    end if;
+    if (v_reported='challenger' and p_winner_id is distinct from c.challenger_id)
+      or (v_reported='challenged' and p_winner_id is distinct from c.challenged_player_id) then
+      raise exception 'Winner does not match both submitted reports.';
+    end if;
+  end if;
+
+  select count(*) into v_hold_count from public.vypr_wallet_transactions
+  where provider_reference=p_challenge_id::text
+    and transaction_type='wager_hold' and status='held'
+    and user_id in (c.challenger_id,c.challenged_player_id);
+  if v_hold_count <> 2 then raise exception 'Both funded wallet holds must be verified before payout.'; end if;
+
+  -- Lock both player wallets in deterministic order before changing balances.
+  perform 1 from public.vypr_wallet_accounts
+  where user_id in (c.challenger_id,c.challenged_player_id)
+  order by user_id for update;
+
+  update public.vypr_wallet_accounts
+  set held_balance_cents=held_balance_cents-w.stake_cents,updated_at=now()
+  where user_id in (c.challenger_id,c.challenged_player_id)
+    and held_balance_cents>=w.stake_cents;
+  if (select count(*) from public.vypr_wallet_accounts
+      where user_id in (c.challenger_id,c.challenged_player_id)) <> 2 then
+    raise exception 'A player wallet is missing.';
+  end if;
+  if (select count(*) from public.vypr_wallet_accounts
+      where user_id in (c.challenger_id,c.challenged_player_id)
+        and held_balance_cents >= 0) <> 2 then
+    raise exception 'Wallet hold mismatch; administrator review required.';
+  end if;
+
+  update public.vypr_wallet_transactions
+  set status='posted',metadata=metadata||jsonb_build_object('settled_at',now())
+  where provider_reference=p_challenge_id::text and transaction_type='wager_hold' and status='held';
+
+  v_gross := w.stake_cents * 2;
+  v_fee := floor((v_gross::numeric * 500 + 5000) / 10000)::integer;
+  v_pool := v_gross - v_fee;
+
+  update public.vypr_wallet_accounts
+  set available_balance_cents=available_balance_cents+v_pool,updated_at=now()
+  where user_id=p_winner_id;
+
+  insert into public.vypr_wallet_transactions(
+    user_id,transaction_type,amount_cents,status,provider,provider_reference,
+    idempotency_key,description,metadata
+  ) values (
+    p_winner_id,'prize',v_pool,'posted','vypr',p_challenge_id::text,
+    'cash-wager-prize:'||p_challenge_id::text,
+    'VYPR cash wager winnings (after 5% platform fee)',
+    jsonb_build_object('challenge_id',p_challenge_id,'gross_pot_cents',v_gross,
+      'platform_fee_cents',v_fee,'winner_pool_cents',v_pool)
+  );
+
+  update public.vypr_cash_wagers
+  set gross_pot_cents=v_gross,platform_fee_cents=v_fee,winner_pool_cents=v_pool,
+      status='settled',winner_id=p_winner_id,settled_at=now()
+  where challenge_id=p_challenge_id;
+  update public.private_challenges set status='completed',completed_at=now() where id=p_challenge_id;
+
+  if p_admin_override then
+    insert into public.vypr_admin_actions(admin_id,challenge_id,action,reason,details)
+    values(auth.uid(),p_challenge_id,'cash_challenge_'||case when c.status='disputed' then 'dispute_resolved' else 'resolved' end,
+      btrim(p_admin_reason),jsonb_build_object('winner_id',p_winner_id,'gross_pot_cents',v_gross,
+      'platform_fee_cents',v_fee,'winner_pool_cents',v_pool));
+  end if;
+  return true;
+end;
+$$;
+revoke all on function private.settle_cash_wager_internal(uuid,uuid,boolean,text) from public, anon, authenticated;
+
+create or replace function public.settle_cash_private_challenge(p_challenge_id uuid,p_winner_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return private.settle_cash_wager_internal(p_challenge_id,p_winner_id,false,null);
+end;
+$$;
+revoke all on function public.settle_cash_private_challenge(uuid,uuid) from public, anon;
+grant execute on function public.settle_cash_private_challenge(uuid,uuid) to authenticated;
+
+create or replace function public.admin_resolve_cash_challenge(
+  p_challenge_id uuid,p_resolution text,p_reason text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare c public.private_challenges%rowtype; w public.vypr_cash_wagers%rowtype; t record;
+begin
+  if auth.uid() is null or not public.is_vypr_admin() then raise exception 'Administrator permission required.'; end if;
+  if p_reason is null or length(btrim(p_reason)) < 5 then raise exception 'A meaningful resolution reason is required.'; end if;
+  if p_resolution not in ('challenger','challenged','void') then raise exception 'Invalid resolution.'; end if;
+  select * into c from public.private_challenges where id=p_challenge_id for update;
+  if not found or c.wager_type <> 'cash' then raise exception 'Cash challenge not found.'; end if;
+  select * into w from public.vypr_cash_wagers where challenge_id=p_challenge_id for update;
+  if not found or w.status in ('settled','refunded') then raise exception 'Cash wager already resolved.'; end if;
+
+  if p_resolution = 'void' then
+    for t in select * from public.vypr_wallet_transactions
+      where provider_reference=p_challenge_id::text and transaction_type='wager_hold' and status='held'
+      order by user_id for update
+    loop
+      update public.vypr_wallet_accounts
+      set held_balance_cents=held_balance_cents-abs(t.amount_cents),
+          available_balance_cents=available_balance_cents+abs(t.amount_cents),updated_at=now()
+      where user_id=t.user_id and held_balance_cents>=abs(t.amount_cents);
+      if not found then raise exception 'Wallet hold mismatch; manual review required.'; end if;
+      update public.vypr_wallet_transactions set status='reversed' where id=t.id;
+      insert into public.vypr_wallet_transactions(
+        user_id,transaction_type,amount_cents,status,provider,provider_reference,
+        idempotency_key,description,metadata
+      ) values (
+        t.user_id,'refund',abs(t.amount_cents),'posted','vypr',p_challenge_id::text,
+        'cash-wager-admin-refund:'||p_challenge_id::text||':'||t.user_id::text,
+        'Cash wager refunded by VYPR administrator',
+        jsonb_build_object('challenge_id',p_challenge_id,'admin_reason',btrim(p_reason))
+      );
+    end loop;
+    update public.vypr_cash_wagers set status='refunded',settled_at=now() where challenge_id=p_challenge_id;
+    update public.private_challenges set status='cancelled',completed_at=now() where id=p_challenge_id;
+    insert into public.vypr_admin_actions(admin_id,challenge_id,action,reason,details)
+    values(auth.uid(),p_challenge_id,'cash_challenge_void',btrim(p_reason),jsonb_build_object('previous_status',c.status));
+    return true;
+  end if;
+
+  return private.settle_cash_wager_internal(
+    p_challenge_id,
+    case when p_resolution='challenger' then c.challenger_id else c.challenged_player_id end,
+    true,
+    p_reason
+  );
+end;
+$$;
+revoke all on function public.admin_resolve_cash_challenge(uuid,text,text) from public, anon;
+grant execute on function public.admin_resolve_cash_challenge(uuid,text,text) to authenticated;
+
+create or replace function public.vypr_wallet_record_dispute(
+  p_stripe_dispute_id text,
+  p_payment_intent_id text,
+  p_amount_cents bigint,
+  p_status text,
+  p_reason text default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_tx public.vypr_wallet_transactions%rowtype; v_new boolean;
+begin
+  select * into v_tx from public.vypr_wallet_transactions
+  where stripe_payment_intent_id=p_payment_intent_id and transaction_type='deposit'
+  for update;
+  if not found then return false; end if;
+
+  insert into public.vypr_wallet_disputes(
+    stripe_dispute_id,wallet_transaction_id,user_id,amount_cents,status,reason
+  ) values (
+    p_stripe_dispute_id,v_tx.id,v_tx.user_id,p_amount_cents,p_status,p_reason
+  )
+  on conflict (stripe_dispute_id) do update
+    set status=excluded.status,reason=excluded.reason,updated_at=now();
+
+  select not exists(select 1 from public.vypr_wallet_disputes
+    where stripe_dispute_id=p_stripe_dispute_id and created_at < now() - interval '1 second')
+    into v_new;
+
+  update public.vypr_wallet_accounts
+  set risk_status='restricted',withdrawals_enabled=false,updated_at=now()
+  where user_id=v_tx.user_id;
+  return true;
+end;
+$$;
+revoke all on function public.vypr_wallet_record_dispute(text,text,bigint,text,text) from public, anon, authenticated;
+grant execute on function public.vypr_wallet_record_dispute(text,text,bigint,text,text) to service_role;
+
+comment on table public.vypr_cash_wagers is
+  'Wallet-funded 1v1 cash wager ledger. Team cash wagering is intentionally excluded until per-member payout splits are implemented.';
+comment on column public.vypr_wallet_accounts.debt_balance_cents is
+  'Platform-tracked player debt from disputes/chargebacks; withdrawals remain disabled while nonzero.';
