@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:cash-wagers": "node --test tests/cash-wager-money.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

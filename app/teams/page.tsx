@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 type Team = { id: string; name: string; tag: string | null; description: string | null; captain_id: string; is_recruiting: boolean; created_at: string };
 type Membership = { id: string; team_id: string; player_id: string; role: string; status: string; joined_at: string };
 type Profile = { id: string; username: string | null; display_name: string | null };
-type TeamChallenge = { id: string; challenger_id: string; challenged_player_id: string | null; challenger_team_id: string | null; challenged_team_id: string | null; game_title: string; game_mode: string | null; status: string; wager_points: number; wager_type: string; created_at: string };
+type TeamChallenge = { id: string; challenger_id: string; challenged_player_id: string | null; challenger_team_id: string | null; challenged_team_id: string | null; game_title: string; game_mode: string | null; status: string; wager_points: number; wager_type: string; cash_wager_cents: number; match_format: string; created_at: string };
 type TeamChallengeReport = { id: string; challenge_id: string; submitted_by: string; submitted_side: string; reported_winner: string; reported_score: string | null; evidence_url: string | null; notes: string | null };
 
 const fieldStyle: React.CSSProperties = { width: "100%", boxSizing: "border-box", marginTop: 6, padding: 11, borderRadius: 8, border: "1px solid #40334f", background: "#090811", color: "white" };
@@ -21,7 +21,8 @@ export default function TeamsPage() {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [teamChallenges, setTeamChallenges] = useState<TeamChallenge[]>([]);
   const [challengeReports, setChallengeReports] = useState<Record<string, TeamChallengeReport[]>>({});
-  const [teamChallengeForm, setTeamChallengeForm] = useState({ challengerTeamId: "", challengedTeamId: "", gameTitle: "Call of Duty: Black Ops 7", gameMode: "Search and Destroy", rules: "", wagerPoints: "0" });
+  const [teamChallengeForm, setTeamChallengeForm] = useState({ challengerTeamId: "", challengedTeamId: "", gameTitle: "Call of Duty: Black Ops 7", gameMode: "Search and Destroy", rules: "", wagerType: "free" as "free" | "match_points" | "cash", wagerPoints: "0", cashWager: "" });
+  const [cashWagersEnabled, setCashWagersEnabled] = useState(false);
   const [teamChallengeBusy, setTeamChallengeBusy] = useState("");
   const [reportDrafts, setReportDrafts] = useState<Record<string, { winner: "challenger" | "challenged"; score: string; evidence: string; notes: string }>>({});
   const [profiles, setProfiles] = useState<Record<string, string>>({});
@@ -52,7 +53,7 @@ export default function TeamsPage() {
       }
     }
     const challengeResult = await supabase.from("private_challenges")
-      .select("id,challenger_id,challenged_player_id,challenger_team_id,challenged_team_id,game_title,game_mode,status,wager_points,wager_type,created_at")
+      .select("id,challenger_id,challenged_player_id,challenger_team_id,challenged_team_id,game_title,game_mode,match_format,status,wager_points,wager_type,cash_wager_cents,created_at")
       .not("challenger_team_id", "is", null)
       .order("created_at", { ascending: false });
     if (challengeResult.error) setNotice("Couldn't load team challenges: " + challengeResult.error.message);
@@ -81,6 +82,8 @@ export default function TeamsPage() {
       if (!active) return;
       if (error || !data.user) { router.replace("/login"); return; }
       setUser(data.user);
+      const { data: cashEnabled } = await supabase.rpc("get_cash_wagers_enabled");
+      if (active) setCashWagersEnabled(cashEnabled === true);
       await load(data.user.id);
     }
     init();
@@ -129,23 +132,48 @@ export default function TeamsPage() {
     const challengerTeamId = teamChallengeForm.challengerTeamId || teams.find(team => team.captain_id === user?.id)?.id || "";
     if (!challengerTeamId || !teamChallengeForm.challengedTeamId) { setNotice("Choose your team and an opposing team."); return; }
     setTeamChallengeBusy("create");
-    const { error } = await supabase.rpc("create_vypr_team_challenge", {
-      p_challenger_team_id: challengerTeamId,
-      p_challenged_team_id: teamChallengeForm.challengedTeamId,
-      p_game_title: teamChallengeForm.gameTitle,
-      p_game_mode: teamChallengeForm.gameMode || null,
-      p_rules: teamChallengeForm.rules.trim() || null,
-      p_wager_points: Number(teamChallengeForm.wagerPoints || 0),
-    });
+    let error: { message: string } | null = null;
+    if (teamChallengeForm.wagerType === "cash") {
+      const dollars = Number(teamChallengeForm.cashWager);
+      if (!Number.isFinite(dollars) || dollars < 0.01 || dollars > 50) {
+        setNotice("Enter a cash stake between $0.01 and $50.00 per player.");
+        setTeamChallengeBusy("");
+        return;
+      }
+      const result = await supabase.rpc("create_cash_vypr_team_challenge", {
+        p_challenger_team_id: challengerTeamId,
+        p_challenged_team_id: teamChallengeForm.challengedTeamId,
+        p_game_title: teamChallengeForm.gameTitle,
+        p_game_mode: teamChallengeForm.gameMode || null,
+        p_rules: teamChallengeForm.rules.trim() || null,
+        p_cash_wager_cents: Math.round(dollars * 100),
+      });
+      error = result.error;
+    } else {
+      const result = await supabase.rpc("create_vypr_team_challenge", {
+        p_challenger_team_id: challengerTeamId,
+        p_challenged_team_id: teamChallengeForm.challengedTeamId,
+        p_game_title: teamChallengeForm.gameTitle,
+        p_game_mode: teamChallengeForm.gameMode || null,
+        p_rules: teamChallengeForm.rules.trim() || null,
+        p_wager_points: teamChallengeForm.wagerType === "match_points" ? Number(teamChallengeForm.wagerPoints || 0) : 0,
+      });
+      error = result.error;
+    }
     setTeamChallengeBusy("");
     if (error) setNotice("Couldn't send team challenge: " + error.message);
-    else setNotice("Team challenge sent. The opposing captain can accept it from the Teams page.");
+    else setNotice(teamChallengeForm.wagerType === "cash"
+      ? "Team cash challenge sent. Every player on the opposing roster must have enough VYPR Wallet funds to accept."
+      : "Team challenge sent. The opposing captain can accept it from the Teams page.");
     if (user) await load(user.id);
   }
 
   async function respondToTeamChallenge(challenge: TeamChallenge, accept: boolean) {
     setTeamChallengeBusy(challenge.id);
-    const { error } = await supabase.rpc(accept ? "accept_private_challenge" : "decline_private_challenge", { p_challenge_id: challenge.id });
+    const rpcName = challenge.wager_type === "cash"
+      ? (accept ? "accept_cash_private_challenge" : "decline_cash_private_challenge")
+      : (accept ? "accept_private_challenge" : "decline_private_challenge");
+    const { error } = await supabase.rpc(rpcName, { p_challenge_id: challenge.id });
     setTeamChallengeBusy("");
     if (error) setNotice("Couldn't " + (accept ? "accept" : "decline") + " team challenge: " + error.message);
     else setNotice(accept ? "Team challenge accepted. Play the match, then both captains report the result here." : "Team challenge declined.");
@@ -174,7 +202,8 @@ export default function TeamsPage() {
     if (!reportError && reports?.length === 2 && new Set(reports.map((row: any) => row.reported_winner)).size === 1) {
       const winnerId = reports[0].reported_winner === "challenger" ? challenge.challenger_id : challenge.challenged_player_id;
       if (winnerId) {
-        const { error: settleError } = await supabase.rpc("settle_private_challenge", { p_challenge_id: challenge.id, p_winner_id: winnerId });
+        const settlementRpc = challenge.wager_type === "cash" ? "settle_cash_private_challenge" : "settle_private_challenge";
+        const { error: settleError } = await supabase.rpc(settlementRpc, { p_challenge_id: challenge.id, p_winner_id: winnerId });
         if (settleError) setNotice("Result reports match, but settlement needs review: " + settleError.message);
         else setNotice("Both captains agreed. The team challenge is complete.");
       }
@@ -240,13 +269,15 @@ export default function TeamsPage() {
         <section style={{ marginTop: 28, padding: 20, borderRadius: 14, background: "#13101d", border: "1px solid #493064" }}>
           <div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>TEAM COMPETITION</div>
           <h2 style={{ margin: "7px 0" }}>Team-versus-team challenges</h2>
-          <p style={{ color: "#aaa2b8", fontSize: 12, marginTop: 0 }}>Captains can challenge another VYPR team. Both captains confirm the result; disputed reports go to VYPR admin review. Optional Match Points wagers are staked by every active player on both teams.</p>
+          <p style={{ color: "#aaa2b8", fontSize: 12, marginTop: 0 }}>Captains can challenge another VYPR team. Both captains confirm the result; disputed reports go to VYPR admin review. Match Points and cash stakes are funded by every active player on both teams. Cash winnings are split evenly across the winning roster after VYPR's 5% fee.</p>
           {teams.some(team => team.captain_id === user?.id) ? <form onSubmit={createTeamChallenge} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
             <label style={{ fontSize: 11 }}>Your team<select required value={teamChallengeForm.challengerTeamId || teams.find(team => team.captain_id === user?.id)?.id || ""} onChange={e=>setTeamChallengeForm(current=>({...current,challengerTeamId:e.target.value,challengedTeamId:""}))} style={fieldStyle}>{teams.filter(team=>team.captain_id===user?.id).map(team=><option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select></label>
             <label style={{ fontSize: 11 }}>Opposing team<select required value={teamChallengeForm.challengedTeamId} onChange={e=>setTeamChallengeForm(current=>({...current,challengedTeamId:e.target.value}))} style={fieldStyle}><option value="">Choose opponent</option>{teams.filter(team=>team.id!==(teamChallengeForm.challengerTeamId || teams.find(item=>item.captain_id===user?.id)?.id)).map(team=><option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select></label>
             <label style={{ fontSize: 11 }}>Game<input required maxLength={100} value={teamChallengeForm.gameTitle} onChange={e=>setTeamChallengeForm(current=>({...current,gameTitle:e.target.value}))} style={fieldStyle}/></label>
             <label style={{ fontSize: 11 }}>Game mode<input maxLength={100} value={teamChallengeForm.gameMode} onChange={e=>setTeamChallengeForm(current=>({...current,gameMode:e.target.value}))} style={fieldStyle}/></label>
-            <label style={{ fontSize: 11 }}>Match Points wager per player<input type="number" min={0} max={100000} step={1} value={teamChallengeForm.wagerPoints} onChange={e=>setTeamChallengeForm(current=>({...current,wagerPoints:e.target.value}))} style={fieldStyle}/><span style={{ color: "#a99bb8", display: "block", marginTop: 5 }}>0 = free match. Every active player stakes this amount.</span></label>
+            <label style={{ fontSize: 11 }}>Wager type<select value={teamChallengeForm.wagerType} onChange={e=>setTeamChallengeForm(current=>({...current,wagerType:e.target.value as "free"|"match_points"|"cash"}))} style={fieldStyle}><option value="free">Free match</option><option value="match_points">Match Points</option>{cashWagersEnabled && <option value="cash">Cash (VYPR Wallet)</option>}</select></label>
+            {teamChallengeForm.wagerType === "match_points" && <label style={{ fontSize: 11 }}>Match Points wager per player<input type="number" min={1} max={100000} step={1} value={teamChallengeForm.wagerPoints} onChange={e=>setTeamChallengeForm(current=>({...current,wagerPoints:e.target.value}))} style={fieldStyle}/><span style={{ color: "#a99bb8", display: "block", marginTop: 5 }}>Every active player on both teams stakes this amount.</span></label>}
+            {teamChallengeForm.wagerType === "cash" && <label style={{ fontSize: 11 }}>Cash stake per player (USD)<input type="number" min="0.01" max="50" step="0.01" required value={teamChallengeForm.cashWager} onChange={e=>setTeamChallengeForm(current=>({...current,cashWager:e.target.value}))} style={fieldStyle}/><span style={{ color: "#a99bb8", display: "block", marginTop: 5 }}>Each player funds their own stake from VYPR Wallet. Max $50 per player; both teams must have equal active roster sizes.</span></label>}
             <label style={{ fontSize: 11, gridColumn: "1 / -1" }}>Rules / match details<textarea rows={2} maxLength={1000} value={teamChallengeForm.rules} onChange={e=>setTeamChallengeForm(current=>({...current,rules:e.target.value}))} style={fieldStyle}/></label>
             <button disabled={teamChallengeBusy==="create" || teams.filter(team=>team.id!==(teamChallengeForm.challengerTeamId || teams.find(item=>item.captain_id===user?.id)?.id)).length===0} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 13, fontWeight: 800 }}>{teamChallengeBusy==="create" ? "Sending..." : "Send team challenge"}</button>
           </form> : <p style={{ color: "#aaa2b8", fontSize: 12 }}>Create a team and become its captain to send team challenges.</p>}
@@ -260,7 +291,7 @@ export default function TeamsPage() {
               const myReport = mySide ? reports.some(report=>report.submitted_side===mySide) : false;
               const draft = reportDrafts[challenge.id] || { winner: "challenger" as const, score: "", evidence: "", notes: "" };
               return <article key={challenge.id} style={{ border: "1px solid #3b2c4d", borderRadius: 10, padding: 14, background: "#0d0a14" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><b>{challengerTeam?.name || "Challenger team"} vs {challengedTeam?.name || "Opponent team"}</b><div style={{ color: "#bca9d0", fontSize: 11, marginTop: 5 }}>{challenge.game_title}{challenge.game_mode ? " · "+challenge.game_mode : ""}{challenge.wager_type==="match_points" ? " · "+challenge.wager_points.toLocaleString()+" Match Points per player" : " · Free match"}</div></div><span style={{ color: "#d9c4ff", fontSize: 10, textTransform: "uppercase" }}>{challenge.status.replaceAll("_"," ")}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><b>{challengerTeam?.name || "Challenger team"} vs {challengedTeam?.name || "Opponent team"}</b><div style={{ color: "#bca9d0", fontSize: 11, marginTop: 5 }}>{challenge.game_title}{challenge.game_mode ? " · "+challenge.game_mode : ""}{challenge.wager_type==="match_points" ? " · "+challenge.wager_points.toLocaleString()+" Match Points per player" : challenge.wager_type==="cash" ? " · $"+(Number(challenge.cash_wager_cents || 0)/100).toFixed(2)+" cash per player" : " · Free match"}</div></div><span style={{ color: "#d9c4ff", fontSize: 10, textTransform: "uppercase" }}>{challenge.status.replaceAll("_"," ")}</span></div>
                 {challenge.status==="pending" && challenge.challenged_player_id===user?.id && <div style={{ display: "flex", gap: 8, marginTop: 12 }}><button disabled={teamChallengeBusy===challenge.id} onClick={()=>respondToTeamChallenge(challenge,true)} style={{ background: "#1e4a32", color: "#a9e7bf", border: "1px solid #376b4d", borderRadius: 7, padding: "8px 12px" }}>Accept challenge</button><button disabled={teamChallengeBusy===challenge.id} onClick={()=>respondToTeamChallenge(challenge,false)} style={{ background: "#321a25", color: "#efb7c1", border: "1px solid #75404b", borderRadius: 7, padding: "8px 12px" }}>Decline</button></div>}
                 {reports.map(report=><div key={report.id} style={{ color: "#bca9d0", fontSize: 11, marginTop: 8 }}>Result from {report.submitted_side} captain: {report.reported_winner} won{report.reported_score ? " · "+report.reported_score : ""}</div>)}
                 {isMyCaptain && mySide && ["accepted","scheduled","in_progress","awaiting_confirmation"].includes(challenge.status) && !myReport && <div style={{ borderTop: "1px solid #342544", marginTop: 12, paddingTop: 12, display: "grid", gap: 8 }}>
@@ -276,7 +307,7 @@ export default function TeamsPage() {
           </div>}
           <button onClick={()=>router.push("/tournaments")} style={{ marginTop: 16, background: "#241735", border: "1px solid #634986", borderRadius: 8, color: "#e1cff7", padding: "10px 13px" }}>Open Tournament Center & team roster registration</button>
         </section>
-        <div style={{ marginTop: 18, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Team creation, join requests, captain approvals, team-versus-team challenges with optional Match Points wagers, result confirmation, and tournament roster registration are active.</div>
+        <div style={{ marginTop: 18, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Team creation, join requests, captain approvals, team-versus-team challenges with Match Points or wallet-funded cash wagers, equal winner-pool splits, result confirmation, and tournament roster registration are supported. Cash wagers remain subject to VYPR's admin and server-side rollout controls.</div>
       </div>
     </main>
   );

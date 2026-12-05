@@ -38,7 +38,7 @@ type DirectoryProfile = {
 type PrivateChallenge = {
   id: string; challenger_id: string; challenged_player_id: string | null;
   game_title: string; game_mode: string | null; match_format: string;
-  wager_points: number; wager_type: string; status: string;
+  wager_points: number; wager_type: string; cash_wager_cents: number; status: string;
   created_at: string; scheduled_at: string | null;
 };
 type ChallengeReport = {
@@ -152,6 +152,7 @@ const [username, setUsername] = useState("");
   const [reportNotes, setReportNotes] = useState("");
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState("");
+  const [cashWagerFeatureEnabled, setCashWagerFeatureEnabled] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminCheckDone, setAdminCheckDone] = useState(false);
   const [adminDisputes, setAdminDisputes] = useState<PrivateChallenge[]>([]);
@@ -200,7 +201,7 @@ const [username, setUsername] = useState("");
     let activeRequest = true;
     async function loadAdminDisputes() {
       const { data, error } = await supabase.from("private_challenges")
-        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
+        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, cash_wager_cents, status, created_at, scheduled_at")
         .eq("status", "disputed")
         .order("created_at", { ascending: true });
       if (!activeRequest) return;
@@ -432,7 +433,7 @@ const [username, setUsername] = useState("");
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
   }, [mobileNav]);
-  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", rules: "" });
+  const [form, setForm] = useState({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", cashWagerDollars: "10", rules: "" });
   const [query, setQuery] = useState("");
 
 
@@ -501,10 +502,19 @@ const [username, setUsername] = useState("");
   useEffect(() => {
     if (!player?.id) return;
     let activeRequest = true;
+    supabase.rpc("get_cash_wagers_enabled").then(({ data, error }) => {
+      if (activeRequest && !error) setCashWagerFeatureEnabled(data === true);
+    });
+    return () => { activeRequest = false; };
+  }, [player?.id, supabase]);
+
+  useEffect(() => {
+    if (!player?.id) return;
+    let activeRequest = true;
     async function loadChallenges() {
       setChallengesLoading(true);
       const { data, error } = await supabase.from("private_challenges")
-        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
+        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, cash_wager_cents, status, created_at, scheduled_at")
         .or(`challenger_id.eq.${player.id},challenged_player_id.eq.${player.id}`)
         .order("created_at", { ascending: false });
       if (!activeRequest) return;
@@ -569,6 +579,24 @@ const [username, setUsername] = useState("");
     setChallengeReports((data || []) as ChallengeReport[]);
   }
 
+  async function settleCashChallenge(challenge: PrivateChallenge, winnerSide: string) {
+    const winnerId = winnerSide === "challenger" ? challenge.challenger_id : challenge.challenged_player_id;
+    if (!winnerId) { setNotice("The cash challenge winner could not be identified."); return; }
+    setChallengeActionId(challenge.id);
+    const { error } = await supabase.rpc("settle_cash_private_challenge", {
+      p_challenge_id: challenge.id,
+      p_winner_id: winnerId,
+    });
+    setChallengeActionId(null);
+    if (error) {
+      setNotice("The reports match, but wallet settlement needs another attempt: " + error.message);
+      await refreshChallenges();
+      return;
+    }
+    setNotice("Result confirmed. The winner wallet has been credited after VYPR's 5% platform fee.");
+    await refreshChallenges();
+  }
+
   async function submitChallengeReport(challenge: PrivateChallenge) {
     if (!player?.id) return;
     const score = reportScore.trim();
@@ -577,7 +605,7 @@ const [username, setUsername] = useState("");
       try { new URL(evidence); } catch { setNotice("Enter a complete evidence link starting with https:// or leave it blank."); return; }
     }
     setReportBusyId(challenge.id);
-    const { error } = await supabase.rpc("submit_challenge_result", {
+    const { data: reportResult, error } = await supabase.rpc("submit_challenge_result", {
       p_challenge_id: challenge.id,
       p_winner: reportWinner,
       p_score: score || null,
@@ -593,6 +621,10 @@ const [username, setUsername] = useState("");
     setReportScore("");
     setReportEvidence("");
     setReportNotes("");
+    if (challenge.wager_type === "cash" && String(reportResult || "").startsWith("Both sides agree")) {
+      await settleCashChallenge(challenge, reportWinner);
+      return;
+    }
     await refreshChallenges();
     await refreshChallengeReports(challenges.map((item) => item.id));
     setNotice("Your result was submitted. The other side must report too; matching reports will be ready for verification.");
@@ -616,6 +648,18 @@ const [username, setUsername] = useState("");
         setChallengeProfiles(names);
       }
     }
+  }
+
+  async function updateCashWagerFeature(enabled: boolean) {
+    if (!isAdmin) return;
+    const confirmed = window.confirm(enabled
+      ? "Enable the VYPR cash-wager option? Stripe server configuration must also be enabled separately."
+      : "Disable new cash challenges? Existing held matches will still need settlement or refunds.");
+    if (!confirmed) return;
+    const { error } = await supabase.rpc("admin_set_cash_wagers_enabled", { p_enabled: enabled });
+    if (error) { setNotice("Could not update cash wager availability: " + error.message); return; }
+    setCashWagerFeatureEnabled(enabled);
+    setNotice(enabled ? "Cash wager challenge creation enabled. Payment endpoints still require their separate server-side setting." : "New cash wager challenges are disabled.");
   }
 
   async function saveHolidaySettings(next: {enabled:boolean;effect:"christmas"|"new_year"}) {
@@ -700,22 +744,21 @@ const [username, setUsername] = useState("");
     }
     const confirmed = window.confirm(
       resolution === "void"
-        ? "Void this challenge and refund any held Match Points?"
-        : "Award the challenge to the selected player and settle any held Match Points?"
+        ? "Void this challenge and refund any held wallet or Match Points stakes?"
+        : "Award the challenge to the selected player and settle any held wallet or Match Points stakes?"
     );
     if (!confirmed) return;
     setAdminResolveBusy(challenge.id);
-    const { error } = await supabase.rpc("admin_resolve_challenge", {
-      p_challenge_id: challenge.id,
-      p_resolution: resolution,
-      p_reason: reason,
-    });
+    const { error } = await supabase.rpc(
+      challenge.wager_type === "cash" ? "admin_resolve_cash_challenge" : "admin_resolve_challenge",
+      { p_challenge_id: challenge.id, p_resolution: resolution, p_reason: reason }
+    );
     setAdminResolveBusy(null);
     if (error) {
       setNotice("Couldn't resolve this challenge: " + error.message);
       return;
     }
-    setNotice("Dispute resolved successfully. The challenge and any Match Points ledger entries have been updated.");
+    setNotice(challenge.wager_type === "cash" ? "Cash dispute resolved. Wallet holds and the winner payout have been updated." : "Dispute resolved successfully. The challenge and any Match Points ledger entries have been updated.");
     setAdminResolutionReason(current => ({ ...current, [challenge.id]: "" }));
     setAdminDisputes(current => current.filter(item => item.id !== challenge.id));
     setAdminDisputeReports(current => current.filter(item => item.challenge_id !== challenge.id));
@@ -726,34 +769,52 @@ const [username, setUsername] = useState("");
     e.preventDefault();
     if (!selectedOpponent) { setNotice("Choose a player to challenge first."); return; }
     const wagerPoints = form.wagerType === "match_points" ? Number(form.wagerPoints) : 0;
-    if (!Number.isInteger(wagerPoints) || wagerPoints < 0 || wagerPoints > 100000 || (form.wagerType === "match_points" && wagerPoints < 1)) {
+    const cashWagerCents = Math.round(Number(form.cashWagerDollars) * 100);
+    if (form.wagerType === "match_points" && (!Number.isInteger(wagerPoints) || wagerPoints < 1 || wagerPoints > 100000)) {
       setNotice("Enter a whole-number Match Points wager from 1 to 100,000.");
       return;
     }
+    if (form.wagerType === "cash" && (!Number.isSafeInteger(cashWagerCents) || cashWagerCents < 1 || cashWagerCents > 5000)) {
+      setNotice("Cash wagers must be between $0.01 and $50.00 per player.");
+      return;
+    }
     setChallengeBusy(true);
-    const { error } = await supabase.rpc("create_private_challenge", {
-      p_challenged_player_id: selectedOpponent,
-      p_game_title: form.game,
-      p_game_mode: form.mode,
-      p_wager_points: wagerPoints,
-      p_rules: form.rules.trim() || null,
-    });
+    const result = form.wagerType === "cash"
+      ? await supabase.rpc("create_cash_private_challenge", {
+          p_challenged_player_id: selectedOpponent,
+          p_game_title: form.game,
+          p_game_mode: form.mode,
+          p_cash_wager_cents: cashWagerCents,
+          p_rules: form.rules.trim() || null,
+        })
+      : await supabase.rpc("create_private_challenge", {
+          p_challenged_player_id: selectedOpponent,
+          p_game_title: form.game,
+          p_game_mode: form.mode,
+          p_wager_points: wagerPoints,
+          p_rules: form.rules.trim() || null,
+        });
     setChallengeBusy(false);
-    if (error) { setNotice("Challenge wasn't created: " + error.message); return; }
+    if (result.error) { setNotice("Challenge wasn't created: " + result.error.message); return; }
     setShowCreate(false);
     setSelectedOpponent("");
-    setForm({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", rules: "" });
+    setForm({ game: "Dead by Daylight", mode: "Custom Match", wagerType: "free", wagerPoints: "100", cashWagerDollars: "10", rules: "" });
     await refreshChallenges();
     setActive("My Matches");
-    setNotice(wagerPoints > 0 ? `Your ${wagerPoints.toLocaleString()}-point challenge was sent. Your stake is held while the challenge is pending.` : "Your free challenge was sent! It will appear as pending until the other player responds.");
+    setNotice(form.wagerType === "cash"
+      ? "Your $" + (cashWagerCents / 100).toFixed(2) + " cash challenge was sent. Your stake is held in your VYPR Wallet while the opponent responds."
+      : wagerPoints > 0
+        ? "Your " + wagerPoints.toLocaleString() + "-point challenge was sent. Your stake is held while the challenge is pending."
+        : "Your free challenge was sent! It will appear as pending until the other player responds.");
   }
 
   async function respondToChallenge(challengeId: string, action: "accept" | "decline") {
+    const challenge = challenges.find(item => item.id === challengeId);
     setChallengeActionId(challengeId);
-    const { data, error } = await supabase.rpc(
-      action === "accept" ? "accept_private_challenge" : "decline_private_challenge",
-      { p_challenge_id: challengeId }
-    );
+    const functionName = challenge?.wager_type === "cash"
+      ? (action === "accept" ? "accept_cash_private_challenge" : "decline_cash_private_challenge")
+      : (action === "accept" ? "accept_private_challenge" : "decline_private_challenge");
+    const { data, error } = await supabase.rpc(functionName, { p_challenge_id: challengeId });
     setChallengeActionId(null);
     if (error || data !== true) {
       setNotice("Couldn't " + action + " this challenge: " + (error?.message || "The challenge may have changed. Refresh and try again."));
@@ -761,7 +822,9 @@ const [username, setUsername] = useState("");
       return;
     }
     await refreshChallenges();
-    setNotice(action === "accept" ? "Challenge accepted. You're in!" : "Challenge declined.");
+    setNotice(action === "accept"
+      ? (challenge?.wager_type === "cash" ? "Cash challenge accepted. Your VYPR Wallet stake is now held." : "Challenge accepted. You're in!")
+      : "Challenge declined. Any held stake was returned to the challenger wallet.");
   }
 
   const nav = [
@@ -994,6 +1057,11 @@ const [username, setUsername] = useState("");
                 <div className="season-actions"><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => previewHolidayEffect(holidaySettings.effect)}>Preview effect</button><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:false})}>Turn off effects</button><button type="button" className="primary-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:true})}>{holidaySaving ? "Saving..." : "Save & activate"}</button></div>
                 <small className="season-footnote">{holidayLoading ? "Loading current setting..." : "Changes apply to signed-in players in real time. Preview runs for 8 seconds and does not change the saved site-wide setting."}</small>
               </section>
+              <section className="admin-season-panel">
+                <div className="admin-season-head"><div><div className="eyebrow">CASH WAGER CONTROLS</div><h3>Wallet-funded private wagers</h3><p>Database gate only. Stripe payment routes remain disabled until their server-side test configuration is set.</p></div><span className={cashWagerFeatureEnabled ? "season-status on" : "season-status"}>{cashWagerFeatureEnabled ? "AVAILABLE" : "OFF"}</span></div>
+                <div className="season-actions"><button type="button" className={cashWagerFeatureEnabled ? "outline-btn" : "primary-btn"} onClick={() => updateCashWagerFeature(!cashWagerFeatureEnabled)}>{cashWagerFeatureEnabled ? "Disable cash challenges" : "Enable cash challenges"}</button></div>
+                <small className="season-footnote">Cash stakes are limited to $50 per player. Team cash wagers are not included in this first release.</small>
+              </section>
               <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow"><Bell size={14}/> ADMIN PUBLISHING</div>
                 <h3 style={{ margin: "7px 0" }}>VYPR announcements</h3>
@@ -1023,7 +1091,7 @@ const [username, setUsername] = useState("");
                     const challengedName = challenge.challenged_player_id ? challengeProfiles[challenge.challenged_player_id] || "Opponent" : "Team opponent";
                     return <div key={challenge.id} style={{ border: "1px solid #49365f", borderRadius: 10, padding: 14, marginTop: 12, background: "#171224" }}>
                       <b>{challengerName} vs {challengedName}</b>
-                      <p style={{ color: "#b8a9c8", fontSize: 10, margin: "6px 0" }}>{challenge.game_title} · {challenge.game_mode || "Custom"} · {challenge.wager_points > 0 ? challenge.wager_points + " Match Points each" : "Free challenge"}</p>
+                      <p style={{ color: "#b8a9c8", fontSize: 10, margin: "6px 0" }}>{challenge.game_title} · {challenge.game_mode || "Custom"} · {challenge.wager_type === "cash" ? "$" + (challenge.cash_wager_cents / 100).toFixed(2) + " cash each" : challenge.wager_points > 0 ? challenge.wager_points + " Match Points each" : "Free challenge"}</p>
                       {reports.map(report => <div key={report.id} style={{ padding: 9, marginTop: 7, borderRadius: 7, background: "#0f0b17", fontSize: 10 }}>
                         <b>{report.submitted_side === "challenger" ? challengerName : challengedName}</b> reported winner: <strong>{report.reported_winner === "challenger" ? challengerName : challengedName}</strong>
                         {report.reported_score && <span> · Score: {report.reported_score}</span>}
@@ -1215,7 +1283,7 @@ const [username, setUsername] = useState("");
                return <div className="match-row" key={challenge.id}>
                  <div className="match-icon">{challenge.game_title.slice(0,2).toUpperCase()}</div>
                  <div className="match-main"><b>{challenge.game_title}</b><span>{challenge.match_format || "1v1"} · {challenge.game_mode || "Standard"} · {isInvited ? "From" : "To"} <strong>{otherName}</strong></span></div>
-                 <div className="match-stake"><small>WAGER</small><b>{challenge.wager_points === 0 ? "Free" : challenge.wager_points + " points"}</b></div>
+                 <div className="match-stake"><small>WAGER</small><b>{challenge.wager_type === "cash" ? "$" + (challenge.cash_wager_cents / 100).toFixed(2) + " each" : challenge.wager_points === 0 ? "Free" : challenge.wager_points + " points"}</b></div>
                  <span className={`challenge-status status-${challenge.status}`}>{challenge.status.replaceAll("_"," ")}</span>
                   {<button className="outline-btn" onClick={() => router.push(otherId ? "/messages?with=" + otherId : "/messages")}>Message {otherId ? "opponent" : "players"}</button>}
                  {canRespond ? <div className="challenge-actions">
@@ -1224,7 +1292,7 @@ const [username, setUsername] = useState("");
                  </div> : <span className="challenge-wait">{challenge.status === "pending" ? "Waiting for response" : "Private match"}</span>}
                  {canReportResult && <button className="outline-btn" onClick={() => { setSelectedReportChallenge(selectedReportChallenge === challenge.id ? null : challenge.id); setReportWinner("challenger"); }}>Report result</button>}
                  {myReport && <span className="challenge-wait">Your result submitted</span>}
-                 {challenge.status === "disputed" && <span className="challenge-wait">Admin review required</span>}
+                 {challenge.status === "disputed" && <span className="challenge-wait">Admin review required</span>}{challenge.wager_type === "cash" && challenge.status === "awaiting_confirmation" && reportsForChallenge.length === 2 && reportsForChallenge[0]?.reported_winner === reportsForChallenge[1]?.reported_winner && <button className="outline-btn" disabled={challengeActionId === challenge.id} onClick={() => settleCashChallenge(challenge, reportsForChallenge[0].reported_winner)}>{challengeActionId === challenge.id ? "Settling..." : "Confirm cash payout"}</button>}
                  {selectedReportChallenge === challenge.id && canReportResult && <div style={{ flexBasis: "100%", width: "100%", marginTop: 12, padding: 16, border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, background: "rgba(10,10,16,.55)" }}>
                    <b style={{ display: "block", marginBottom: 10 }}>Submit match result</b>
                    <label style={{ display: "block", marginBottom: 10 }}>Who won?
@@ -1246,7 +1314,7 @@ const [username, setUsername] = useState("");
                      <button className="primary-btn" disabled={reportBusyId === challenge.id} onClick={() => submitChallengeReport(challenge)}>{reportBusyId === challenge.id ? "Submitting..." : "Submit result"}</button>
                      <button className="outline-btn" onClick={() => setSelectedReportChallenge(null)}>Cancel</button>
                    </div>
-                   <p style={{ fontSize: 12, color: "#b7a9c4", marginTop: 10 }}>Your opponent must submit a report too. If both reports agree, the result moves to verification; disagreements go to administrator review. Live publisher match feeds are not connected yet, so these reports are not automatically verified from game servers. Points are not paid out by this form.</p>
+                   <p style={{ fontSize: 12, color: "#b7a9c4", marginTop: 10 }}>Your opponent must submit a report too. If both reports agree, cash wagers credit the winner VYPR Wallet after the 5% platform fee; disagreements go to administrator review. Live publisher match feeds are not connected, so results are based on player reports and VYPR review rather than automatic game-server verification. Match Points continue using their existing settlement flow.</p>
                  </div>}
                  {otherReport && <span className="challenge-wait">Opponent submitted a result</span>}
                </div>;
@@ -1269,11 +1337,11 @@ const [username, setUsername] = useState("");
           </select></label>
           <label>Game<select value={form.game} onChange={e => { const nextGame = e.target.value; const nextModes = gameCatalog.find(game => game.name === nextGame)?.modes || ["Custom"]; setForm({...form,game:nextGame,mode:nextModes[0]}); }}>{gameCatalog.map(game => <option key={game.name} value={game.name}>{game.name}</option>)}</select></label>
           <label>Game mode<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})} required>{availableModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>
-          <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option></select></label>
-          {form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
+          <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option>{cashWagerFeatureEnabled && <option value="cash">Cash wager (VYPR Wallet)</option>}</select></label>
+          {form.wagerType === "cash" && <label>Cash wager per player (USD)<input type="number" min="0.01" max="50" step="0.01" required value={form.cashWagerDollars} onChange={e => setForm({...form,cashWagerDollars:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Up to $50 per player. The amount is held from your available VYPR Wallet balance when you send the challenge.</span></label>}{form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
           <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
-          <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "match_points" ? "Both players stake the same number of Match Points. Matching result reports pay the combined pot to the winner; an administrator can review disputes or void the match and refund stakes." : "No points are wagered."}</span></div>
-          <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : form.wagerType === "match_points" ? "Send points challenge" : "Send free challenge"} <ArrowUpRight size={16}/></button>
+          <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "cash" ? "Cash challenge." : form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "cash" ? "Both players stake from their VYPR Wallet. Matching reports credit the winner wallet after VYPR retains its 5% platform fee; an administrator can review disputes or refund stakes." : form.wagerType === "match_points" ? "Both players stake the same number of Match Points. Matching result reports pay the combined pot to the winner; an administrator can review disputes or void the match and refund stakes." : "No points or cash are wagered."}</span></div>
+          <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : form.wagerType === "cash" ? "Send cash challenge" : form.wagerType === "match_points" ? "Send points challenge" : "Send free challenge"} <ArrowUpRight size={16}/></button>
         </form>
       </div></div>}
     </main>
