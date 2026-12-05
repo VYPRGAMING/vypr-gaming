@@ -126,10 +126,11 @@ export default function TeamsPage() {
 
   async function createTeamChallenge(event: FormEvent) {
     event.preventDefault();
-    if (!teamChallengeForm.challengerTeamId || !teamChallengeForm.challengedTeamId) { setNotice("Choose your team and an opposing team."); return; }
+    const challengerTeamId = teamChallengeForm.challengerTeamId || teams.find(team => team.captain_id === user?.id)?.id || "";
+    if (!challengerTeamId || !teamChallengeForm.challengedTeamId) { setNotice("Choose your team and an opposing team."); return; }
     setTeamChallengeBusy("create");
     const { error } = await supabase.rpc("create_vypr_team_challenge", {
-      p_challenger_team_id: teamChallengeForm.challengerTeamId,
+      p_challenger_team_id: challengerTeamId,
       p_challenged_team_id: teamChallengeForm.challengedTeamId,
       p_game_title: teamChallengeForm.gameTitle,
       p_game_mode: teamChallengeForm.gameMode || null,
