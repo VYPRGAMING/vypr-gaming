@@ -190,34 +190,9 @@ export default function PublicPlayerProfilePage() {
                   flexWrap: "wrap",
                 }}
               >
-                {profile.avatar_url ? (
-                  <img
-                    src={profile.avatar_url}
-                    alt=""
-                    style={{
-                      width: 92,
-                      height: 92,
-                      borderRadius: "50%",
-                      objectFit: "cover",
-                      border: "2px solid #8d55ed",
-                      background: "#100f17",
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: 92,
-                      height: 92,
-                      borderRadius: "50%",
-                      display: "grid",
-                      placeItems: "center",
-                      background: "#292039",
-                      border: "2px solid #8d55ed",
-                    }}
-                  >
-                    <UserRound size={38} color="#c5a7ff" />
-                  </div>
-                )}
+                <div aria-label="Player avatar placeholder" style={{ width: 92, height: 92, borderRadius: "50%", display: "grid", placeItems: "center", background: "radial-gradient(circle at 30% 25%, #453451, #17131d 72%)", border: "1px solid #70538a", color: "#e5d4f5", fontSize: 25, fontWeight: 800, letterSpacing: 1 }}>
+                  {(profile.display_name || profile.username || "VG").slice(0, 2).toUpperCase()}
+                </div>
 
                 <div style={{ flex: "1 1 220px" }}>
                   <div
