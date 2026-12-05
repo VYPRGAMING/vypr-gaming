@@ -45,11 +45,23 @@
 ## Current branch work
 
 - `lib/cash-wager-money.mjs` contains pure stake validation and settlement arithmetic. It does not call Stripe or mutate balances.
-- `tests/cash-wager-money.test.mjs` covers the $50 stake cap, invalid values, minimum participant count, 5% fee calculation, and fee separation.
-- Run the pure tests with `npm run test:cash-wagers`.
-- No Supabase development branch was created because the isolated database branch would incur an hourly charge. No production database migrations or live payment actions have been performed.
+- `tests/cash-wager-money.test.mjs` covers the $50 stake cap, invalid values, minimum participant count, 5% fee calculation, and fee separation. Run it with `npm run test:cash-wagers`.
+- `supabase/migrations/20261205060000_wallet_first_cash_wagers_connect.sql` adds the wallet-first cash wager ledger, atomic wallet functions, Connect account mapping, disabled-by-default feature gate, dispute/debt tracking, and Stripe fee reconciliation columns. It is committed to this feature branch only and has NOT been applied to production.
+- Wallet deposits use Stripe Checkout. Signed webhook confirmation credits the wallet; the browser redirect never credits funds.
+- Wager holds are deducted atomically from available balance. Matching player reports credit the winner's wallet with 95% of the pot; admin resolution can award the winner or void/refund held stakes.
+- Stripe Connect uses Accounts v2 recipient accounts, Express dashboard access, platform fee/loss responsibility, and a transfer-capability check before withdrawals.
+- Wallet withdrawals transfer to the connected Stripe balance. The connected account's Stripe payout schedule controls when funds reach the player's bank; do not promise instant bank settlement.
+- Actual Stripe processing fees are captured from Stripe balance transactions when available. They are not hardcoded or deducted from the advertised 5% VYPR fee.
+- The first cash release supports 1v1 private challenges only. Team cash wagers remain disabled until per-member funding and payout splits are designed and tested.
+- The app has separate environment gates: `CASH_WAGERS_ENABLED=true`, `STRIPE_CASH_SECRET_KEY` (test key during sandbox), and `STRIPE_CASH_WEBHOOK_SECRET`. `CASH_WAGERS_LIVE_ENABLED` must remain unset/false during sandbox work. Never reuse the Premium subscription secret or webhook secret for cash wagers.
+- No Supabase development branch was created because the isolated database branch would incur an hourly charge. No production database migration, Stripe account creation, charge, transfer, or Vercel environment change has been performed.
 
-## Outstanding design choice before building the funding UX
+## Remaining verification before any real-money launch
 
-Decide whether players fund each challenge directly with a new card payment or first add money to their VYPR wallet and then stake from their available wallet balance. The existing wallet schema and UI point toward a wallet-based model, but the current UI does not yet provide either funding flow. Do not implement both models or silently assume one.
+1. Apply the migration to an isolated Supabase database when a no-cost test environment is available; do not apply it to production for testing.
+2. Configure Preview-only Stripe test credentials and the dedicated cash webhook endpoint; keep Production untouched.
+3. Run the app build and test the complete wallet deposit, webhook replay, wallet hold, acceptance/decline, matching reports, admin dispute/void, Connect onboarding, withdrawal transfer, refund, dispute, and retry paths.
+4. Add a server-side reconciliation workflow for uncertain withdrawal transfer outcomes and a controlled refund/reversal process before production launch.
+5. Reconcile Stripe balance transaction fees and platform wallet liabilities against the ledger.
+6. Only after the sandbox suite passes, request explicit approval before changing any production Stripe credentials or enabling live cash wagers.
 
