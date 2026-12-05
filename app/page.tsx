@@ -343,8 +343,8 @@ const [username, setUsername] = useState("");
       setRewardsLoading(true);
       setRewardsError("");
       const [accountResult, transactionsResult, creditsResult, redemptionsResult] = await Promise.all([
-        supabase.from("vypr_rewards_accounts").select("balance").eq("player_id", player.id).maybeSingle(),
-        supabase.from("vypr_rewards_transactions").select("id,points_change,transaction_type,description,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(25),
+        supabase.from("match_points_accounts").select("balance").eq("player_id", player.id).maybeSingle(),
+        supabase.from("match_points_transactions").select("id,amount,transaction_type,description,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(25),
         supabase.from("tournament_entry_credits").select("id,source,status,credit_type,discount_cents,created_at,redeemed_at").eq("player_id", player.id).order("created_at", { ascending: false }),
         supabase.from("vypr_reward_redemptions").select("id,reward_type,points_spent,redemption_month,status,created_at").eq("player_id", player.id).order("created_at", { ascending: false }).limit(12),
       ]);
@@ -353,7 +353,7 @@ const [username, setUsername] = useState("");
         setRewardsError(accountResult.error?.message || transactionsResult.error?.message || creditsResult.error?.message || redemptionsResult.error?.message || "Rewards could not be loaded.");
       } else {
         setRewardsBalance(accountResult.data?.balance || 0);
-        setRewardsTransactions(transactionsResult.data || []);
+        setRewardsTransactions((transactionsResult.data || []).map((row: any) => ({ ...row, points_change: row.amount })));
         setEntryCredits(creditsResult.data || []);
         setRewardRedemptions(redemptionsResult.data || []);
       }
@@ -910,8 +910,8 @@ const [username, setUsername] = useState("");
             <div className="hero-content">
               {heroPanel === "mission" ? <>
                 <div className="hero-tag">WELCOME TO THE ARENA</div>
-                <h2>ENTER THE<br/><span>COMPETITIVE.</span></h2>
-                <p>Challenge the field. Rise through the ranks. Make every match count.</p>
+                <h2>ENTER THE<br/><span>VYPER PIT.</span></h2>
+                <p>DEVOUR YOUR COMPETITION.</p>
               </> : heroPanel === "announcements" ? <>
                 <div className="hero-tag">VYPR PLAYER UPDATE</div>
                 {announcements.length > 0 ? <>
@@ -951,7 +951,7 @@ const [username, setUsername] = useState("");
           </div>
           </>}
 
-          <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Rewards" ? "Rewards Center" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Your challenges"}</h2></div>
+          <div className="section-heading matches-heading" id="open-matches"><div><div className="eyebrow">LIVE COMMUNITY</div><h2>{active === "My Matches" ? "My challenges" : active === "Tournaments" ? "Tournament center" : active === "Rewards" ? "Match Points & Rewards" : active === "Leaderboards" ? "Top competitors" : active === "Players" ? "Find players" : "Your challenges"}</h2></div>
                         {active === "Players" ? (
               <div className="match-tools">
                 <div className="search-box">
@@ -1073,9 +1073,9 @@ const [username, setUsername] = useState("");
           ) : active === "Rewards" ? (
             <div className="match-list">
               <div style={{ padding: 22, borderBottom: "1px solid #342544" }}>
-                <div className="eyebrow"><Wallet size={14}/> VYPR REWARDS</div>
-                <h3 style={{ margin: "8px 0", fontSize: 28 }}>{rewardsBalance.toLocaleString()} <span style={{ color: "#a99bb8", fontSize: 14 }}>points</span></h3>
-                <p style={{ color: "#a99bb8", margin: 0, fontSize: 12 }}>Earn Rewards Points through verified VYPR achievements and eligible promotions. These are separate from Match Points used in private challenges.</p>
+                <div className="eyebrow"><Wallet size={14}/> MATCH POINTS & REWARDS</div>
+                <h3 style={{ margin: "8px 0", fontSize: 28 }}>{rewardsBalance.toLocaleString()} <span style={{ color: "#a99bb8", fontSize: 14 }}>Match Points</span></h3>
+                <p style={{ color: "#a99bb8", margin: 0, fontSize: 12 }}>Earn Match Points through matches, verified VYPR achievements, and eligible promotions. The same balance is used for challenge stakes, discounts, Premium rewards, and tournament entries.</p>
               </div>
               <div style={{ padding: 18, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow">REDEMPTION TIERS</div>
@@ -1087,7 +1087,7 @@ const [username, setUsername] = useState("");
                     { cost: 1500, type: "major_tournament_free_entry", title: "One free eligible major tournament" },
                   ].map(reward => (
                     <div key={reward.type} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033" }}>
-                      <span><b>{reward.cost.toLocaleString()} points</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{reward.title}</small></span>
+                      <span><b>{reward.cost.toLocaleString()} Match Points</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{reward.title}</small></span>
                       <button type="button" className="primary-btn" disabled={rewardActionBusy !== null || rewardsBalance < reward.cost || rewardRedemptions.some(item => item.redemption_month === new Date().toISOString().slice(0, 7) + "-01" && item.status !== "cancelled")} onClick={() => redeemReward(reward.type)}>
                         {rewardActionBusy === reward.type ? "Redeeming..." : "Redeem"}
                       </button>
@@ -1105,7 +1105,7 @@ const [username, setUsername] = useState("");
               </div>
               <div style={{ padding: 18 }}>
                 <div className="eyebrow">RECENT ACTIVITY</div>
-                {rewardsLoading ? <p style={{ color: "#a99bb8", fontSize: 12 }}>Loading your Rewards history...</p> : rewardsError ? <p style={{ color: "#ffb0b0", fontSize: 12 }}>{rewardsError}</p> : rewardsTransactions.length ? rewardsTransactions.map((transaction) => <div key={transaction.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span><b>{transaction.description || transaction.transaction_type}</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{new Date(transaction.created_at).toLocaleDateString()}</small></span><b style={{ color: transaction.points_change > 0 ? "#b8f7ce" : "#ffb0b0" }}>{transaction.points_change > 0 ? "+" : ""}{transaction.points_change}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No Rewards activity yet. Your eligible achievements and promotions will appear here.</p>}
+                {rewardsLoading ? <p style={{ color: "#a99bb8", fontSize: 12 }}>Loading your Match Points history...</p> : rewardsError ? <p style={{ color: "#ffb0b0", fontSize: 12 }}>{rewardsError}</p> : rewardsTransactions.length ? rewardsTransactions.map((transaction) => <div key={transaction.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span><b>{transaction.description || transaction.transaction_type}</b><small style={{ display: "block", color: "#a99bb8", marginTop: 4 }}>{new Date(transaction.created_at).toLocaleDateString()}</small></span><b style={{ color: transaction.points_change > 0 ? "#b8f7ce" : "#ffb0b0" }}>{transaction.points_change > 0 ? "+" : ""}{transaction.points_change}</b></div>) : <p style={{ color: "#a99bb8", fontSize: 12 }}>No Match Points activity yet. Your match results, rewards, and redemptions will appear here.</p>}
               </div>
             </div>
           ) : active === "Tournaments" ? <div className="empty-panel"><Trophy size={28}/><h3>Tournament hub is being built</h3><p>Brackets, registration, scheduling and results are planned for the next milestone.</p></div> :
