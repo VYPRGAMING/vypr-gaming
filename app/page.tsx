@@ -650,6 +650,18 @@ const [username, setUsername] = useState("");
     }
   }
 
+  async function updateCashWagerFeature(enabled: boolean) {
+    if (!isAdmin) return;
+    const confirmed = window.confirm(enabled
+      ? "Enable the VYPR cash-wager option? Stripe server configuration must also be enabled separately."
+      : "Disable new cash challenges? Existing held matches will still need settlement or refunds.");
+    if (!confirmed) return;
+    const { error } = await supabase.rpc("admin_set_cash_wagers_enabled", { p_enabled: enabled });
+    if (error) { setNotice("Could not update cash wager availability: " + error.message); return; }
+    setCashWagerFeatureEnabled(enabled);
+    setNotice(enabled ? "Cash wager challenge creation enabled. Payment endpoints still require their separate server-side setting." : "New cash wager challenges are disabled.");
+  }
+
   async function saveHolidaySettings(next: {enabled:boolean;effect:"christmas"|"new_year"}) {
     if (!player?.id || !isAdmin) return;
     setHolidaySaving(true);
@@ -1044,6 +1056,11 @@ const [username, setUsername] = useState("");
                 </div>
                 <div className="season-actions"><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => previewHolidayEffect(holidaySettings.effect)}>Preview effect</button><button type="button" className="outline-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:false})}>Turn off effects</button><button type="button" className="primary-btn" disabled={holidayLoading || holidaySaving} onClick={() => saveHolidaySettings({...holidaySettings,enabled:true})}>{holidaySaving ? "Saving..." : "Save & activate"}</button></div>
                 <small className="season-footnote">{holidayLoading ? "Loading current setting..." : "Changes apply to signed-in players in real time. Preview runs for 8 seconds and does not change the saved site-wide setting."}</small>
+              </section>
+              <section className="admin-season-panel">
+                <div className="admin-season-head"><div><div className="eyebrow">CASH WAGER CONTROLS</div><h3>Wallet-funded private wagers</h3><p>Database gate only. Stripe payment routes remain disabled until their server-side test configuration is set.</p></div><span className={cashWagerFeatureEnabled ? "season-status on" : "season-status"}>{cashWagerFeatureEnabled ? "AVAILABLE" : "OFF"}</span></div>
+                <div className="season-actions"><button type="button" className={cashWagerFeatureEnabled ? "outline-btn" : "primary-btn"} onClick={() => updateCashWagerFeature(!cashWagerFeatureEnabled)}>{cashWagerFeatureEnabled ? "Disable cash challenges" : "Enable cash challenges"}</button></div>
+                <small className="season-footnote">Cash stakes are limited to $50 per player. Team cash wagers are not included in this first release.</small>
               </section>
               <div style={{ padding: 20, borderBottom: "1px solid #342544" }}>
                 <div className="eyebrow"><Bell size={14}/> ADMIN PUBLISHING</div>
