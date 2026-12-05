@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
       });
     } catch (stripeError: any) {
       const status = Number(stripeError?.status || 0);
-      if (status >= 400 && status < 500 && status !== 429) {
+      if (status >= 400 && status < 500 && status !== 429 && status !== 409 && stripeError?.code !== "idempotency_key_in_use") {
         await context.admin.rpc("vypr_wallet_fail_withdrawal", {
           p_wallet_transaction_id: transactionId,
           p_reason: stripeError?.code || "stripe_transfer_rejected",
