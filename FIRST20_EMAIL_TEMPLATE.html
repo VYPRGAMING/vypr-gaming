@@ -1,7 +1,7 @@
 <h2>Welcome to VYPR Gaming</h2>
 <p>Confirm your email address to finish creating your account.</p>
 <p><a href="{{ .ConfirmationURL }}">Confirm my email address</a></p>
-{{ if eq .Data.first20_code "FIRST20" }}
+{{ if .Data.first20_claim_number }}
 <hr>
 <h2>Your VYPR FIRST20 reward</h2>
 <p>You are one of the first 20 eligible new VYPR players. You have a one-time reward of <strong>150 VYPR Rewards Points</strong>.</p>
