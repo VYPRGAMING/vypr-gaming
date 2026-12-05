@@ -166,7 +166,7 @@ export default function LoginPage() {
           });
           if (codeError) { setMessage(codeError.message); router.push('/'); router.refresh(); return; }
           setMessage(codeResult?.reward_type === "first20_rewards"
-            ? "Founding-member reward redeemed! 150 Rewards Points have been added."
+            ? "Founding-member reward redeemed! 150 Match Points have been added."
             : "Your eligible offer has been applied.");
         }
         router.push("/?vypr-entry=1");
