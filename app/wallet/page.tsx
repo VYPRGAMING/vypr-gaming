@@ -103,8 +103,8 @@ export default function WalletPage() {
 
   async function startDeposit() {
     const amountCents = amountToCents(depositAmount);
-    if (!Number.isSafeInteger(amountCents) || amountCents < 500 || amountCents > 50000) {
-      setNotice("Deposits must be between $5.00 and $500.00.");
+    if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > 50000) {
+      setNotice("Deposits must be between $1.00 and $500.00.");
       return;
     }
     setBusy("deposit");
@@ -235,13 +235,13 @@ export default function WalletPage() {
           <p style={{ color: "#a99bb8", fontSize: 12 }}>Deposits are credited only after Stripe confirms the payment. Card details are entered on Stripe's secure checkout page.</p>
           <div style={{ display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap" }}>
             <label style={{ flex: "1 1 180px", fontSize: 12 }}>Deposit amount (USD)
-              <input style={fieldStyle} type="number" min="5" max="500" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)}/>
+              <input style={fieldStyle} type="number" min="1" max="500" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)}/>
             </label>
             <button style={buttonStyle} disabled={busy !== ""} onClick={startDeposit}>
               <ArrowDownToLine size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>{busy === "deposit" ? "Opening Stripe..." : "Add funds"}
             </button>
           </div>
-          <p style={{ color: "#8f819d", fontSize: 10, marginBottom: 0 }}>Current deposit range: $5.00–$500.00 per checkout.</p>
+          <p style={{ color: "#8f819d", fontSize: 10, marginBottom: 0 }}>Current deposit range: $1.00–$500.00 per checkout.</p>
         </section>
 
         <section style={{ ...cardStyle, marginTop: 14 }}>
