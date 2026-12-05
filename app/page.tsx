@@ -1314,7 +1314,7 @@ const [username, setUsername] = useState("");
                      <button className="primary-btn" disabled={reportBusyId === challenge.id} onClick={() => submitChallengeReport(challenge)}>{reportBusyId === challenge.id ? "Submitting..." : "Submit result"}</button>
                      <button className="outline-btn" onClick={() => setSelectedReportChallenge(null)}>Cancel</button>
                    </div>
-                   <p style={{ fontSize: 12, color: "#b7a9c4", marginTop: 10 }}>Your opponent must submit a report too. If both reports agree, the result moves to verification; disagreements go to administrator review. Live publisher match feeds are not connected yet, so these reports are not automatically verified from game servers. Points are not paid out by this form.</p>
+                   <p style={{ fontSize: 12, color: "#b7a9c4", marginTop: 10 }}>Your opponent must submit a report too. If both reports agree, cash wagers credit the winner VYPR Wallet after the 5% platform fee; disagreements go to administrator review. Live publisher match feeds are not connected, so results are based on player reports and VYPR review rather than automatic game-server verification. Match Points continue using their existing settlement flow.</p>
                  </div>}
                  {otherReport && <span className="challenge-wait">Opponent submitted a result</span>}
                </div>;
