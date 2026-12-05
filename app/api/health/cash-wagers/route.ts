@@ -40,10 +40,8 @@ export async function GET() {
       databaseWagersEnabled = data?.enabled === true;
       if (error) {
         databaseErrorCode = error.code || "query_failed";
-        databaseErrorStatus = Number(error.status || 0) || null;
         console.error("VYPR cash readiness database check failed", {
           code: databaseErrorCode,
-          status: databaseErrorStatus,
         });
       } else if (!data) {
         databaseErrorCode = "settings_row_missing";
