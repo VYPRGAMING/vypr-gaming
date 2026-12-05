@@ -101,9 +101,9 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select coalesce((select enabled from public.vypr_cash_wager_settings where singleton=true),false);
-$;
+$$;
 revoke all on function public.get_cash_wagers_enabled() from public, anon;
 grant execute on function public.get_cash_wagers_enabled() to authenticated;
 
@@ -112,7 +112,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if auth.uid() is null or not public.is_vypr_admin() then
     raise exception 'Administrator permission required.';
@@ -122,7 +122,7 @@ begin
   where singleton=true;
   return true;
 end;
-$;
+$$;
 revoke all on function public.admin_set_cash_wagers_enabled(boolean) from public, anon;
 grant execute on function public.admin_set_cash_wagers_enabled(boolean) to authenticated;
 
@@ -484,7 +484,7 @@ create or replace function public.create_cash_vypr_team_challenge(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_challenge_id uuid;
   v_opponent_captain uuid;
@@ -586,7 +586,7 @@ begin
 
   return v_challenge_id;
 end;
-$;
+$$;
 revoke all on function public.create_cash_vypr_team_challenge(uuid,uuid,text,text,integer,text) from public, anon;
 grant execute on function public.create_cash_vypr_team_challenge(uuid,uuid,text,text,integer,text) to authenticated;
 
@@ -595,7 +595,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   c public.private_challenges%rowtype;
   w public.vypr_cash_wagers%rowtype;
@@ -674,7 +674,7 @@ begin
   update public.private_challenges set status='accepted',accepted_at=now() where id=p_challenge_id;
   return true;
 end;
-$;
+$$;
 revoke all on function public.accept_cash_team_private_challenge(uuid) from public, anon;
 grant execute on function public.accept_cash_team_private_challenge(uuid) to authenticated;
 
@@ -683,7 +683,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   c public.private_challenges%rowtype;
   t record;
@@ -721,7 +721,7 @@ begin
   update public.private_challenges set status='declined' where id=p_challenge_id;
   return true;
 end;
-$;
+$$;
 revoke all on function public.decline_cash_team_private_challenge(uuid) from public, anon;
 grant execute on function public.decline_cash_team_private_challenge(uuid) to authenticated;
 
