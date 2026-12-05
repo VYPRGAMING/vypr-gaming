@@ -57,7 +57,7 @@ export default function WalletPage() {
       window.location.href = "/login";
       return;
     }
-    const [a, t, c] = await Promise.all([
+    const [a, t, c, pending] = await Promise.all([
       supabase.from("vypr_wallet_accounts")
         .select("available_balance_cents,held_balance_cents,kyc_status,withdrawals_enabled,debt_balance_cents,risk_status")
         .eq("user_id", auth.user.id).maybeSingle(),
@@ -67,13 +67,16 @@ export default function WalletPage() {
       supabase.from("vypr_stripe_connect_accounts")
         .select("account_status,transfer_capability_status")
         .eq("user_id", auth.user.id).maybeSingle(),
+      supabase.from("vypr_wallet_transactions")
+        .select("id").eq("user_id", auth.user.id)
+        .eq("transaction_type", "withdrawal").eq("status", "held").limit(1),
     ]);
-    if (a.error || t.error) {
-      setNotice(a.error?.message || t.error?.message || "Wallet unavailable.");
+    if (a.error || t.error || pending.error) {
+      setNotice(a.error?.message || t.error?.message || pending.error?.message || "Wallet unavailable.");
     }
     setAccount(a.data as Account | null);
     setTx((t.data || []) as Tx[]);
-    setHasPendingWithdrawal((t.data || []).some((item: any) => item.transaction_type === "withdrawal" && item.status === "held"));
+    setHasPendingWithdrawal((pending.data || []).length > 0);
     setConnect(c.data as Connect | null);
     setLoading(false);
   }, [supabase]);
