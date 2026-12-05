@@ -41,8 +41,8 @@ export function cashWagersEnabled() {
   return process.env.CASH_WAGERS_ENABLED === "true";
 }
 
-export function getCashStripeSecret() {
-  if (!cashWagersEnabled()) return null;
+export function getCashStripeSecret(requireEnabled = true) {
+  if (requireEnabled && !cashWagersEnabled()) return null;
   const secret = process.env.STRIPE_CASH_SECRET_KEY;
   if (!secret) return null;
 
