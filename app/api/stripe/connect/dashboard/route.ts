@@ -7,7 +7,7 @@ export async function POST(_request: NextRequest) {
   try {
     if (!cashWagersEnabled()) return NextResponse.json({ error: "Stripe payout access is not enabled yet." }, { status: 503 });
     const secret = getCashStripeSecret();
-    if (!secret) return NextResponse.json({ error: "Stripe test-mode Connect is not configured." }, { status: 503 });
+    if (!secret) return NextResponse.json({ error: "Stripe Connect is not configured. VYPR needs its dedicated live Stripe cash key before payout access can start." }, { status: 503 });
     const context = await getCashWagerContext();
     if (!context) return NextResponse.json({ error: "Sign in to open your payout dashboard." }, { status: 401 });
 
