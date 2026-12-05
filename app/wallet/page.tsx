@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, LockKeyhole, Wallet as WalletIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -26,14 +27,14 @@ type Connect = {
   transfer_capability_status: string;
 };
 
-const cardStyle: React.CSSProperties = {
+const cardStyle: CSSProperties = {
   background: "#15111f", border: "1px solid #342544", borderRadius: 14, padding: 20,
 };
-const fieldStyle: React.CSSProperties = {
+const fieldStyle: CSSProperties = {
   width: "100%", boxSizing: "border-box", marginTop: 7, padding: 12,
   borderRadius: 8, border: "1px solid #49365f", background: "#090811", color: "white",
 };
-const buttonStyle: React.CSSProperties = {
+const buttonStyle: CSSProperties = {
   border: 0, borderRadius: 9, background: "linear-gradient(135deg,#8547e8,#a85ee8)",
   color: "white", padding: "12px 16px", fontWeight: 800, cursor: "pointer",
 };
