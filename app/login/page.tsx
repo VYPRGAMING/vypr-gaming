@@ -132,7 +132,7 @@ export default function LoginPage() {
             emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: {
               username: username.trim(),
-              special_reward_code: specialCode.trim().toUpperCase(),
+              
             },
           },
         });
@@ -166,7 +166,7 @@ export default function LoginPage() {
           });
           if (codeError) { setMessage(codeError.message); router.push('/'); router.refresh(); return; }
           setMessage(codeResult?.reward_type === "first20_rewards"
-            ? "FIRST20 redeemed! 150 Rewards Points have been added."
+            ? "Founding-member reward redeemed! 150 Rewards Points have been added."
             : "Your eligible offer has been applied.");
         }
         router.push("/?vypr-entry=1");
@@ -256,20 +256,22 @@ export default function LoginPage() {
             </button>
           )}
 
-          <label style={{ display: "block", marginBottom: 18 }}>
-            Redeem code (optional)
-            <input
-              value={specialCode}
-              onChange={e => setSpecialCode(e.target.value.toUpperCase())}
-              placeholder="Enter promotional code"
-              autoCapitalize="characters"
-              maxLength={32}
-              style={inputStyle}
-            />
-            <span style={{ display: "block", color: "#aaa2b8", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
-              Have a promotional code? Enter it here to claim any eligible offer.
-            </span>
-          </label>
+          {mode === "login" && (
+            <label style={{ display: "block", marginBottom: 18 }}>
+              Redeem code (optional)
+              <input
+                value={specialCode}
+                onChange={e => setSpecialCode(e.target.value.toUpperCase())}
+                placeholder="Enter promotional code"
+                autoCapitalize="characters"
+                maxLength={32}
+                style={inputStyle}
+              />
+              <span style={{ display: "block", color: "#aaa2b8", fontSize: 11, marginTop: 6, lineHeight: 1.45 }}>
+                Have a promotional code? Enter it here to claim an eligible offer.
+              </span>
+            </label>
+          )}
 
           <button disabled={loading} type="submit" style={{
             width: "100%",
