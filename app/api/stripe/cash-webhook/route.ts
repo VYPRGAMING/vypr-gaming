@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
     } else if (type === "charge.dispute.created") {
       const paymentIntentId = objectId(object.payment_intent);
       if (paymentIntentId) {
-        const { error } = await admin.rpc("vypr_wallet_record_dispute", {
+        const { data, error } = await admin.rpc("vypr_wallet_record_dispute", {
           p_stripe_dispute_id: object.id,
           p_payment_intent_id: paymentIntentId,
           p_amount_cents: Number(object.amount || 0),
