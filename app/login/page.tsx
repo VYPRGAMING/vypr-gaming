@@ -183,6 +183,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,360px),1fr))",gap:36,alignItems:"center",width:"100%",maxWidth:1040,position:"relative",zIndex:1}}>
       <section className="auth-card">
         <div className="auth-brand"><span>VYPR <em>GAMING</em></span></div>
 
@@ -368,6 +369,17 @@ export default function LoginPage() {
           </button>
         </p>
       </section>
+      <section style={{maxWidth:520,padding:"18px 8px",color:"#f7f2ff"}}>
+        <div style={{color:"#c69aff",fontSize:11,fontWeight:900,letterSpacing:4,marginBottom:14}}>WELCOME TO THE ARENA</div>
+        <h2 style={{fontSize:"clamp(38px,6vw,64px)",lineHeight:0.98,letterSpacing:-1,margin:"0 0 18px",fontWeight:950}}>FIND YOUR RIVAL.<br/>BUILD YOUR LEGACY.</h2>
+        <p style={{color:"#c8bdd7",fontSize:16,lineHeight:1.75,maxWidth:470}}>VYPR brings competitive players together. Challenge a rival, build a squad, join tournaments, share results, and climb the leaderboard.</p>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,margin:"26px 0"}}>
+          {[["01","PLAYER CHALLENGES","Set up free or Match Points matches with other players."],["02","TEAMS & COMMUNITY","Find teammates, recruit players, and connect."],["03","TOURNAMENTS","Register, follow brackets, and report results."],["04","MATCH POINTS","Earn and use VYPR points for eligible platform rewards."]].map(([n,title,body])=><div key={n} style={{padding:14,borderRadius:12,border:"1px solid #52396e",background:"#110b1dcc"}}><div style={{color:"#bb8bff",fontSize:10,fontWeight:900,letterSpacing:2}}>{n}</div><b style={{display:"block",fontSize:12,letterSpacing:1,margin:"8px 0"}}>{title}</b><p style={{fontSize:12,lineHeight:1.55,color:"#bcb0cb",margin:0}}>{body}</p></div>)}
+        </div>
+        <p style={{fontSize:11,lineHeight:1.6,color:"#9e91ad"}}>Free to join. Match Points are platform points, not cash. Real-money entries, wagers, and withdrawals are not currently enabled.</p>
+        <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:18,fontSize:12}}><a href="/rules" style={{color:"#c7a8ff"}}>Competition rules</a><a href="/terms" style={{color:"#c7a8ff"}}>Terms</a><a href="/privacy" style={{color:"#c7a8ff"}}>Privacy</a><a href="/refund-policy" style={{color:"#c7a8ff"}}>Refund policy</a></div>
+      </section>
+      </div>
     </main>
   );
 }
