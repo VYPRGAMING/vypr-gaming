@@ -20,6 +20,15 @@ export async function POST() {
     if (txError) throw new Error("Could not find your pending withdrawal.");
     if (!tx) return NextResponse.json({ success: true, message: "There is no pending withdrawal to reconcile." });
 
+    const { data: wallet, error: walletError } = await context.admin.from("vypr_wallet_accounts")
+      .select("kyc_status,withdrawals_enabled,risk_status,debt_balance_cents")
+      .eq("user_id", context.user.id).maybeSingle();
+    if (walletError) throw new Error("Could not verify wallet withdrawal eligibility.");
+    if (!wallet || wallet.kyc_status !== "verified" || !wallet.withdrawals_enabled
+      || wallet.risk_status !== "clear" || Number(wallet.debt_balance_cents || 0) > 0) {
+      return NextResponse.json({ error: "Wallet withdrawals are paused pending verification or risk review. The held amount has not been released." }, { status: 409 });
+    }
+
     const { data: connect, error: connectError } = await context.admin.from("vypr_stripe_connect_accounts")
       .select("stripe_account_id")
       .eq("user_id", context.user.id).maybeSingle();
