@@ -7,7 +7,7 @@ type VEvent = { id:string; title:string; description:string; game_title:string; 
 const input:React.CSSProperties={width:"100%",boxSizing:"border-box",padding:11,borderRadius:8,border:"1px solid #3a304b",background:"#100d18",color:"#fff"};
 const panel:React.CSSProperties={background:"#15111f",border:"1px solid #342544",borderRadius:14,padding:18};
 const eventMatchTypes: Record<string, string[]> = {
- "Call of Duty: Warzone": ["Solo (1v1)", "Duos (2v2)", "Trios (3v3)", "Quads (4v4)", "Custom"],
+ "Call of Duty: Warzone": ["Duos (1v1 competition)", "Quads (2v2 competition)", "Custom"],
  "Call of Duty: Modern Warfare III": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6", "Custom"],
  "Call of Duty: Black Ops 6": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6", "Custom"],
  "Call of Duty: Black Ops 7": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6", "Custom"],
@@ -67,7 +67,7 @@ export default function EventsPage(){
  <form onSubmit={publishEvent} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
  <label style={{fontSize:12}}>Event title<input required minLength={3} maxLength={120} style={input} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
  <label style={{fontSize:12}}>Game<select style={input} value={form.game} onChange={e=>setForm({...form,game:e.target.value,matchType:(eventMatchTypes[e.target.value]||["Custom"])[0]})}>{Object.keys(eventMatchTypes).map(g=><option key={g}>{g}</option>)}</select></label>
- <label style={{fontSize:12}}>Match type<select required style={input} value={form.matchType} onChange={e=>setForm({...form,matchType:e.target.value})}>{(eventMatchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
+ <label style={{fontSize:12}}>Match type<select required style={input} value={form.matchType} onChange={e=>setForm({...form,matchType:e.target.value})}>{(eventMatchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>{form.game==="Call of Duty: Warzone"&&<p style={{gridColumn:"1 / -1",color:"#b9a7cb",fontSize:11,margin:"-4px 0 0",lineHeight:1.6}}>Warzone format: Duos is a 1v1 competition; Quads is a 2v2 team competition. Higher kill count wins. A player/team eliminated first automatically loses. Each player gets one redeploy per round.</p>}
  <label style={{fontSize:12}}>Event type<select style={input} value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="tournament">Tournament</option><option value="daily_match">Daily match</option><option value="community">Community event</option><option value="special">Special event</option></select></label>
  <label style={{fontSize:12}}>Start date & time<input required type="datetime-local" style={input} value={form.starts} onChange={e=>setForm({...form,starts:e.target.value})}/></label>
  <label style={{fontSize:12}}>Entry type<select style={input} value={form.entry} onChange={e=>setForm({...form,entry:e.target.value})}><option value="free">Free entry</option><option value="match_points">Match Points entry</option></select></label>
