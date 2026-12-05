@@ -60,6 +60,7 @@ export function getCashStripeSecret(requireEnabled = true) {
     cashWagersEnabled: cashWagersEnabled(),
     liveEnabled: process.env.CASH_WAGERS_LIVE_ENABLED === "true",
     cashSecret: process.env.STRIPE_CASH_SECRET_KEY,
+    premiumSecret: process.env.STRIPE_SECRET_KEY,
     requireEnabled,
   });
 }
