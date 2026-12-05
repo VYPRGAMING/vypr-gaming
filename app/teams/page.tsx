@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 type Team = { id: string; name: string; tag: string | null; description: string | null; captain_id: string; is_recruiting: boolean; created_at: string };
 type Membership = { id: string; team_id: string; player_id: string; role: string; status: string; joined_at: string };
 type Profile = { id: string; username: string | null; display_name: string | null };
+type TeamChallenge = { id: string; challenger_id: string; challenged_player_id: string | null; challenger_team_id: string | null; challenged_team_id: string | null; game_title: string; game_mode: string | null; status: string; wager_points: number; wager_type: string; created_at: string };
+type TeamChallengeReport = { id: string; challenge_id: string; submitted_by: string; submitted_side: string; reported_winner: string; reported_score: string | null; evidence_url: string | null; notes: string | null };
 
 const fieldStyle: React.CSSProperties = { width: "100%", boxSizing: "border-box", marginTop: 6, padding: 11, borderRadius: 8, border: "1px solid #40334f", background: "#090811", color: "white" };
 
@@ -17,6 +19,11 @@ export default function TeamsPage() {
   const [user, setUser] = useState<any>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [teamChallenges, setTeamChallenges] = useState<TeamChallenge[]>([]);
+  const [challengeReports, setChallengeReports] = useState<Record<string, TeamChallengeReport[]>>({});
+  const [teamChallengeForm, setTeamChallengeForm] = useState({ challengerTeamId: "", challengedTeamId: "", gameTitle: "Call of Duty: Black Ops 7", gameMode: "Search and Destroy", rules: "" });
+  const [teamChallengeBusy, setTeamChallengeBusy] = useState("");
+  const [reportDrafts, setReportDrafts] = useState<Record<string, { winner: "challenger" | "challenged"; score: string; evidence: string; notes: string }>>({});
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -43,6 +50,26 @@ export default function TeamsPage() {
         (data || []).forEach((profile: Profile) => { names[profile.id] = profile.display_name || profile.username || "VYPR Player"; });
         setProfiles(names);
       }
+    }
+    const challengeResult = await supabase.from("private_challenges")
+      .select("id,challenger_id,challenged_player_id,challenger_team_id,challenged_team_id,game_title,game_mode,status,wager_points,wager_type,created_at")
+      .not("challenger_team_id", "is", null)
+      .order("created_at", { ascending: false });
+    if (challengeResult.error) setNotice("Couldn't load team challenges: " + challengeResult.error.message);
+    else {
+      const challengeRows = (challengeResult.data || []) as TeamChallenge[];
+      setTeamChallenges(challengeRows);
+      if (challengeRows.length) {
+        const reportResult = await supabase.from("challenge_reports")
+          .select("id,challenge_id,submitted_by,submitted_side,reported_winner,reported_score,evidence_url,notes")
+          .in("challenge_id", challengeRows.map(row => row.id));
+        if (reportResult.error) setNotice("Couldn't load team challenge reports: " + reportResult.error.message);
+        else {
+          const grouped: Record<string, TeamChallengeReport[]> = {};
+          ((reportResult.data || []) as TeamChallengeReport[]).forEach(report => { (grouped[report.challenge_id] ||= []).push(report); });
+          setChallengeReports(grouped);
+        }
+      } else setChallengeReports({});
     }
     setLoading(false);
   }
@@ -95,6 +122,63 @@ export default function TeamsPage() {
     else setNotice(approve ? "Player added to your team." : "Join request declined.");
     if (user) await load(user.id);
     setBusy("");
+  }
+
+  async function createTeamChallenge(event: FormEvent) {
+    event.preventDefault();
+    if (!teamChallengeForm.challengerTeamId || !teamChallengeForm.challengedTeamId) { setNotice("Choose your team and an opposing team."); return; }
+    setTeamChallengeBusy("create");
+    const { error } = await supabase.rpc("create_vypr_team_challenge", {
+      p_challenger_team_id: teamChallengeForm.challengerTeamId,
+      p_challenged_team_id: teamChallengeForm.challengedTeamId,
+      p_game_title: teamChallengeForm.gameTitle,
+      p_game_mode: teamChallengeForm.gameMode || null,
+      p_rules: teamChallengeForm.rules.trim() || null,
+    });
+    setTeamChallengeBusy("");
+    if (error) setNotice("Couldn't send team challenge: " + error.message);
+    else setNotice("Team challenge sent. The opposing captain can accept it from the Teams page.");
+    if (user) await load(user.id);
+  }
+
+  async function respondToTeamChallenge(challenge: TeamChallenge, accept: boolean) {
+    setTeamChallengeBusy(challenge.id);
+    const { error } = await supabase.rpc(accept ? "accept_private_challenge" : "decline_private_challenge", { p_challenge_id: challenge.id });
+    setTeamChallengeBusy("");
+    if (error) setNotice("Couldn't " + (accept ? "accept" : "decline") + " team challenge: " + error.message);
+    else setNotice(accept ? "Team challenge accepted. Play the match, then both captains report the result here." : "Team challenge declined.");
+    if (user) await load(user.id);
+  }
+
+  async function reportTeamChallenge(challenge: TeamChallenge) {
+    if (!user) return;
+    const draft = reportDrafts[challenge.id] || { winner: "challenger" as const, score: "", evidence: "", notes: "" };
+    setTeamChallengeBusy(challenge.id);
+    const { error } = await supabase.rpc("submit_challenge_result", {
+      p_challenge_id: challenge.id,
+      p_winner: draft.winner,
+      p_score: draft.score.trim() || null,
+      p_evidence_url: draft.evidence.trim() || null,
+      p_notes: draft.notes.trim() || null,
+    });
+    if (error) {
+      setNotice("Couldn't submit team result: " + error.message);
+      setTeamChallengeBusy("");
+      return;
+    }
+    const { data: reports, error: reportError } = await supabase.from("challenge_reports")
+      .select("id,challenge_id,submitted_by,submitted_side,reported_winner,reported_score,evidence_url,notes")
+      .eq("challenge_id", challenge.id);
+    if (!reportError && reports?.length === 2 && new Set(reports.map((row: any) => row.reported_winner)).size === 1) {
+      const winnerId = reports[0].reported_winner === "challenger" ? challenge.challenger_id : challenge.challenged_player_id;
+      if (winnerId) {
+        const { error: settleError } = await supabase.rpc("settle_private_challenge", { p_challenge_id: challenge.id, p_winner_id: winnerId });
+        if (settleError) setNotice("Result reports match, but settlement needs review: " + settleError.message);
+        else setNotice("Both captains agreed. The team challenge is complete.");
+      }
+    } else setNotice("Result submitted. Waiting for the opposing captain to confirm.");
+    setTeamChallengeBusy("");
+    await load(user.id);
   }
 
   async function leave(team: Team) {
@@ -150,7 +234,45 @@ export default function TeamsPage() {
               </article>;
             })}
           </div>}
-        <div style={{ marginTop: 30, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Team creation, join requests, captain approvals, and leaving a team are active. Team-versus-team challenges and tournament roster entry are still being finished.</div>
+        <section style={{ marginTop: 28, padding: 20, borderRadius: 14, background: "#13101d", border: "1px solid #493064" }}>
+          <div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>TEAM COMPETITION</div>
+          <h2 style={{ margin: "7px 0" }}>Team-versus-team challenges</h2>
+          <p style={{ color: "#aaa2b8", fontSize: 12, marginTop: 0 }}>Captains can challenge another VYPR team. Both captains confirm the result; disputed reports go to VYPR admin review. Team challenges are free in this release.</p>
+          {teams.some(team => team.captain_id === user?.id) ? <form onSubmit={createTeamChallenge} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
+            <label style={{ fontSize: 11 }}>Your team<select required value={teamChallengeForm.challengerTeamId || teams.find(team => team.captain_id === user?.id)?.id || ""} onChange={e=>setTeamChallengeForm(current=>({...current,challengerTeamId:e.target.value,challengedTeamId:""}))} style={fieldStyle}>{teams.filter(team=>team.captain_id===user?.id).map(team=><option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select></label>
+            <label style={{ fontSize: 11 }}>Opposing team<select required value={teamChallengeForm.challengedTeamId} onChange={e=>setTeamChallengeForm(current=>({...current,challengedTeamId:e.target.value}))} style={fieldStyle}><option value="">Choose opponent</option>{teams.filter(team=>team.id!==(teamChallengeForm.challengerTeamId || teams.find(item=>item.captain_id===user?.id)?.id)).map(team=><option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select></label>
+            <label style={{ fontSize: 11 }}>Game<input required maxLength={100} value={teamChallengeForm.gameTitle} onChange={e=>setTeamChallengeForm(current=>({...current,gameTitle:e.target.value}))} style={fieldStyle}/></label>
+            <label style={{ fontSize: 11 }}>Game mode<input maxLength={100} value={teamChallengeForm.gameMode} onChange={e=>setTeamChallengeForm(current=>({...current,gameMode:e.target.value}))} style={fieldStyle}/></label>
+            <label style={{ fontSize: 11, gridColumn: "1 / -1" }}>Rules / match details<textarea rows={2} maxLength={1000} value={teamChallengeForm.rules} onChange={e=>setTeamChallengeForm(current=>({...current,rules:e.target.value}))} style={fieldStyle}/></label>
+            <button disabled={teamChallengeBusy==="create" || teams.filter(team=>team.id!==(teamChallengeForm.challengerTeamId || teams.find(item=>item.captain_id===user?.id)?.id)).length===0} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 13, fontWeight: 800 }}>{teamChallengeBusy==="create" ? "Sending..." : "Send team challenge"}</button>
+          </form> : <p style={{ color: "#aaa2b8", fontSize: 12 }}>Create a team and become its captain to send team challenges.</p>}
+          {teamChallenges.length === 0 ? <p style={{ color: "#aaa2b8", fontSize: 12 }}>No team challenges yet. Challenge another squad to start one.</p> : <div style={{ display: "grid", gap: 12 }}>
+            {teamChallenges.map(challenge => {
+              const challengerTeam = teams.find(team=>team.id===challenge.challenger_team_id);
+              const challengedTeam = teams.find(team=>team.id===challenge.challenged_team_id);
+              const reports = challengeReports[challenge.id] || [];
+              const mySide = challenge.challenger_team_id && memberships.some(m=>m.team_id===challenge.challenger_team_id && m.player_id===user?.id && m.status==="active") ? "challenger" : challenge.challenged_team_id && memberships.some(m=>m.team_id===challenge.challenged_team_id && m.player_id===user?.id && m.status==="active") ? "challenged" : null;
+              const isMyCaptain = teams.some(team=>team.captain_id===user?.id && (team.id===challenge.challenger_team_id || team.id===challenge.challenged_team_id));
+              const myReport = mySide ? reports.some(report=>report.submitted_side===mySide) : false;
+              const draft = reportDrafts[challenge.id] || { winner: "challenger" as const, score: "", evidence: "", notes: "" };
+              return <article key={challenge.id} style={{ border: "1px solid #3b2c4d", borderRadius: 10, padding: 14, background: "#0d0a14" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><b>{challengerTeam?.name || "Challenger team"} vs {challengedTeam?.name || "Opponent team"}</b><div style={{ color: "#bca9d0", fontSize: 11, marginTop: 5 }}>{challenge.game_title}{challenge.game_mode ? " · "+challenge.game_mode : ""}</div></div><span style={{ color: "#d9c4ff", fontSize: 10, textTransform: "uppercase" }}>{challenge.status.replaceAll("_"," ")}</span></div>
+                {challenge.status==="pending" && challenge.challenged_player_id===user?.id && <div style={{ display: "flex", gap: 8, marginTop: 12 }}><button disabled={teamChallengeBusy===challenge.id} onClick={()=>respondToTeamChallenge(challenge,true)} style={{ background: "#1e4a32", color: "#a9e7bf", border: "1px solid #376b4d", borderRadius: 7, padding: "8px 12px" }}>Accept challenge</button><button disabled={teamChallengeBusy===challenge.id} onClick={()=>respondToTeamChallenge(challenge,false)} style={{ background: "#321a25", color: "#efb7c1", border: "1px solid #75404b", borderRadius: 7, padding: "8px 12px" }}>Decline</button></div>}
+                {reports.map(report=><div key={report.id} style={{ color: "#bca9d0", fontSize: 11, marginTop: 8 }}>Result from {report.submitted_side} captain: {report.reported_winner} won{report.reported_score ? " · "+report.reported_score : ""}</div>)}
+                {isMyCaptain && mySide && ["accepted","scheduled","in_progress","awaiting_confirmation"].includes(challenge.status) && !myReport && <div style={{ borderTop: "1px solid #342544", marginTop: 12, paddingTop: 12, display: "grid", gap: 8 }}>
+                  <label style={{ fontSize: 11 }}>Reported winner<select value={draft.winner} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,winner:e.target.value as "challenger"|"challenged"}}))} style={fieldStyle}><option value="challenger">{challengerTeam?.name || "Challenger team"}</option><option value="challenged">{challengedTeam?.name || "Opponent team"}</option></select></label>
+                  <label style={{ fontSize: 11 }}>Score (optional)<input value={draft.score} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,score:e.target.value}}))} style={fieldStyle}/></label>
+                  <label style={{ fontSize: 11 }}>Evidence link (optional)<input value={draft.evidence} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,evidence:e.target.value}}))} style={fieldStyle}/></label>
+                  <label style={{ fontSize: 11 }}>Notes (optional)<textarea rows={2} value={draft.notes} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,notes:e.target.value}}))} style={fieldStyle}/></label>
+                  <button disabled={teamChallengeBusy===challenge.id} onClick={()=>reportTeamChallenge(challenge)} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 11, fontWeight: 800 }}>{teamChallengeBusy===challenge.id ? "Submitting..." : "Submit team result"}</button>
+                </div>}
+                {isMyCaptain && mySide && ["accepted","scheduled","in_progress","awaiting_confirmation"].includes(challenge.status) && myReport && <p style={{ color: "#a9e7bf", fontSize: 11, marginBottom: 0 }}>Your captain result is submitted. Waiting for the opposing captain.</p>}
+              </article>;
+            })}
+          </div>}
+          <button onClick={()=>router.push("/tournaments")} style={{ marginTop: 16, background: "#241735", border: "1px solid #634986", borderRadius: 8, color: "#e1cff7", padding: "10px 13px" }}>Open Tournament Center & team roster registration</button>
+        </section>
+        <div style={{ marginTop: 18, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Team creation, join requests, captain approvals, team-versus-team challenges, result confirmation, and tournament roster registration are active.</div>
       </div>
     </main>
   );
