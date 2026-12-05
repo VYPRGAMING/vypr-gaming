@@ -28,6 +28,7 @@ type Tournament = {
 type Registration = { id: string; tournament_id: string; player_id: string | null; team_id: string | null; status: string };
 type TournamentMatch = { id: string; tournament_id: string; round_number: number; bracket_position: number; participant_one_id: string | null; participant_two_id: string | null; winner_registration_id: string | null; status: string; next_match_id: string | null };
 type MatchReport = { id: string; match_id: string; submitted_by: string; submitted_side: number; reported_winner_id: string; score_one: string | null; score_two: string | null; evidence_path: string | null };
+type CaptainTeam = { id: string; name: string; tag: string | null };
 
 const games = [
   "Call of Duty: Warzone", "Call of Duty: Modern Warfare III", "Call of Duty: Black Ops 6",
@@ -61,6 +62,8 @@ export default function TournamentsPage() {
   const [loading, setLoading] = useState(true);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [captainTeams, setCaptainTeams] = useState<CaptainTeam[]>([]);
+  const [selectedTeamByTournament, setSelectedTeamByTournament] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<TournamentMatch[]>([]);
   const [matchReports, setMatchReports] = useState<MatchReport[]>([]);
   const [reportingMatch, setReportingMatch] = useState("");
@@ -74,12 +77,13 @@ export default function TournamentsPage() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "", description: "", game: games[0], mode: modes[games[0]][0],
+    participantType: "solo" as "solo" | "team", teamSize: "5",
     format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "",
   });
 
   async function loadData(playerId: string) {
     setLoading(true);
-    const [tournamentResult, playerRegistrationResult, teamMembershipResult] = await Promise.all([
+    const [tournamentResult, playerRegistrationResult, teamMembershipResult, captainTeamResult] = await Promise.all([
       supabase.from("tournaments")
         .select("id,name,description,game_title,game_mode,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules")
         .neq("status", "draft")
@@ -88,11 +92,13 @@ export default function TournamentsPage() {
         .select("id,tournament_id,player_id,team_id,status")
         .eq("player_id", playerId),
       supabase.from("team_members").select("team_id").eq("player_id", playerId).eq("status", "active"),
+      supabase.from("teams").select("id,name,tag").eq("captain_id", playerId).order("created_at", { ascending: false }),
     ]);
     if (tournamentResult.error) setNotice("Couldn't load tournaments: " + tournamentResult.error.message);
     const tournamentRows = (tournamentResult.data || []) as Tournament[];
     setTournaments(tournamentRows);
     if (playerRegistrationResult.error) setNotice("Couldn't load your registrations: " + playerRegistrationResult.error.message);
+    setCaptainTeams((captainTeamResult.data || []) as CaptainTeam[]);
     const teamIds = (teamMembershipResult.data || []).map((row: any) => row.team_id);
     const teamRegistrationResult = teamIds.length
       ? await supabase.from("tournament_registrations").select("id,tournament_id,player_id,team_id,status").in("team_id", teamIds)
@@ -135,16 +141,16 @@ export default function TournamentsPage() {
     return () => { active = false; };
   }, [supabase, router]);
 
-  async function register(tournament: Tournament) {
+  async function register(tournament: Tournament, teamId: string | null = null) {
     if (!user) return;
     setBusyId(tournament.id);
     setNotice("");
     const { error } = await supabase.rpc("register_for_tournament", {
       p_tournament_id: tournament.id,
-      p_team_id: null,
+      p_team_id: teamId,
     });
     if (error) setNotice(error.message);
-    else setNotice("You're registered! Your tournament entry is saved.");
+    else setNotice(tournament.participant_type === "team" ? "Your team is registered and its active roster has been saved." : "You're registered! Your tournament entry is saved.");
     await loadData(user.id);
     setBusyId("");
   }
@@ -190,8 +196,8 @@ export default function TournamentsPage() {
       game_franchise: form.game,
       game_title: form.game,
       game_mode: form.mode,
-      participant_type: "solo",
-      team_size: null,
+      participant_type: form.participantType,
+      team_size: form.participantType === "team" ? Number(form.teamSize) : null,
       tournament_format: form.format,
       access_type: "free",
       entry_type: "free",
@@ -208,7 +214,7 @@ export default function TournamentsPage() {
     else {
       setNotice("Tournament created and published. Players can now register.");
       setShowCreate(false);
-      setForm({ name: "", description: "", game: games[0], mode: selectedModes[0], format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
+      setForm({ name: "", description: "", game: games[0], mode: selectedModes[0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
       await loadData(user.id);
     }
     setSaving(false);
@@ -241,17 +247,19 @@ export default function TournamentsPage() {
         {notice && <div role="status" style={{ background: "#211631", border: "1px solid #594077", borderRadius: 8, padding: 13, margin: "18px 0", color: "#e0cff7" }}>{notice}</div>}
 
         {showCreate && isAdmin && <form onSubmit={createTournament} style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
-          <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create a free solo tournament</h2>
+          <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create a free tournament</h2>
           <label style={{ fontSize: 12 }}>Tournament name<input required maxLength={80} value={form.name} onChange={e => setForm({...form,name:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:(modes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Game mode<select value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})} style={inputStyle}>{(modes[form.game] || ["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
+          <label style={{ fontSize: 12 }}>Tournament type<select value={form.participantType} onChange={e=>setForm({...form,participantType:e.target.value as "solo" | "team"})} style={inputStyle}><option value="solo">Solo / individual</option><option value="team">Team vs team</option></select></label>
+          {form.participantType === "team" && <label style={{ fontSize: 12 }}>Players per team<input required type="number" min="2" max="20" value={form.teamSize} onChange={e=>setForm({...form,teamSize:e.target.value})} style={inputStyle}/></label>}
           <label style={{ fontSize: 12 }}>Format<select value={form.format} onChange={e=>setForm({...form,format:e.target.value})} style={inputStyle}><option value="single_elimination">Single elimination</option></select></label>
-          <label style={{ fontSize: 12 }}>Maximum players<input required type="number" min="2" max="256" value={form.max} onChange={e=>setForm({...form,max:e.target.value})} style={inputStyle}/></label>
+          <label style={{ fontSize: 12 }}>Maximum {form.participantType === "team" ? "teams" : "players"}<input required type="number" min="2" max="256" value={form.max} onChange={e=>setForm({...form,max:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12 }}>Start date and time (optional)<input type="datetime-local" value={form.starts} onChange={e=>setForm({...form,starts:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12 }}>Registration closes (optional)<input type="datetime-local" value={form.registrationCloses} onChange={e=>setForm({...form,registrationCloses:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12, gridColumn: "1 / -1" }}>Short description<textarea maxLength={1000} rows={2} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12, gridColumn: "1 / -1" }}>Rules<textarea maxLength={3000} rows={3} value={form.rules} onChange={e=>setForm({...form,rules:e.target.value})} style={inputStyle}/></label>
-          <p style={{ gridColumn: "1 / -1", color: "#b9a7cb", fontSize: 11, margin: 0 }}>This first release creates free individual tournaments only. Paid entries, cash prizes, and team registration remain disabled.</p>
+          <p style={{ gridColumn: "1 / -1", color: "#b9a7cb", fontSize: 11, margin: 0 }}>Free solo and team tournaments are supported. Team entries are submitted by the captain and the active roster is saved with the entry. Paid entries and cash prizes remain disabled.</p>
           <button disabled={saving} type="submit" style={{ gridColumn: "1 / -1", border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 14, fontWeight: 800 }}>{saving ? "Creating..." : "Publish tournament"}</button>
         </form>}
 
@@ -261,7 +269,7 @@ export default function TournamentsPage() {
             {tournaments.map(t => {
               const mine = registrations.some(r => r.tournament_id === t.id && r.status === "confirmed");
               const count = registrations.filter(r => r.tournament_id === t.id && r.status === "confirmed").length;
-              const canJoin = t.status === "open" && t.entry_type === "free" && t.access_type === "free" && t.participant_type === "solo" && !mine;
+              const canJoin = t.status === "open" && t.entry_type === "free" && t.access_type === "free" && (t.participant_type === "solo" || captainTeams.length > 0) && !mine;
               return <article key={t.id} style={{ background: "#13101d", border: "1px solid #342544", borderRadius: 13, padding: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div><div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>{t.game_title.toUpperCase()} {t.game_mode ? " · " + t.game_mode.toUpperCase() : ""}</div><h2 style={{ margin: "8px 0", fontSize: 23 }}>{t.name}</h2><p style={{ margin: 0, color: "#aaa2b8", fontSize: 13 }}>{t.description || "A VYPR community competition."}</p></div>
@@ -269,12 +277,13 @@ export default function TournamentsPage() {
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 18, margin: "18px 0", color: "#c7b9d5", fontSize: 12 }}>
                   <span><CalendarDays size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{dateLabel(t.starts_at)}</span>
-                  <span><Users size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.max_participants || "Open"} player capacity</span>
+                  <span><Users size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.participant_type === "team" ? `${t.team_size || "?"} players per team · ${t.max_participants || "Open"} teams` : `${t.max_participants || "Open"} player capacity`}</span>
                   <span><Trophy size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.tournament_format.replace("_"," ")}</span>
                 </div>
                 {t.rules && <details style={{ color: "#bcb0c9", fontSize: 12, marginBottom: 14 }}><summary style={{ cursor: "pointer" }}>Tournament rules</summary><p style={{ whiteSpace: "pre-wrap" }}>{t.rules}</p></details>}
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   {mine ? <span style={{ color: "#8ee0b2", fontSize: 12 }}><CheckCircle2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }}/>You're registered</span> :
+                    canJoin && t.participant_type === "team" ? <><select value={selectedTeamByTournament[t.id] || ""} onChange={e => setSelectedTeamByTournament(current => ({...current,[t.id]:e.target.value}))} style={{ ...inputStyle, width: "auto", minWidth: 180, marginTop: 0 }}><option value="">Choose your team</option>{captainTeams.map(team => <option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select><button disabled={busyId === t.id || !selectedTeamByTournament[t.id]} onClick={() => register(t, selectedTeamByTournament[t.id])} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register team — Free"}</button></> :
                     canJoin ? <button disabled={busyId === t.id} onClick={() => register(t)} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register — Free"}</button> :
                     <span style={{ color: "#a99bb8", fontSize: 12 }}>{t.status === "open" ? "Registration unavailable for this tournament type" : "Registration is closed"}</span>}
                   {isAdmin && t.status === "open" && t.tournament_format === "single_elimination" && <button disabled={busyId === t.id} onClick={() => generateBracket(t)} style={{ border: "1px solid #634986", borderRadius: 8, background: "#241735", color: "#e1cff7", padding: "10px 13px" }}>{busyId === t.id ? "Working..." : "Generate bracket"}</button>}
