@@ -107,7 +107,7 @@ export default function InvitePage() {
             {redemptions.length ? redemptions.map(row => <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 0", borderBottom: "1px solid #292033", fontSize: 12 }}><span>Invite activated {new Date(row.started_at).toLocaleDateString()}</span><b style={{ color: "#aaa2b8" }}>Referral tracked · {row.status}</b></div>) : <p style={{ color: "#aaa2b8", fontSize: 12 }}>No one has redeemed your code yet. Share it with your friends.</p>}
           </section>
         </>}
-        <div style={{ marginTop: 28, padding: 14, borderRadius: 9, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}>Match Points are VYPR's internal challenge points. They are not cash, cannot be withdrawn, and are separate from VYPR Rewards Points.</div>
+        <div style={{ marginTop: 28, padding: 14, borderRadius: 9, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}>Match Points are VYPR's single points balance. They can be used for challenge stakes and eligible discounts, Premium rewards, and tournament-entry credits. They are not cash and cannot be withdrawn.</div>
       </div>
     </main>
   );
