@@ -64,6 +64,26 @@ create table if not exists public.vypr_cash_wagers (
   settled_at timestamptz
 );
 
+-- Snapshot every participant in a team cash wager. The snapshot, not a later
+-- editable team roster, determines who funded the pot and who can receive a split.
+create table if not exists public.vypr_cash_wager_roster (
+  challenge_id uuid not null references public.vypr_cash_wagers(challenge_id) on delete cascade,
+  team_id uuid not null references public.teams(id) on delete restrict,
+  player_id uuid not null references public.profiles(id) on delete restrict,
+  side text not null check (side in ('challenger','challenged')),
+  stake_cents integer not null check (stake_cents between 1 and 5000),
+  created_at timestamptz not null default now(),
+  primary key (challenge_id, player_id)
+);
+alter table public.vypr_cash_wager_roster enable row level security;
+drop policy if exists "Players view own cash wager roster" on public.vypr_cash_wager_roster;
+create policy "Players view own cash wager roster"
+  on public.vypr_cash_wager_roster for select to authenticated
+  using (player_id = (select auth.uid()) or public.is_vypr_admin());
+revoke insert, update, delete on public.vypr_cash_wager_roster from anon, authenticated;
+grant select on public.vypr_cash_wager_roster to authenticated;
+grant all on public.vypr_cash_wager_roster to service_role;
+
 create table if not exists public.vypr_cash_wager_settings (
   singleton boolean primary key default true check (singleton = true),
   enabled boolean not null default false,
@@ -372,8 +392,7 @@ $$;
 revoke all on function public.vypr_wallet_fail_withdrawal(uuid,text) from public, anon, authenticated;
 grant execute on function public.vypr_wallet_fail_withdrawal(uuid,text) to service_role;
 
--- 1v1 cash challenges only in the first release. Team cash pots need a separate
--- per-member split/rounding model and are intentionally not silently approximated.
+-- 1v1 and team-vs-team cash challenges share wallet-first funding and settlement.
 create or replace function public.create_cash_private_challenge(
   p_challenged_player_id uuid,
   p_game_title text,
@@ -451,6 +470,261 @@ $$;
 revoke all on function public.create_cash_private_challenge(uuid,text,text,integer,text) from public, anon;
 grant execute on function public.create_cash_private_challenge(uuid,text,text,integer,text) to authenticated;
 
+-- Team cash wagers use the same per-player $50 maximum as 1v1.
+-- Each active member funds their own stake. The winning roster splits the net
+-- winner pool evenly; leftover cents go to the first player IDs in stable order.
+create or replace function public.create_cash_vypr_team_challenge(
+  p_challenger_team_id uuid,
+  p_challenged_team_id uuid,
+  p_game_title text,
+  p_game_mode text default null,
+  p_cash_wager_cents integer default 0,
+  p_rules text default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_challenge_id uuid;
+  v_opponent_captain uuid;
+  v_team_size integer;
+  v_ready integer;
+  v_updated integer;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  if not public.get_cash_wagers_enabled() then raise exception 'Cash wagers are not enabled right now.'; end if;
+  if p_challenger_team_id is null or p_challenged_team_id is null
+     or p_challenger_team_id = p_challenged_team_id then
+    raise exception 'Choose two different teams.';
+  end if;
+  if p_cash_wager_cents is null or p_cash_wager_cents < 1 or p_cash_wager_cents > 5000 then
+    raise exception 'Cash wagers must be between $0.01 and $50.00 per player.';
+  end if;
+  if p_game_title is null or length(btrim(p_game_title)) = 0 then
+    raise exception 'A game title is required.';
+  end if;
+  if not exists(select 1 from public.teams where id=p_challenger_team_id and captain_id=auth.uid()) then
+    raise exception 'Only your team captain can send a team cash challenge.';
+  end if;
+  select captain_id into v_opponent_captain from public.teams where id=p_challenged_team_id;
+  if not found then raise exception 'The opposing team was not found.'; end if;
+  if v_opponent_captain=auth.uid() then raise exception 'You cannot challenge your own team.'; end if;
+
+  select count(*) into v_team_size from public.team_members
+  where team_id=p_challenger_team_id and status='active';
+  if v_team_size < 1 then raise exception 'Your team needs an active roster.'; end if;
+  if v_team_size <> (select count(*) from public.team_members where team_id=p_challenged_team_id and status='active') then
+    raise exception 'Cash team challenges require equal active roster sizes.';
+  end if;
+
+  insert into public.vypr_wallet_accounts(user_id)
+  select tm.player_id from public.team_members tm
+  where tm.status='active' and tm.team_id in (p_challenger_team_id,p_challenged_team_id)
+  on conflict (user_id) do nothing;
+
+  perform 1 from public.vypr_wallet_accounts a
+  join public.team_members tm on tm.player_id=a.user_id
+  where tm.team_id=p_challenger_team_id and tm.status='active'
+  order by a.user_id for update of a;
+
+  select count(*) into v_ready
+  from public.team_members tm
+  join public.vypr_wallet_accounts a on a.user_id=tm.player_id
+  where tm.team_id=p_challenger_team_id and tm.status='active'
+    and a.available_balance_cents >= p_cash_wager_cents
+    and a.risk_status='clear' and a.debt_balance_cents=0;
+  if v_ready <> v_team_size then
+    raise exception 'Every member of your team needs at least the stake available in VYPR Wallet and a clear wallet status.';
+  end if;
+
+  insert into public.private_challenges(
+    challenger_id, challenged_player_id, challenger_team_id, challenged_team_id,
+    game_title, game_mode, match_format, wager_points, wager_type,
+    cash_wager_cents, status, rules
+  ) values (
+    auth.uid(), v_opponent_captain, p_challenger_team_id, p_challenged_team_id,
+    btrim(p_game_title), nullif(btrim(p_game_mode),''), 'team_vs_team', 0, 'cash',
+    p_cash_wager_cents, 'pending', nullif(btrim(p_rules),'')
+  ) returning id into v_challenge_id;
+
+  insert into public.vypr_cash_wagers(
+    challenge_id, challenger_id, challenged_player_id, stake_cents,
+    gross_pot_cents, status
+  ) values (
+    v_challenge_id, auth.uid(), v_opponent_captain, p_cash_wager_cents,
+    p_cash_wager_cents * v_team_size * 2, 'pending_acceptance'
+  );
+
+  insert into public.vypr_cash_wager_roster(challenge_id,team_id,player_id,side,stake_cents)
+  select v_challenge_id,tm.team_id,tm.player_id,
+    case when tm.team_id=p_challenger_team_id then 'challenger' else 'challenged' end,
+    p_cash_wager_cents
+  from public.team_members tm
+  where tm.status='active' and tm.team_id in (p_challenger_team_id,p_challenged_team_id);
+
+  update public.vypr_wallet_accounts a
+  set available_balance_cents=a.available_balance_cents-p_cash_wager_cents,
+      held_balance_cents=a.held_balance_cents+p_cash_wager_cents,
+      updated_at=now()
+  from public.team_members tm
+  where tm.team_id=p_challenger_team_id and tm.status='active'
+    and tm.player_id=a.user_id and a.available_balance_cents>=p_cash_wager_cents;
+  get diagnostics v_updated=row_count;
+  if v_updated <> v_team_size then raise exception 'Could not reserve every challenger team member stake.'; end if;
+
+  insert into public.vypr_wallet_transactions(
+    user_id,transaction_type,amount_cents,status,provider,provider_reference,
+    idempotency_key,description,metadata
+  )
+  select tm.player_id,'wager_hold',-p_cash_wager_cents,'held','vypr',v_challenge_id::text,
+    'cash-wager:'||v_challenge_id::text||':'||tm.player_id::text,
+    'Cash wager held for team challenge',
+    jsonb_build_object('challenge_id',v_challenge_id,'side','challenger','team_id',p_challenger_team_id)
+  from public.team_members tm
+  where tm.team_id=p_challenger_team_id and tm.status='active';
+
+  return v_challenge_id;
+end;
+$;
+revoke all on function public.create_cash_vypr_team_challenge(uuid,uuid,text,text,integer,text) from public, anon;
+grant execute on function public.create_cash_vypr_team_challenge(uuid,uuid,text,text,integer,text) to authenticated;
+
+create or replace function public.accept_cash_team_private_challenge(p_challenge_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  c public.private_challenges%rowtype;
+  w public.vypr_cash_wagers%rowtype;
+  v_team_size integer;
+  v_current_size integer;
+  v_ready integer;
+  v_updated integer;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  if not public.get_cash_wagers_enabled() then raise exception 'Cash wagers are not enabled right now.'; end if;
+  select * into c from public.private_challenges where id=p_challenge_id for update;
+  if not found then raise exception 'Challenge not found.'; end if;
+  if c.wager_type<>'cash' or c.match_format<>'team_vs_team' then raise exception 'Not a team cash challenge.'; end if;
+  if c.challenged_player_id is distinct from auth.uid() then raise exception 'Only the opposing team captain can accept.'; end if;
+  if c.status<>'pending' then raise exception 'This challenge is no longer available.'; end if;
+  select * into w from public.vypr_cash_wagers where challenge_id=p_challenge_id for update;
+  if not found or w.status<>'pending_acceptance' then raise exception 'Cash wager is not available.'; end if;
+
+  select count(*) into v_team_size from public.vypr_cash_wager_roster
+  where challenge_id=p_challenge_id and side='challenged';
+  select count(*) into v_current_size from public.team_members
+  where team_id=c.challenged_team_id and status='active';
+  if v_team_size<1 or v_current_size<>v_team_size
+     or exists (
+       select 1 from public.team_members tm
+       where tm.team_id=c.challenged_team_id and tm.status='active'
+         and not exists(select 1 from public.vypr_cash_wager_roster r
+           where r.challenge_id=p_challenge_id and r.player_id=tm.player_id and r.side='challenged')
+     )
+     or exists (
+       select 1 from public.vypr_cash_wager_roster r
+       where r.challenge_id=p_challenge_id and r.side='challenged'
+         and not exists(select 1 from public.team_members tm
+           where tm.team_id=c.challenged_team_id and tm.player_id=r.player_id and tm.status='active')
+     ) then
+    raise exception 'Your active team roster changed after the challenge was sent. Ask the challenger to resend it.';
+  end if;
+
+  perform 1 from public.vypr_wallet_accounts a
+  join public.vypr_cash_wager_roster r on r.player_id=a.user_id
+  where r.challenge_id=p_challenge_id and r.side='challenged'
+  order by a.user_id for update of a;
+
+  select count(*) into v_ready
+  from public.vypr_cash_wager_roster r
+  join public.vypr_wallet_accounts a on a.user_id=r.player_id
+  where r.challenge_id=p_challenge_id and r.side='challenged'
+    and a.available_balance_cents>=r.stake_cents
+    and a.risk_status='clear' and a.debt_balance_cents=0;
+  if v_ready<>v_team_size then
+    raise exception 'Every active player on your team needs enough available VYPR Wallet funds and a clear wallet status.';
+  end if;
+
+  update public.vypr_wallet_accounts a
+  set available_balance_cents=a.available_balance_cents-r.stake_cents,
+      held_balance_cents=a.held_balance_cents+r.stake_cents,
+      updated_at=now()
+  from public.vypr_cash_wager_roster r
+  where r.challenge_id=p_challenge_id and r.side='challenged'
+    and r.player_id=a.user_id and a.available_balance_cents>=r.stake_cents;
+  get diagnostics v_updated=row_count;
+  if v_updated<>v_team_size then raise exception 'Could not reserve every opposing team member stake.'; end if;
+
+  insert into public.vypr_wallet_transactions(
+    user_id,transaction_type,amount_cents,status,provider,provider_reference,
+    idempotency_key,description,metadata
+  )
+  select r.player_id,'wager_hold',-r.stake_cents,'held','vypr',p_challenge_id::text,
+    'cash-wager:'||p_challenge_id::text||':'||r.player_id::text,
+    'Cash wager held for accepted team challenge',
+    jsonb_build_object('challenge_id',p_challenge_id,'side','challenged','team_id',r.team_id)
+  from public.vypr_cash_wager_roster r
+  where r.challenge_id=p_challenge_id and r.side='challenged';
+
+  update public.vypr_cash_wagers set status='active' where challenge_id=p_challenge_id;
+  update public.private_challenges set status='accepted',accepted_at=now() where id=p_challenge_id;
+  return true;
+end;
+$;
+revoke all on function public.accept_cash_team_private_challenge(uuid) from public, anon;
+grant execute on function public.accept_cash_team_private_challenge(uuid) to authenticated;
+
+create or replace function public.decline_cash_team_private_challenge(p_challenge_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  c public.private_challenges%rowtype;
+  t record;
+begin
+  if auth.uid() is null then raise exception 'You must be logged in.'; end if;
+  select * into c from public.private_challenges where id=p_challenge_id for update;
+  if not found or c.wager_type<>'cash' or c.match_format<>'team_vs_team'
+     or c.challenged_player_id is distinct from auth.uid() or c.status<>'pending' then
+    raise exception 'This team cash challenge cannot be declined.';
+  end if;
+  for t in
+    select * from public.vypr_wallet_transactions
+    where provider_reference=p_challenge_id::text and transaction_type='wager_hold'
+      and status='held'
+    order by user_id for update
+  loop
+    update public.vypr_wallet_accounts
+    set held_balance_cents=held_balance_cents-abs(t.amount_cents),
+        available_balance_cents=available_balance_cents+abs(t.amount_cents),
+        updated_at=now()
+    where user_id=t.user_id and held_balance_cents>=abs(t.amount_cents);
+    if not found then raise exception 'A team wallet hold could not be verified; support review required.'; end if;
+    update public.vypr_wallet_transactions set status='reversed' where id=t.id;
+    insert into public.vypr_wallet_transactions(
+      user_id,transaction_type,amount_cents,status,provider,provider_reference,
+      idempotency_key,description,metadata
+    ) values (
+      t.user_id,'refund',abs(t.amount_cents),'posted','vypr',p_challenge_id::text,
+      'cash-wager-decline-refund:'||p_challenge_id::text||':'||t.user_id::text,
+      'Team cash wager refunded after challenge decline',
+      jsonb_build_object('challenge_id',p_challenge_id)
+    );
+  end loop;
+  update public.vypr_cash_wagers set status='refunded' where challenge_id=p_challenge_id;
+  update public.private_challenges set status='declined' where id=p_challenge_id;
+  return true;
+end;
+$;
+revoke all on function public.decline_cash_team_private_challenge(uuid) from public, anon;
+grant execute on function public.decline_cash_team_private_challenge(uuid) to authenticated;
+
 create or replace function public.accept_cash_private_challenge(p_challenge_id uuid)
 returns boolean
 language plpgsql
@@ -463,7 +737,10 @@ begin
   if not public.get_cash_wagers_enabled() then raise exception 'Cash wagers are not enabled right now.'; end if;
   select * into c from public.private_challenges where id=p_challenge_id for update;
   if not found then raise exception 'Challenge not found.'; end if;
-  if c.wager_type <> 'cash' or c.match_format <> '1v1' then raise exception 'Not a supported cash challenge.'; end if;
+  if c.match_format='team_vs_team' then
+    return public.accept_cash_team_private_challenge(p_challenge_id);
+  end if;
+  if c.wager_type <> 'cash' or c.match_format not in ('1v1','team_vs_team') then raise exception 'Not a supported cash challenge.'; end if;
   if c.challenged_player_id is distinct from auth.uid() then raise exception 'You are not the invited opponent.'; end if;
   if c.status <> 'pending' then raise exception 'This challenge is no longer available.'; end if;
   select * into w from public.vypr_cash_wagers where challenge_id=p_challenge_id for update;
@@ -513,6 +790,9 @@ begin
   if auth.uid() is null then raise exception 'You must be logged in.'; end if;
   select * into c from public.private_challenges where id=p_challenge_id for update;
   if not found then raise exception 'Challenge not found.'; end if;
+  if c.match_format='team_vs_team' then
+    return public.decline_cash_team_private_challenge(p_challenge_id);
+  end if;
   if c.wager_type <> 'cash' or c.challenged_player_id is distinct from auth.uid() or c.status <> 'pending' then
     raise exception 'This cash challenge cannot be declined.';
   end if;
@@ -570,6 +850,12 @@ declare
   v_fee integer;
   v_pool integer;
   v_updated integer;
+  v_team_id uuid;
+  v_team_size integer;
+  v_pool_per_player integer;
+  v_remainder integer;
+  v_index integer;
+  v_member record;
 begin
   if auth.uid() is null then raise exception 'You must be logged in.'; end if;
   select * into c from public.private_challenges where id=p_challenge_id for update;
@@ -606,6 +892,87 @@ begin
       or (v_reported='challenged' and p_winner_id is distinct from c.challenged_player_id) then
       raise exception 'Winner does not match both submitted reports.';
     end if;
+  end if;
+
+  if c.match_format='team_vs_team' then
+    select count(*) into v_team_size from public.vypr_cash_wager_roster
+    where challenge_id=p_challenge_id and side='challenger';
+    if v_team_size<1 or v_team_size<>(select count(*) from public.vypr_cash_wager_roster
+      where challenge_id=p_challenge_id and side='challenged') then
+      raise exception 'The two team wager rosters do not match.';
+    end if;
+    select count(*),count(distinct user_id) into v_hold_count,v_hold_users
+    from public.vypr_wallet_transactions
+    where provider_reference=p_challenge_id::text
+      and transaction_type='wager_hold' and status='held'
+      and amount_cents=-w.stake_cents
+      and user_id in (select player_id from public.vypr_cash_wager_roster where challenge_id=p_challenge_id);
+    if v_hold_count<>v_team_size*2 or v_hold_users<>v_team_size*2 then
+      raise exception 'Every player on both teams must have a verified wallet hold before payout.';
+    end if;
+
+    perform 1 from public.vypr_wallet_accounts
+    where user_id in (select player_id from public.vypr_cash_wager_roster where challenge_id=p_challenge_id)
+    order by user_id for update;
+    update public.vypr_wallet_accounts
+    set held_balance_cents=held_balance_cents-w.stake_cents,updated_at=now()
+    where user_id in (select player_id from public.vypr_cash_wager_roster where challenge_id=p_challenge_id)
+      and held_balance_cents>=w.stake_cents;
+    get diagnostics v_updated=row_count;
+    if v_updated<>v_team_size*2 then
+      raise exception 'One or more team wallet holds do not match; administrator review required.';
+    end if;
+
+    update public.vypr_wallet_transactions
+    set status='posted',metadata=metadata||jsonb_build_object('settled_at',now())
+    where provider_reference=p_challenge_id::text and transaction_type='wager_hold' and status='held';
+
+    v_gross:=w.stake_cents*v_team_size*2;
+    v_fee:=floor((v_gross::numeric*500+5000)/10000)::integer;
+    v_pool:=v_gross-v_fee;
+    v_team_id:=case when p_winner_id=c.challenger_id then c.challenger_team_id else c.challenged_team_id end;
+    v_pool_per_player:=floor(v_pool::numeric/v_team_size)::integer;
+    v_remainder:=mod(v_pool,v_team_size);
+    v_index:=0;
+
+    for v_member in
+      select player_id from public.vypr_cash_wager_roster
+      where challenge_id=p_challenge_id and team_id=v_team_id
+      order by player_id
+    loop
+      v_index:=v_index+1;
+      update public.vypr_wallet_accounts
+      set available_balance_cents=available_balance_cents+v_pool_per_player+
+        case when v_index<=v_remainder then 1 else 0 end,
+        updated_at=now()
+      where user_id=v_member.player_id;
+      insert into public.vypr_wallet_transactions(
+        user_id,transaction_type,amount_cents,status,provider,provider_reference,
+        idempotency_key,description,metadata
+      ) values (
+        v_member.player_id,'prize',v_pool_per_player+case when v_index<=v_remainder then 1 else 0 end,
+        'posted','vypr',p_challenge_id::text,
+        'cash-wager-prize:'||p_challenge_id::text||':'||v_member.player_id::text,
+        'VYPR team cash wager winnings (after 5% platform fee)',
+        jsonb_build_object('challenge_id',p_challenge_id,'team_id',v_team_id,
+          'gross_pot_cents',v_gross,'platform_fee_cents',v_fee,'winner_pool_cents',v_pool,
+          'split_team_size',v_team_size)
+      );
+    end loop;
+
+    update public.vypr_cash_wagers
+    set gross_pot_cents=v_gross,platform_fee_cents=v_fee,winner_pool_cents=v_pool,
+      status='settled',winner_id=p_winner_id,settled_at=now()
+    where challenge_id=p_challenge_id;
+    update public.private_challenges set status='completed',completed_at=now() where id=p_challenge_id;
+    if p_admin_override then
+      insert into public.vypr_admin_actions(admin_id,challenge_id,action,reason,details)
+      values(auth.uid(),p_challenge_id,'cash_challenge_'||case when c.status='disputed' then 'dispute_resolved' else 'resolved' end,
+        btrim(p_admin_reason),jsonb_build_object('winner_id',p_winner_id,'winner_team_id',v_team_id,
+        'gross_pot_cents',v_gross,'platform_fee_cents',v_fee,'winner_pool_cents',v_pool,
+        'split_team_size',v_team_size));
+    end if;
+    return true;
   end if;
 
   select count(*),count(distinct user_id) into v_hold_count,v_hold_users
