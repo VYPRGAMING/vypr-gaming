@@ -53,7 +53,7 @@ const modes: Record<string, string[]> = {
 };
 
 const matchTypes: Record<string, string[]> = {
-  "Call of Duty: Warzone": ["Solo (1v1)", "Duos (2v2)", "Trios (3v3)", "Quads (4v4)"],
+  "Call of Duty: Warzone": ["Duos (1v1 competition)", "Quads (2v2 competition)"],
   "Call of Duty: Modern Warfare III": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
   "Call of Duty: Black Ops 6": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
   "Call of Duty: Black Ops 7": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
@@ -226,7 +226,7 @@ export default function TournamentsPage() {
       registration_closes_at: form.registrationCloses ? new Date(form.registrationCloses).toISOString() : null,
       starts_at: form.starts ? new Date(form.starts).toISOString() : null,
       status: "open",
-      rules: form.rules.trim() || null,
+      rules: [form.rules.trim(), ...(form.game === "Call of Duty: Warzone" ? ["WARZONE COMPETITION RULES: Duos is a 1v1 competition; Quads is a 2v2 team competition. The side with the higher kill count wins if neither side has been eliminated first. A player or team eliminated before the opposing side automatically loses. Each player is allowed one redeploy per round."] : [])].filter(Boolean).join("\n\n") || null,
       created_by: user.id,
     });
     if (error) setNotice("Couldn't create tournament: " + error.message);
@@ -269,7 +269,7 @@ export default function TournamentsPage() {
           <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create a free tournament</h2>
           <label style={{ fontSize: 12 }}>Tournament name<input required maxLength={80} value={form.name} onChange={e => setForm({...form,name:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:(modes[e.target.value] || ["Custom"])[0],matchType:(matchTypes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
-          <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
+          <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>{form.game==="Call of Duty: Warzone"&&<p style={{gridColumn:"1 / -1",color:"#b9a7cb",fontSize:11,margin:"-4px 0 0",lineHeight:1.6}}>Warzone format: Duos is a 1v1 competition; Quads is a 2v2 team competition. Higher kill count wins. A player/team eliminated first automatically loses. Each player gets one redeploy per round. Quads registrations are teams of 2.</p>}
           <label style={{ fontSize: 12 }}>Game mode<select value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})} style={inputStyle}>{(modes[form.game] || ["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Tournament type<select value={form.participantType} onChange={e=>setForm({...form,participantType:e.target.value as "solo" | "team"})} style={inputStyle}><option value="solo">Solo / individual</option><option value="team">Team vs team</option></select></label>
           {form.participantType === "team" && <label style={{ fontSize: 12 }}>Players per team<input required type="number" min="2" max="20" value={form.teamSize} onChange={e=>setForm({...form,teamSize:e.target.value})} style={inputStyle}/></label>}
