@@ -11,6 +11,7 @@ type Tournament = {
   description: string | null;
   game_title: string;
   game_mode: string | null;
+  match_type: string;
   participant_type: "solo" | "team";
   team_size: number | null;
   tournament_format: string;
@@ -33,7 +34,7 @@ type CaptainTeam = { id: string; name: string; tag: string | null };
 const games = [
   "Call of Duty: Warzone", "Call of Duty: Modern Warfare III", "Call of Duty: Black Ops 6",
   "Call of Duty: Black Ops 7", "NBA 2K26", "Madden NFL 26", "EA SPORTS FC 26",
-  "WWE 2K26", "NHL 26", "Dead by Daylight",
+  "WWE 2K26", "NHL 26", "Dead by Daylight", "Tom Clancy's Rainbow Six Siege", "Counter-Strike 2",
 ];
 
 const modes: Record<string, string[]> = {
@@ -47,6 +48,23 @@ const modes: Record<string, string[]> = {
   "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat"],
   "NHL 26": ["Play Now", "Online Versus", "World of Chel"],
   "Dead by Daylight": ["Custom Match", "1 Killer vs 4 Survivors", "Survivor Challenge"],
+  "Tom Clancy's Rainbow Six Siege": ["Ranked", "Standard", "Quick Match", "Custom Match"],
+  "Counter-Strike 2": ["Premier", "Competitive", "Wingman", "Custom Match"],
+};
+
+const matchTypes: Record<string, string[]> = {
+  "Call of Duty: Warzone": ["Solo (1v1)", "Duos (2v2)", "Trios (3v3)", "Quads (4v4)"],
+  "Call of Duty: Modern Warfare III": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
+  "Call of Duty: Black Ops 6": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
+  "Call of Duty: Black Ops 7": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
+  "NBA 2K26": ["1v1", "2v2", "3v3", "5v5"],
+  "Madden NFL 26": ["1v1"],
+  "EA SPORTS FC 26": ["1v1", "2v2"],
+  "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way"],
+  "NHL 26": ["1v1", "3v3", "6v6"],
+  "Dead by Daylight": ["1v1 Killer Challenge", "Custom / Asymmetric (1 Killer vs 4 Survivors)"],
+  "Tom Clancy's Rainbow Six Siege": ["1v1", "2v2", "3v3", "4v4", "5v5"],
+  "Counter-Strike 2": ["1v1", "2v2", "3v3", "5v5"],
 };
 
 const inputStyle: React.CSSProperties = {
@@ -76,7 +94,7 @@ export default function TournamentsPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    name: "", description: "", game: games[0], mode: modes[games[0]][0],
+    name: "", description: "", game: games[0], mode: modes[games[0]][0], matchType: matchTypes[games[0]][0],
     participantType: "solo" as "solo" | "team", teamSize: "5",
     format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "",
   });
@@ -85,7 +103,7 @@ export default function TournamentsPage() {
     setLoading(true);
     const [tournamentResult, playerRegistrationResult, teamMembershipResult, captainTeamResult] = await Promise.all([
       supabase.from("tournaments")
-        .select("id,name,description,game_title,game_mode,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules")
+        .select("id,name,description,game_title,game_mode,match_type,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules")
         .neq("status", "draft")
         .order("starts_at", { ascending: true, nullsFirst: false }),
       supabase.from("tournament_registrations")
@@ -196,6 +214,7 @@ export default function TournamentsPage() {
       game_franchise: form.game,
       game_title: form.game,
       game_mode: form.mode,
+      match_type: form.matchType,
       participant_type: form.participantType,
       team_size: form.participantType === "team" ? Number(form.teamSize) : null,
       tournament_format: form.format,
@@ -214,7 +233,7 @@ export default function TournamentsPage() {
     else {
       setNotice("Tournament created and published. Players can now register.");
       setShowCreate(false);
-      setForm({ name: "", description: "", game: games[0], mode: selectedModes[0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
+      setForm({ name: "", description: "", game: games[0], mode: selectedModes[0], matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
       await loadData(user.id);
     }
     setSaving(false);
@@ -249,7 +268,8 @@ export default function TournamentsPage() {
         {showCreate && isAdmin && <form onSubmit={createTournament} style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
           <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create a free tournament</h2>
           <label style={{ fontSize: 12 }}>Tournament name<input required maxLength={80} value={form.name} onChange={e => setForm({...form,name:e.target.value})} style={inputStyle}/></label>
-          <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:(modes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
+          <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:(modes[e.target.value] || ["Custom"])[0],matchType:(matchTypes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
+          <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Game mode<select value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})} style={inputStyle}>{(modes[form.game] || ["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Tournament type<select value={form.participantType} onChange={e=>setForm({...form,participantType:e.target.value as "solo" | "team"})} style={inputStyle}><option value="solo">Solo / individual</option><option value="team">Team vs team</option></select></label>
           {form.participantType === "team" && <label style={{ fontSize: 12 }}>Players per team<input required type="number" min="2" max="20" value={form.teamSize} onChange={e=>setForm({...form,teamSize:e.target.value})} style={inputStyle}/></label>}
@@ -272,7 +292,7 @@ export default function TournamentsPage() {
               const canJoin = t.status === "open" && t.entry_type === "free" && t.access_type === "free" && (t.participant_type === "solo" || captainTeams.length > 0) && !mine;
               return <article key={t.id} style={{ background: "#13101d", border: "1px solid #342544", borderRadius: 13, padding: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div><div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>{t.game_title.toUpperCase()} {t.game_mode ? " · " + t.game_mode.toUpperCase() : ""}</div><h2 style={{ margin: "8px 0", fontSize: 23 }}>{t.name}</h2><p style={{ margin: 0, color: "#aaa2b8", fontSize: 13 }}>{t.description || "A VYPR community competition."}</p></div>
+                  <div><div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>{t.game_title.toUpperCase()} · {(t.match_type || "1v1").toUpperCase()} {t.game_mode ? " · " + t.game_mode.toUpperCase() : ""}</div><h2 style={{ margin: "8px 0", fontSize: 23 }}>{t.name}</h2><p style={{ margin: 0, color: "#aaa2b8", fontSize: 13 }}>{t.description || "A VYPR community competition."}</p></div>
                   <span style={{ height: 28, border: "1px solid #4c3a60", borderRadius: 20, padding: "6px 10px", color: "#d8c3f1", fontSize: 10, textTransform: "uppercase" }}>{t.status.replace("_"," ")}</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 18, margin: "18px 0", color: "#c7b9d5", fontSize: 12 }}>
