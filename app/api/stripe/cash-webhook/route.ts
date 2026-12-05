@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
-import { cashWagersEnabled, getCashStripeSecret, stripeCashRequest } from "@/lib/cash-wager-server";
+import { getCashStripeSecret, stripeCashRequest } from "@/lib/cash-wager-server";
 
 export const runtime = "nodejs";
 
@@ -96,9 +96,8 @@ async function syncRecipientAccount(admin: any, accountId: string, secret: strin
 }
 
 export async function POST(request: NextRequest) {
-  if (!cashWagersEnabled()) return NextResponse.json({ error: "Cash webhook is disabled." }, { status: 503 });
   const webhookSecret = process.env.STRIPE_CASH_WEBHOOK_SECRET;
-  const stripeSecret = getCashStripeSecret();
+  const stripeSecret = getCashStripeSecret(false);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!webhookSecret || !stripeSecret || !supabaseUrl || !serviceRoleKey) {
