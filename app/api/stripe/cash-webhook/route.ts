@@ -25,6 +25,41 @@ function objectId(value: any): string | null {
   return value && typeof value.id === "string" ? value.id : null;
 }
 
+async function reconcileDepositProcessingFee(admin: any, secret: string, paymentIntentId: string) {
+  try {
+    const piQuery = new URLSearchParams();
+    piQuery.append("expand[]", "latest_charge.balance_transaction");
+    const paymentIntent = await stripeCashRequest(
+      `/v1/payment_intents/${encodeURIComponent(paymentIntentId)}?${piQuery.toString()}`,
+      secret
+    );
+    const walletTransactionId = paymentIntent?.metadata?.wallet_transaction_id;
+    if (!walletTransactionId) return;
+    let charge = paymentIntent.latest_charge;
+    if (typeof charge === "string") {
+      charge = await stripeCashRequest(`/v1/charges/${encodeURIComponent(charge)}`, secret);
+    }
+    let balanceTransaction = charge?.balance_transaction;
+    if (typeof balanceTransaction === "string") {
+      balanceTransaction = await stripeCashRequest(`/v1/balance_transactions/${encodeURIComponent(balanceTransaction)}`, secret);
+    }
+    if (!balanceTransaction || !Number.isSafeInteger(Number(balanceTransaction.fee))) return;
+    await admin.from("vypr_wallet_transactions").update({
+      stripe_fee_cents: Number(balanceTransaction.fee),
+      stripe_balance_transaction_id: balanceTransaction.id,
+      stripe_fee_details: balanceTransaction.fee_details || [],
+      metadata: {
+        stripe_processing_fee_reconciled_at: new Date().toISOString(),
+        stripe_balance_transaction_id: balanceTransaction.id,
+      },
+    }).eq("id", walletTransactionId).eq("transaction_type", "deposit");
+  } catch (error) {
+    // Fee reconciliation is non-blocking for deposit credit; charge.succeeded
+    // provides a second opportunity to reconcile if the balance transaction is not ready yet.
+    console.error("VYPR Stripe fee reconciliation deferred:", error instanceof Error ? error.message : "unknown");
+  }
+}
+
 async function syncRecipientAccount(admin: any, accountId: string, secret: string) {
   const include = new URLSearchParams();
   include.append("include[]", "configuration.recipient");
@@ -124,7 +159,11 @@ export async function POST(request: NextRequest) {
           p_payment_intent_id: paymentIntentId,
         });
         if (error) throw new Error("Could not credit the successful wallet deposit.");
+        await reconcileDepositProcessingFee(admin, stripeSecret, paymentIntentId);
       }
+    } else if (type === "charge.succeeded") {
+      const paymentIntentId = objectId(object.payment_intent);
+      if (paymentIntentId) await reconcileDepositProcessingFee(admin, stripeSecret, paymentIntentId);
     } else if ((type === "checkout.session.async_payment_failed" || type === "checkout.session.expired")
       && metadata.vypr_flow === "wallet_deposit") {
       if (metadata.wallet_transaction_id) {
