@@ -101,6 +101,33 @@ export default function WalletPage() {
   const money = (value: number) => "$" + (value / 100).toFixed(2);
   const amountToCents = (value: string) => Math.round(Number(value) * 100);
 
+  async function requestStripeUrl(path: string, body?: Record<string, unknown>) {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw new Error("Your sign-in session could not be checked. Please sign in again.");
+
+    const headers: Record<string, string> = {};
+    if (body) headers["Content-Type"] = "application/json";
+    if (sessionData.session?.access_token) {
+      headers.Authorization = `Bearer ${sessionData.session.access_token}`;
+    }
+
+    const response = await fetch(path, {
+      method: "POST",
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const data = await response.json().catch(() => null);
+    if (!data || typeof data !== "object") {
+      throw new Error(`VYPR returned an unexpected response (HTTP ${response.status}). Refresh the page and try again.`);
+    }
+    if (!response.ok || typeof data.url !== "string" || !data.url) {
+      throw new Error(typeof data.error === "string" ? data.error : `VYPR couldn't open Stripe (HTTP ${response.status}). Please try again.`);
+    }
+    return data.url as string;
+  }
+
   async function startDeposit() {
     const amountCents = amountToCents(depositAmount);
     if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > 50000) {
@@ -110,14 +137,11 @@ export default function WalletPage() {
     setBusy("deposit");
     setNotice("");
     try {
-      const response = await fetch("/api/wallet/deposit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amountCents, idempotencyKey: crypto.randomUUID() }),
+      const url = await requestStripeUrl("/api/wallet/deposit", {
+        amountCents,
+        idempotencyKey: crypto.randomUUID(),
       });
-      const data = await response.json();
-      if (!response.ok || !data.url) throw new Error(data.error || "Couldn't start Stripe Checkout.");
-      window.location.href = data.url;
+      window.location.assign(url);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Couldn't start your deposit.");
       setBusy("");
@@ -128,10 +152,8 @@ export default function WalletPage() {
     setBusy("connect");
     setNotice("");
     try {
-      const response = await fetch("/api/stripe/connect/onboard", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok || !data.url) throw new Error(data.error || "Couldn't open Stripe payout setup.");
-      window.location.href = data.url;
+      const url = await requestStripeUrl("/api/stripe/connect/onboard");
+      window.location.assign(url);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Couldn't open Stripe payout setup.");
       setBusy("");
@@ -142,10 +164,8 @@ export default function WalletPage() {
     setBusy("dashboard");
     setNotice("");
     try {
-      const response = await fetch("/api/stripe/connect/dashboard", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok || !data.url) throw new Error(data.error || "Couldn't open Stripe Express.");
-      window.location.href = data.url;
+      const url = await requestStripeUrl("/api/stripe/connect/dashboard");
+      window.location.assign(url);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Couldn't open Stripe Express.");
       setBusy("");
