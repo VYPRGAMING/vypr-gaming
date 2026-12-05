@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
           p_status: String(object.status || "needs_response"),
           p_reason: String(object.reason || ""),
         });
-        if (error) throw new Error("Could not record the wallet deposit dispute.");
+        if (error || data === false) throw new Error("Could not record the wallet deposit dispute.");
       }
     } else if (type === "charge.dispute.closed") {
       await admin.from("vypr_wallet_disputes")
@@ -156,13 +156,13 @@ export async function POST(request: NextRequest) {
       const paymentIntentId = objectId(object.payment_intent);
       if (paymentIntentId) {
         const { error } = await admin.rpc("vypr_wallet_record_dispute", {
-          p_stripe_dispute_id: `refund_${object.id}`,
+          p_stripe_dispute_id: `refund_${event.id}`,
           p_payment_intent_id: paymentIntentId,
           p_amount_cents: Number(object.amount_refunded),
           p_status: "refunded",
           p_reason: "stripe_charge_refunded",
         });
-        if (error) throw new Error("Could not flag the refunded wallet deposit for review.");
+        if (error || data === false) throw new Error("Could not flag the refunded wallet deposit for review.");
       }
     } else if (type.startsWith("v2.core.account")) {
       const accountId = objectId(object) || objectId(event.related_object);
