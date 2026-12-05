@@ -54,6 +54,7 @@
 - Actual Stripe processing fees are captured from Stripe balance transactions when available. They are not hardcoded or deducted from the advertised 5% VYPR fee.
 - The first cash release supports 1v1 private challenges only. Team cash wagers remain disabled until per-member funding and payout splits are designed and tested.
 - The app has separate environment gates: `CASH_WAGERS_ENABLED=true`, `STRIPE_CASH_SECRET_KEY` (test key during sandbox), and `STRIPE_CASH_WEBHOOK_SECRET`. `CASH_WAGERS_LIVE_ENABLED` must remain unset/false during sandbox work. Never reuse the Premium subscription secret or webhook secret for cash wagers.
+- The database cash-wager setting gates new cash challenge creation and acceptance. The server environment gate also protects deposits, Connect, withdrawals, and the dedicated webhook. Keep the server gate enabled while any deposits, disputes, or held withdrawals still need webhook processing; pause new wagers with the database setting instead.
 - No Supabase development branch was created because the isolated database branch would incur an hourly charge. No production database migration, Stripe account creation, charge, transfer, or Vercel environment change has been performed.
 
 ## Remaining verification before any real-money launch
