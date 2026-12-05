@@ -46,6 +46,7 @@ export default function WalletPage() {
   const [tx, setTx] = useState<Tx[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
+  const [hasPendingWithdrawal, setHasPendingWithdrawal] = useState(false);
   const [notice, setNotice] = useState("");
   const [depositAmount, setDepositAmount] = useState("25");
   const [withdrawAmount, setWithdrawAmount] = useState("25");
@@ -72,6 +73,7 @@ export default function WalletPage() {
     }
     setAccount(a.data as Account | null);
     setTx((t.data || []) as Tx[]);
+    setHasPendingWithdrawal((t.data || []).some((item: any) => item.transaction_type === "withdrawal" && item.status === "held"));
     setConnect(c.data as Connect | null);
     setLoading(false);
   }, [supabase]);
@@ -248,11 +250,11 @@ export default function WalletPage() {
             <label style={{ flex: "1 1 180px", fontSize: 12 }}>Withdrawal amount (USD)
               <input style={fieldStyle} type="number" min="1" step="0.01" value={withdrawAmount} onChange={e => setWithdrawAmount(e.target.value)}/>
             </label>
-            <button style={buttonStyle} disabled={busy !== "" || !account?.withdrawals_enabled || connect?.transfer_capability_status !== "active"} onClick={withdraw}>
+            <button style={buttonStyle} disabled={busy !== "" || hasPendingWithdrawal || !account?.withdrawals_enabled || connect?.transfer_capability_status !== "active"} onClick={withdraw}>
               <ArrowUpFromLine size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>{busy === "withdraw" ? "Processing..." : "Withdraw funds"}
             </button>
           </div>
-          {!account?.withdrawals_enabled && <p style={{ color: "#a99bb8", fontSize: 10, marginBottom: 0 }}>Withdrawals unlock after Stripe confirms your recipient account is eligible.</p>}
+          {hasPendingWithdrawal && <p style={{ color: "#e2cafa", fontSize: 10, marginBottom: 0 }}>A previous withdrawal is still held for reconciliation. Do not submit another withdrawal until it is resolved.</p>}{!account?.withdrawals_enabled && <p style={{ color: "#a99bb8", fontSize: 10, marginBottom: 0 }}>Withdrawals unlock after Stripe confirms your recipient account is eligible.</p>}
         </section>
 
         <section style={{ ...cardStyle, marginTop: 18 }}>
