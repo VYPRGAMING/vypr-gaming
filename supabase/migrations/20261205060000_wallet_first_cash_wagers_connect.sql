@@ -860,7 +860,7 @@ begin
   if auth.uid() is null then raise exception 'You must be logged in.'; end if;
   select * into c from public.private_challenges where id=p_challenge_id for update;
   if not found then raise exception 'Challenge not found.'; end if;
-  if c.wager_type <> 'cash' or c.match_format <> '1v1' then raise exception 'Not a supported cash challenge.'; end if;
+  if c.wager_type <> 'cash' or c.match_format not in ('1v1','team_vs_team') then raise exception 'Not a supported cash challenge.'; end if;
   if p_admin_override then
     if not public.is_vypr_admin() then raise exception 'Administrator permission required.'; end if;
     if p_admin_reason is null or length(btrim(p_admin_reason)) < 5 then
@@ -1161,7 +1161,7 @@ revoke all on function public.vypr_wallet_record_dispute(text,text,bigint,text,t
 grant execute on function public.vypr_wallet_record_dispute(text,text,bigint,text,text) to service_role;
 
 comment on table public.vypr_cash_wagers is
-  'Wallet-funded 1v1 cash wager ledger. Team cash wagering is intentionally excluded until per-member payout splits are implemented.';
+  'Wallet-funded 1v1 and team-vs-team cash wager ledger with per-member payout splits.';
 comment on column public.vypr_wallet_transactions.stripe_fee_cents is
   'Actual Stripe processing fee from the Stripe balance transaction; never estimated or charged to the player wallet.';
 comment on column public.vypr_wallet_transactions.stripe_balance_transaction_id is
