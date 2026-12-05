@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { resolveCashStripeSecret } from "@/lib/cash-wager-config.mjs";
 
 export const STRIPE_CONNECT_API_VERSION = "2026-11-18.endive";
 
@@ -42,16 +43,12 @@ export function cashWagersEnabled() {
 }
 
 export function getCashStripeSecret(requireEnabled = true) {
-  if (requireEnabled && !cashWagersEnabled()) return null;
-  const secret = process.env.STRIPE_CASH_SECRET_KEY || process.env.STRIPE_SECRET_KEY;
-  if (!secret) return null;
-
-  const liveEnabled = process.env.CASH_WAGERS_LIVE_ENABLED === "true";
-  const isTestKey = secret.startsWith("sk_test_") || secret.startsWith("rk_test_");
-  const isLiveKey = secret.startsWith("sk_live_") || secret.startsWith("rk_live_");
-  if (!liveEnabled && !isTestKey) return null;
-  if (liveEnabled && !isLiveKey) return null;
-  return secret;
+  return resolveCashStripeSecret({
+    cashWagersEnabled: cashWagersEnabled(),
+    liveEnabled: process.env.CASH_WAGERS_LIVE_ENABLED === "true",
+    cashSecret: process.env.STRIPE_CASH_SECRET_KEY,
+    requireEnabled,
+  });
 }
 
 export async function stripeCashRequest(
