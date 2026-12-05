@@ -47,8 +47,10 @@ export function getCashStripeSecret(requireEnabled = true) {
   if (!secret) return null;
 
   const liveEnabled = process.env.CASH_WAGERS_LIVE_ENABLED === "true";
-  if (!liveEnabled && !secret.startsWith("sk_test_")) return null;
-  if (liveEnabled && !secret.startsWith("sk_live_")) return null;
+  const isTestKey = secret.startsWith("sk_test_") || secret.startsWith("rk_test_");
+  const isLiveKey = secret.startsWith("sk_live_") || secret.startsWith("rk_live_");
+  if (!liveEnabled && !isTestKey) return null;
+  if (liveEnabled && !isLiveKey) return null;
   return secret;
 }
 
