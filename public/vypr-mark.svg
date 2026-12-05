@@ -1,26 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-<title id="title">VYPR viper emblem</title><desc id="desc">A detailed metallic viper with a broad triangular head, slit eyes, fangs and a coiled body.</desc>
+<title id="title">VYPR black viper emblem</title><desc id="desc">A dark, aggressive viper head emerging from shadow, with luminous violet eyes.</desc>
 <defs>
- <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4f1f8"/><stop offset=".22" stop-color="#9d9aa7"/><stop offset=".42" stop-color="#e6e2ed"/><stop offset=".67" stop-color="#686575"/><stop offset=".86" stop-color="#d5d1dd"/><stop offset="1" stop-color="#45414f"/></linearGradient>
- <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5a7ff"/><stop offset=".5" stop-color="#853bd5"/><stop offset="1" stop-color="#35105d"/></linearGradient>
- <pattern id="scales" width="22" height="18" patternUnits="userSpaceOnUse"><path d="M1 3Q11 13 21 3M-10 12Q0 22 10 12M12 12Q22 22 32 12" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="1.7"/></pattern>
- <filter id="drop" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <clipPath id="bodyclip"><path d="M104 392C54 338 51 250 91 180 133 105 222 67 303 92 369 112 408 169 394 227 382 278 331 303 278 292 226 281 197 246 204 207 210 170 254 148 297 163 329 174 341 196 329 217 315 242 279 249 256 232"/></clipPath>
+ <radialGradient id="glow"><stop stop-color="#d9b5ff"/><stop offset=".32" stop-color="#a34dff"/><stop offset="1" stop-color="#7022c5" stop-opacity="0"/></radialGradient>
+ <linearGradient id="scale" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#33303c"/><stop offset=".45" stop-color="#111018"/><stop offset="1" stop-color="#050509"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+ <filter id="edge"><feGaussianBlur stdDeviation="3"/></filter>
 </defs>
-<path d="M104 392C54 338 51 250 91 180 133 105 222 67 303 92 369 112 408 169 394 227 382 278 331 303 278 292 226 281 197 246 204 207 210 170 254 148 297 163 329 174 341 196 329 217 315 242 279 249 256 232" fill="none" stroke="#050408" stroke-width="82" stroke-linecap="round" stroke-linejoin="round" filter="url(#drop)"/>
-<path d="M104 392C54 338 51 250 91 180 133 105 222 67 303 92 369 112 408 169 394 227 382 278 331 303 278 292 226 281 197 246 204 207 210 170 254 148 297 163 329 174 341 196 329 217 315 242 279 249 256 232" fill="none" stroke="url(#steel)" stroke-width="69" stroke-linecap="round" stroke-linejoin="round"/>
-<g clip-path="url(#bodyclip)"><rect x="45" y="70" width="390" height="350" fill="url(#scales)"/><path d="M76 352C115 415 198 420 261 374" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="12"/><path d="M93 173C156 82 279 71 349 125" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="10"/></g>
-<path d="M104 392C54 338 51 250 91 180 133 105 222 67 303 92 369 112 408 169 394 227 382 278 331 303 278 292 226 281 197 246 204 207 210 170 254 148 297 163 329 174 341 196 329 217" fill="none" stroke="#21182c" stroke-width="5" stroke-linecap="round"/>
-<path d="M270 161C297 112 354 89 410 111L475 164 444 222C411 274 353 284 304 249L260 213Z" fill="url(#steel)" stroke="#21182d" stroke-width="10" stroke-linejoin="round" filter="url(#drop)"/>
-<path d="M293 157Q355 106 427 140L454 164Q399 153 367 183L314 205Z" fill="#f2eff7" opacity=".22"/>
-<path d="M306 183Q341 145 383 162L365 192Q334 183 311 205Z" fill="#17111e" stroke="url(#violet)" stroke-width="6"/>
-<path d="M392 166Q420 164 443 183L422 207Q400 192 381 194Z" fill="#17111e" stroke="url(#violet)" stroke-width="6"/>
-<path d="M346 169L363 177 353 196 339 186ZM414 177L429 188 412 199 404 187Z" fill="#f4f1f8"/>
-<path d="M363 177L355 192M423 187L412 199" stroke="#0a0810" stroke-width="5"/>
-<path d="M306 219Q363 246 436 213" fill="none" stroke="#17111e" stroke-width="12" stroke-linecap="round"/>
-<path d="M340 235L347 274 363 245M414 229L408 267 393 241" fill="#f5efff" stroke="#4b315f" stroke-width="4" stroke-linejoin="round"/>
-<path d="M319 222Q329 218 337 226M426 214Q437 209 444 217" fill="none" stroke="#6c3b8f" stroke-width="6" stroke-linecap="round"/>
-<path d="M291 145L309 129M310 151L327 133M333 140L349 125M360 134L376 122M387 138L402 126M414 149L430 140" stroke="#fff" stroke-opacity=".36" stroke-width="4" stroke-linecap="round"/>
-<path d="M250 318L292 341 334 329" fill="none" stroke="url(#violet)" stroke-width="8" stroke-linecap="round"/>
-<path d="M85 430Q256 493 428 420" fill="none" stroke="url(#violet)" stroke-width="5" opacity=".9"/>
+<ellipse cx="256" cy="252" rx="190" ry="175" fill="#8b35e8" opacity=".15" filter="url(#blur)"/>
+<path d="M62 176C99 78 196 38 256 78c60-40 157 0 194 98l-24 153c-11 68-75 116-170 139-95-23-159-71-170-139z" fill="url(#scale)" stroke="#30263d" stroke-width="8"/>
+<path d="M80 174Q161 91 245 142L256 183 267 142Q351 91 432 174L410 287Q387 364 256 421 125 364 102 287Z" fill="#09080e"/>
+<path d="M94 188Q165 120 232 166L244 202Q177 178 120 235Z" fill="#292331"/>
+<path d="M418 188Q347 120 280 166L268 202Q335 178 392 235Z" fill="#292331"/>
+<path d="M118 225Q179 173 239 214L214 260Q160 245 118 225Z" fill="#08070d" stroke="#4d2c69" stroke-width="5"/>
+<path d="M394 225Q333 173 273 214L298 260Q352 245 394 225Z" fill="#08070d" stroke="#4d2c69" stroke-width="5"/>
+<ellipse cx="185" cy="222" rx="66" ry="38" fill="url(#glow)" filter="url(#blur)"/>
+<ellipse cx="327" cy="222" rx="66" ry="38" fill="url(#glow)" filter="url(#blur)"/>
+<path d="M145 223Q188 199 226 224L191 246Z" fill="#b66cff"/>
+<path d="M367 223Q324 199 286 224L321 246Z" fill="#b66cff"/>
+<path d="M183 216L193 237 202 215M329 216L319 237 310 215" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M126 290Q256 350 386 290L363 341Q256 390 149 341Z" fill="#17121d" stroke="#4c2a65" stroke-width="5"/>
+<path d="M173 319L183 376 208 333M339 319L329 376 304 333" fill="#e9e4f2" stroke="#a58bad" stroke-width="4" stroke-linejoin="round"/>
+<path d="M256 185L239 282 256 302 273 282Z" fill="#0d0b12" stroke="#31213f" stroke-width="4"/>
+<path d="M80 172Q158 93 242 142M432 172Q354 93 270 142" fill="none" stroke="#554363" stroke-width="5" opacity=".65"/>
 </svg>
