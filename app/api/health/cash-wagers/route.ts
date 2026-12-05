@@ -12,17 +12,13 @@ export async function GET() {
   const webhookSecretPresent = Boolean(process.env.STRIPE_CASH_WEBHOOK_SECRET);
 
   let stripeApiKeyAccepted = false;
-  let stripeChargesEnabled = false;
-  let stripeTransfersEnabled = false;
   let databaseConnected = false;
   let databaseWagersEnabled = false;
 
   if (secret) {
     try {
-      const account = await stripeCashRequest("/v1/account", secret);
-      stripeApiKeyAccepted = Boolean(account?.id);
-      stripeChargesEnabled = account?.charges_enabled === true;
-      stripeTransfersEnabled = account?.capabilities?.transfers === "active";
+      await stripeCashRequest("/v1/payment_intents?limit=1", secret);
+      stripeApiKeyAccepted = true;
     } catch {
       stripeApiKeyAccepted = false;
     }
@@ -47,8 +43,6 @@ export async function GET() {
 
   const checks = {
     stripeApiKeyAccepted,
-    stripeChargesEnabled,
-    stripeTransfersEnabled,
     databaseConnected,
     databaseWagersEnabled,
     cashWagersEnabled: cashWagersEnabled(),
