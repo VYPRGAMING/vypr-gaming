@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
     linkForm.set("account", accountId);
     linkForm.set("use_case[type]", "account_onboarding");
     linkForm.set("use_case[account_onboarding][return_url]", `${origin}/wallet?connect=returned`);
-    linkForm.set("use_case[account_onboarding][refresh_url]", `${origin}/wallet?connect=refresh`);
+    linkForm.set("use_case[account_onboarding][refresh_url]", `${origin}/api/stripe/connect/onboard/refresh`);
     const link = await stripeCashRequest("/v2/core/account_links", secret, {
       method: "POST",
       body: linkForm,
