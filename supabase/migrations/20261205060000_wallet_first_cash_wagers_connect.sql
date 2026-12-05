@@ -15,11 +15,17 @@ alter table public.vypr_wallet_accounts
     check (risk_status in ('clear','review','restricted'));
 
 alter table public.vypr_wallet_transactions
-  add column if not exists stripe_payment_intent_id text;
+  add column if not exists stripe_payment_intent_id text,
+  add column if not exists stripe_fee_cents bigint not null default 0,
+  add column if not exists stripe_balance_transaction_id text,
+  add column if not exists stripe_fee_details jsonb not null default '[]'::jsonb;
 
 create unique index if not exists vypr_wallet_transactions_payment_intent_unique
   on public.vypr_wallet_transactions(stripe_payment_intent_id)
   where stripe_payment_intent_id is not null;
+create unique index if not exists vypr_wallet_transactions_balance_transaction_unique
+  on public.vypr_wallet_transactions(stripe_balance_transaction_id)
+  where stripe_balance_transaction_id is not null;
 
 create table if not exists public.vypr_stripe_connect_accounts (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -775,5 +781,10 @@ grant execute on function public.vypr_wallet_record_dispute(text,text,bigint,tex
 
 comment on table public.vypr_cash_wagers is
   'Wallet-funded 1v1 cash wager ledger. Team cash wagering is intentionally excluded until per-member payout splits are implemented.';
+comment on column public.vypr_wallet_transactions.stripe_fee_cents is
+  'Actual Stripe processing fee from the Stripe balance transaction; never estimated or charged to the player wallet.';
+comment on column public.vypr_wallet_transactions.stripe_balance_transaction_id is
+  'Stripe balance transaction ID used to reconcile actual processing fees.';
+
 comment on column public.vypr_wallet_accounts.debt_balance_cents is
   'Platform-tracked player debt from disputes/chargebacks; withdrawals remain disabled while nonzero.';
