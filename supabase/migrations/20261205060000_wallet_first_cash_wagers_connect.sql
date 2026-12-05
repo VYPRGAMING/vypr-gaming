@@ -3,7 +3,6 @@
 -- to the production Supabase project.
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
 
 alter table public.vypr_wallet_accounts
   add column if not exists debt_balance_cents bigint not null default 0,
@@ -42,6 +41,7 @@ create policy "Players view own Stripe Connect status"
   using (user_id = (select auth.uid()) or public.is_vypr_admin());
 revoke insert, update, delete on public.vypr_stripe_connect_accounts from anon, authenticated;
 grant select on public.vypr_stripe_connect_accounts to authenticated;
+grant all on public.vypr_stripe_connect_accounts to service_role;
 
 create table if not exists public.vypr_cash_wagers (
   challenge_id uuid primary key references public.private_challenges(id) on delete restrict,
@@ -109,6 +109,7 @@ create policy "Players view own cash wagers"
       or public.is_vypr_admin());
 revoke insert, update, delete on public.vypr_cash_wagers from anon, authenticated;
 grant select on public.vypr_cash_wagers to authenticated;
+grant all on public.vypr_cash_wagers to service_role;
 
 create table if not exists public.vypr_wallet_disputes (
   stripe_dispute_id text primary key,
@@ -127,6 +128,7 @@ create policy "Players view own wallet disputes"
   using (user_id = (select auth.uid()) or public.is_vypr_admin());
 revoke insert, update, delete on public.vypr_wallet_disputes from anon, authenticated;
 grant select on public.vypr_wallet_disputes to authenticated;
+grant all on public.vypr_wallet_disputes to service_role;
 
 create table if not exists public.vypr_cash_stripe_events (
   event_id text primary key,
@@ -139,6 +141,7 @@ create table if not exists public.vypr_cash_stripe_events (
 );
 alter table public.vypr_cash_stripe_events enable row level security;
 revoke all on public.vypr_cash_stripe_events from public, anon, authenticated;
+grant all on public.vypr_cash_stripe_events to service_role;
 
 -- Deposits are credited only by the signed Stripe webhook after Checkout reports paid.
 create or replace function public.vypr_wallet_credit_deposit(
