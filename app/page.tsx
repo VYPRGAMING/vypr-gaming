@@ -854,7 +854,7 @@ const [username, setUsername] = useState("");
   return (
    <main className="shell">
       <aside className={`sidebar ${mobileNav ? "mobile-open" : ""}`}>
-        <div className="brand"><img className="brand-wordmark" src="/vypr-logo.svg" alt="VYPR Gaming — viper emblem" /><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+        <div className="brand"><div className="brand-wordmark-text" aria-label="VYPR Gaming"><strong>VYPR</strong><span>COMPETITIVE GAMING</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <div className="side-label">COMPETE</div>
         {nav.map(({label, icon: Icon}) => <button key={label} className={`nav-item ${active === label ? "active" : ""}`} onClick={() => {setMobileNav(false); if (label === "Tournaments") { router.push("/tournaments"); return; } if (label === "Events") { router.push("/events"); return; } if (label === "Rules & Help") { router.push("/rules"); return; } if (label === "Teams") { router.push("/teams"); return; } if (label === "Community Chat") { router.push("/community"); return; } setActive(label); }}><Icon size={18}/><span>{label}</span>{label === "My Matches" && challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length > 0 && <i className="nav-count">{challenges.filter((challenge) => challenge.status === "pending" && challenge.challenged_player_id === player.id).length}</i>}</button>)}
         <div className="side-label space-top">YOUR ACCOUNT</div>
@@ -935,7 +935,7 @@ const [username, setUsername] = useState("");
               <span>{heroPanel === "mission" ? "01" : heroPanel === "announcements" ? "02" : "03"} / 03</span>
               <button type="button" className="hero-arrow" aria-label="Next banner" onClick={() => setHeroPanel(current => current === "mission" ? "announcements" : current === "announcements" ? "challenges" : "mission")}><ChevronRight size={19}/></button>
             </div>
-            <div className="hero-emblem"><div className="emblem-ring"></div><img className="hero-mark" src="/vypr-mark.svg" alt="VYPR serpent emblem" /><div className="emblem-caption">VYPR / EST. 2026</div></div>
+            
             <div className="hero-bottom"><span>01 / COMPETE</span><span>02 / CONNECT</span><span>03 / CONQUER</span></div>
           </div>
 

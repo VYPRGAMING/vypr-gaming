@@ -550,8 +550,12 @@ export default function ProfilePage() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 20, marginTop: 18 }}>
               <div style={{ alignSelf: "start" }}>
-                <img src={vyprAvatarDataUri(avatarConfig)} alt="Your VYPR character preview" style={{ width: "100%", maxWidth: 300, display: "block", margin: "0 auto", borderRadius: 18, border: "1px solid #5b4176", boxShadow: "0 18px 50px #0008" }} />
-                <div style={{ textAlign: "center", color: "#d5c5e7", fontSize: 11, marginTop: 9 }}>LIVE CHARACTER PREVIEW</div>
+                <div role="img" aria-label="Avatar design preview placeholder" style={{ width: "100%", maxWidth: 300, aspectRatio: "3 / 4", margin: "0 auto", borderRadius: 16, border: "1px solid #51415f", background: "radial-gradient(ellipse at 50% 35%, #33243f 0%, #17131d 48%, #09080d 100%)", display: "grid", placeItems: "center", position: "relative", overflow: "hidden" }}>
+                  <div style={{ position: "absolute", inset: 14, border: "1px solid #ffffff12", borderRadius: 12 }} />
+                  <div style={{ width: 108, height: 108, borderRadius: "50%", border: "1px solid #9c75c455", background: "radial-gradient(circle at 35% 30%, #5b426c, #17131d 70%)", display: "grid", placeItems: "center", color: "#d8c2ec", fontSize: 38, fontWeight: 800, letterSpacing: 2 }}>V</div>
+                  <div style={{ position: "absolute", bottom: 32, textAlign: "center" }}><div style={{ color: "#e8dff0", fontSize: 11, fontWeight: 800, letterSpacing: 3 }}>VYPR IDENTITY</div><div style={{ color: "#9c8ba9", fontSize: 9, letterSpacing: 1.5, marginTop: 7 }}>CHARACTER ART IN DEVELOPMENT</div></div>
+                </div>
+                <div style={{ textAlign: "center", color: "#d5c5e7", fontSize: 11, marginTop: 9 }}>CHARACTER DESIGN SETTINGS</div>
                 <button type="button" onClick={() => setAvatarConfig(defaultVyprAvatar)} style={{ width: "100%", marginTop: 12, background: "transparent", border: "1px solid #51415f", color: "#cbb9dc", padding: 10, borderRadius: 9 }}>Reset character</button>
               </div>
               <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
