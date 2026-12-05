@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cashWagersEnabled, getAppOrigin, getCashStripeSecret, getCashWagerContext, stripeCashRequest } from "@/lib/cash-wager-server";
 
@@ -77,7 +78,8 @@ export async function POST(request: NextRequest) {
     } else {
       const form = new URLSearchParams();
       form.set("mode", "payment");
-      form.set("payment_method_types[0]", "card");
+      const suffix = Array.from(randomBytes(8), (byte) => "abcdefghijklmnopqrstuvwxyz"[byte % 26]).join("");
+      form.set("integration_identifier", `vypr_wallet_deposit_${suffix}`);
       form.set("line_items[0][price_data][currency]", "usd");
       form.set("line_items[0][price_data][unit_amount]", String(amountCents));
       form.set("line_items[0][price_data][product_data][name]", "VYPR Wallet Deposit");
