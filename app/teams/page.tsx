@@ -155,7 +155,7 @@ export default function TeamsPage() {
     if (!user) return;
     const draft = reportDrafts[challenge.id] || { winner: "challenger" as const, score: "", evidence: "", notes: "" };
     setTeamChallengeBusy(challenge.id);
-    const { error } = await supabase.rpc("submit_challenge_result", {
+    const { data: reportStatus, error } = await supabase.rpc("submit_challenge_result", {
       p_challenge_id: challenge.id,
       p_winner: draft.winner,
       p_score: draft.score.trim() || null,
@@ -177,7 +177,8 @@ export default function TeamsPage() {
         if (settleError) setNotice("Result reports match, but settlement needs review: " + settleError.message);
         else setNotice("Both captains agreed. The team challenge is complete.");
       }
-    } else setNotice("Result submitted. Waiting for the opposing captain to confirm.");
+    } else if (reportStatus === "Conflicting reports. Administrator review required.") setNotice("The captains reported different results. This challenge has been sent to VYPR admin review.");
+    else setNotice("Result submitted. Waiting for the opposing captain to confirm.");
     setTeamChallengeBusy("");
     await load(user.id);
   }
