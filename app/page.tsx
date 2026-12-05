@@ -514,7 +514,7 @@ const [username, setUsername] = useState("");
     async function loadChallenges() {
       setChallengesLoading(true);
       const { data, error } = await supabase.from("private_challenges")
-        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, status, created_at, scheduled_at")
+        .select("id, challenger_id, challenged_player_id, game_title, game_mode, match_format, wager_points, wager_type, cash_wager_cents, status, created_at, scheduled_at")
         .or(`challenger_id.eq.${player.id},challenged_player_id.eq.${player.id}`)
         .order("created_at", { ascending: false });
       if (!activeRequest) return;
