@@ -14,6 +14,8 @@ export async function GET() {
   let stripeApiKeyAccepted = false;
   let databaseConnected = false;
   let databaseWagersEnabled = false;
+  let databaseErrorCode: string | null = null;
+  let databaseErrorStatus: number | null = null;
 
   if (secret) {
     try {
@@ -33,16 +35,30 @@ export async function GET() {
         .from("vypr_cash_wager_settings")
         .select("enabled")
         .eq("singleton", true)
-        .single();
+        .maybeSingle();
       databaseConnected = !error;
       databaseWagersEnabled = data?.enabled === true;
-    } catch {
+      if (error) {
+        databaseErrorCode = error.code || "query_failed";
+        databaseErrorStatus = Number(error.status || 0) || null;
+        console.error("VYPR cash readiness database check failed", {
+          code: databaseErrorCode,
+          status: databaseErrorStatus,
+        });
+      } else if (!data) {
+        databaseErrorCode = "settings_row_missing";
+      }
+    } catch (error) {
       databaseConnected = false;
+      databaseErrorCode = error instanceof Error ? "client_exception" : "unknown";
+      console.error("VYPR cash readiness database client failed", databaseErrorCode);
     }
   }
 
   const checks = {
     stripeApiKeyAccepted,
+    supabaseUrlPresent: Boolean(supabaseUrl),
+    serviceRoleKeyPresent: Boolean(serviceRoleKey),
     databaseConnected,
     databaseWagersEnabled,
     cashWagersEnabled: cashWagersEnabled(),
@@ -51,7 +67,7 @@ export async function GET() {
   const ready = Object.values(checks).every(Boolean);
 
   return NextResponse.json(
-    { ready, checks },
+    { ready, checks, databaseErrorCode, databaseErrorStatus },
     { status: ready ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }
