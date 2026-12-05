@@ -48,10 +48,6 @@ async function reconcileDepositProcessingFee(admin: any, secret: string, payment
       stripe_fee_cents: Number(balanceTransaction.fee),
       stripe_balance_transaction_id: balanceTransaction.id,
       stripe_fee_details: balanceTransaction.fee_details || [],
-      metadata: {
-        stripe_processing_fee_reconciled_at: new Date().toISOString(),
-        stripe_balance_transaction_id: balanceTransaction.id,
-      },
     }).eq("id", walletTransactionId).eq("transaction_type", "deposit");
   } catch (error) {
     // Fee reconciliation is non-blocking for deposit credit; charge.succeeded
