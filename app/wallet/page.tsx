@@ -232,9 +232,9 @@ export default function WalletPage() {
             <div style={{ color: connect?.transfer_capability_status === "active" ? "#9be6b7" : "#d7c5e9", fontSize: 12 }}>
               {connect?.transfer_capability_status === "active" ? <><CheckCircle2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }}/>Payout transfers enabled</> : connect ? "Stripe onboarding / verification pending" : "No Stripe payout account connected"}
             </div>
-            <button style={buttonStyle} disabled={busy !== ""} onClick={connectStripe}>
+            {connect?.transfer_capability_status !== "active" && <button style={buttonStyle} disabled={busy !== ""} onClick={connectStripe}>
               {busy === "connect" ? "Opening Stripe..." : connect ? "Continue Stripe setup" : "Connect Stripe"}
-            </button>
+            </button>}
             {connect?.transfer_capability_status === "active" && <button style={{ ...buttonStyle, background: "#2a2037", border: "1px solid #694c8b" }} disabled={busy !== ""} onClick={openStripeDashboard}>{busy === "dashboard" ? "Opening..." : "Open Stripe Express"}</button>}
           </div>
         </section>
