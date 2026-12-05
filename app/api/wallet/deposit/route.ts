@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     }
     const secret = getCashStripeSecret();
     if (!secret) {
-      return NextResponse.json({ error: "Stripe test-mode wallet payments are not configured." }, { status: 503 });
+      return NextResponse.json({ error: "Stripe cash payments are not configured. VYPR needs its dedicated live Stripe cash key before deposits can start." }, { status: 503 });
     }
 
     const context = await getCashWagerContext();
@@ -20,8 +20,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const amountCents = Number(body.amountCents);
     const requestKey = String(body.idempotencyKey || "");
-    if (!Number.isSafeInteger(amountCents) || amountCents < 500 || amountCents > 50000) {
-      return NextResponse.json({ error: "Wallet deposits must be between $5.00 and $500.00." }, { status: 400 });
+    if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > 50000) {
+      return NextResponse.json({ error: "Wallet deposits must be between $1.00 and $500.00." }, { status: 400 });
     }
     if (!/^[a-zA-Z0-9_-]{12,100}$/.test(requestKey)) {
       return NextResponse.json({ error: "Refresh the page and try again." }, { status: 400 });
