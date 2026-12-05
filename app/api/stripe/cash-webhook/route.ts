@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
   try { event = JSON.parse(rawBody); }
   catch { return NextResponse.json({ error: "Invalid event payload." }, { status: 400 }); }
 
-  const secretIsLive = stripeSecret.startsWith("sk_live_");
+  const secretIsLive = stripeSecret.startsWith("sk_live_") || stripeSecret.startsWith("rk_live_");
   if (Boolean(event.livemode) !== secretIsLive) {
     return NextResponse.json({ error: "Stripe event mode does not match the configured cash account." }, { status: 400 });
   }
