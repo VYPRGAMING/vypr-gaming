@@ -20,7 +20,7 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and
 - Team creation, public recruitment listings, join requests, captain approvals, and team membership management
 - Admin-published VYPR announcements shown on the player dashboard, with player notifications
 - In-app notifications for announcements, new events, support tickets, and tournament result disputes
-- Admin-published Events calendar with free registration, Match Points event configuration, Rewards Points prizes, VYPR-funded or entry-funded prize planning, and admin-controlled winner selection with idempotent Rewards Points awards
+- Admin-published Events calendar with free registration, Match Points event configuration, Match Points prizes, VYPR-funded or entry-funded prize planning, and admin-controlled winner selection with idempotent Match Points awards
 - Wallet ledger foundation with available/held balances, transaction history, KYC state, and withdrawal-request records; live money movement remains disabled pending processor approval
 - Direct player-to-player messaging and a persistent, minimizable community chat dock
 - Six built-in free player avatars (three masculine-presenting and three feminine-presenting styles)
@@ -30,7 +30,7 @@ VYPR Gaming is a Next.js 15 esports-community application backed by Supabase and
 - Leaderboard based on completed, verified solo tournament wins
 - Player Rewards Center with balance, transaction history, and tournament-entry credit display
 - First-20 founding-member promotion awarded after a paid Premium subscription becomes active
-- 50 Rewards Points automatically awarded to first place in a completed, verified free solo tournament
+- 50 Match Points automatically awarded to first place in a completed, verified free solo tournament
 - Stripe Premium subscription Checkout, 7-day trial configuration, Billing Portal, and webhook-to-Supabase entitlement sync
 - Defensive handling for incomplete public player profiles
 - Responsive dashboard styling and VYPR branding
@@ -113,7 +113,7 @@ A GitHub Actions build workflow is included at `.github/workflows/ci.yml` and ru
 
 ## Important security boundary
 
-Match Points are an internal game-point balance, separate from VYPR Rewards Points. Real-money features must remain disabled until payment processing, server-side controls, security review, and all applicable legal and publisher requirements are independently verified. Never trust client-side balances or client-submitted match outcomes to move money.
+Match Points are VYPR's single points balance. Points earned in matches, events, tournaments, and eligible promotions can be redeemed for discounts, Premium rewards, and tournament-entry credits. There is no separate Rewards Points balance. Real-money features must remain disabled until payment processing, server-side controls, security review, and all applicable legal and publisher requirements are independently verified. Never trust client-side balances or client-submitted match outcomes to move money.
 
 
 ## Published policy pages
