@@ -23,14 +23,10 @@ export async function GET(request: NextRequest) {
 
     const form = new URLSearchParams();
     form.set("account", connect.stripe_account_id);
-    form.set("use_case[type]", "account_onboarding");
-    form.set("use_case[account_onboarding][return_url]", `${origin}/wallet?connect=returned`);
-    form.set("use_case[account_onboarding][refresh_url]", `${origin}/api/stripe/connect/onboard/refresh`);
-    const link = await stripeCashRequest("/v2/core/account_links", secret, {
-      method: "POST",
-      body: form,
-      v2: true,
-    });
+    form.set("type", "account_onboarding");
+    form.set("return_url", `${origin}/wallet?connect=returned`);
+    form.set("refresh_url", `${origin}/api/stripe/connect/onboard/refresh`);
+    const link = await stripeCashRequest("/v1/account_links", secret, { method: "POST", body: form });
     if (!link.url) throw new Error("Stripe did not return a refreshed onboarding link.");
     const target = new URL(link.url);
     if (target.protocol !== "https:" || !target.hostname.endsWith("stripe.com")) {
