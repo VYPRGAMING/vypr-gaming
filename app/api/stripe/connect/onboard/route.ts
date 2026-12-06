@@ -105,7 +105,17 @@ export async function POST(request: NextRequest) {
     if (!link.url) throw new Error("Stripe did not return an onboarding link.");
     return NextResponse.json({ url: link.url });
   } catch (error) {
-    console.error("VYPR Stripe Connect onboarding failed:", error instanceof Error ? error.message : "unknown");
+    const stripeError = error as Error & { status?: number; code?: string; type?: string; param?: string; requestId?: string; path?: string; method?: string };
+    console.error("VYPR Stripe Connect onboarding failed:", {
+      message: stripeError?.message || "unknown",
+      status: stripeError?.status,
+      code: stripeError?.code,
+      type: stripeError?.type,
+      param: stripeError?.param,
+      requestId: stripeError?.requestId,
+      path: stripeError?.path,
+      method: stripeError?.method,
+    });
     return NextResponse.json({ error: "We couldn't open Stripe payout setup. Please try again." }, { status: 502 });
   }
 }
