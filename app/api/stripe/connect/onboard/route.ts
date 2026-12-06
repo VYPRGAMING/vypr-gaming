@@ -4,24 +4,18 @@ import { cashWagersEnabled, getAppOrigin, getCashStripeSecret, getCashWagerConte
 export const runtime = "nodejs";
 
 function transferCapabilityStatus(account: any) {
-  return account?.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status || "pending";
+  return account?.capabilities?.transfers || "pending";
 }
 
 async function syncConnectAccount(admin: any, userId: string, accountId: string, secret: string) {
-  const query = new URLSearchParams();
-  query.append("include[]", "configuration.recipient");
-  query.append("include[]", "requirements");
-  const account = await stripeCashRequest(
-    `/v2/core/accounts/${encodeURIComponent(accountId)}?${query.toString()}`,
-    secret
-  );
+  const account = await stripeCashRequest(`/v1/accounts/${encodeURIComponent(accountId)}?expand[]=requirements`, secret);
   const capability = transferCapabilityStatus(account);
   const active = capability === "active";
   const requirements = account.requirements || {};
   await admin.from("vypr_stripe_connect_accounts").upsert({
     user_id: userId,
     stripe_account_id: accountId,
-    account_status: active ? "active" : (account.status === "restricted" ? "restricted" : "onboarding"),
+    account_status: active ? "active" : account.details_submitted ? "onboarding" : "created",
     transfer_capability_status: active ? "active" : capability === "inactive" ? "inactive" : "pending",
     requirements,
     last_synced_at: new Date().toISOString(),
@@ -60,36 +54,19 @@ export async function POST(request: NextRequest) {
 
     let accountId = existing?.stripe_account_id as string | undefined;
     if (!accountId) {
-      const created = await stripeCashRequest("/v2/core/accounts?include[]=configuration.recipient&include[]=requirements", secret, {
+      // Standard Connect Accounts API avoids the separate Accounts v2 permission gate.
+      const params = new URLSearchParams();
+      params.set("type", "express");
+      params.set("country", "US");
+      params.set("business_type", "individual");
+      if (context.user.email) params.set("email", context.user.email);
+      params.set("capabilities[transfers][requested]", "true");
+      params.set("metadata[supabase_user_id]", context.user.id);
+      params.set("business_profile[name]", String(context.user.user_metadata?.display_name || context.user.user_metadata?.username || "VYPR Player").slice(0, 100));
+      const created = await stripeCashRequest("/v1/accounts", secret, {
         method: "POST",
-        body: {
-          contact_email: context.user.email || "",
-          display_name: String(context.user.user_metadata?.display_name || context.user.user_metadata?.username || "VYPR Player").slice(0, 100),
-          dashboard: "express",
-          identity: {
-            country: "us",
-            entity_type: "individual",
-          },
-          configuration: {
-            recipient: {
-              capabilities: {
-                stripe_balance: {
-                  stripe_transfers: { requested: true },
-                },
-              },
-            },
-          },
-          defaults: {
-            currency: "usd",
-            responsibilities: {
-              fees_collector: "application",
-              losses_collector: "application",
-            },
-          },
-          metadata: { supabase_user_id: context.user.id },
-        },
-        idempotencyKey: `vypr-connect-recipient-${context.user.id}`,
-        v2: true,
+        body: params,
+        idempotencyKey: `vypr-connect-express-${context.user.id}`,
       });
       accountId = created.id;
       if (!accountId) throw new Error("Stripe did not return a connected account ID.");
@@ -105,24 +82,15 @@ export async function POST(request: NextRequest) {
       if (saveError) throw new Error("Could not save the Stripe connected account.");
     }
 
-    // Refresh status on every onboarding attempt; the recipient capability must be active before withdrawal.
     await syncConnectAccount(context.admin, context.user.id, accountId, secret);
 
     const origin = getAppOrigin(request.nextUrl.origin);
-    const link = await stripeCashRequest("/v2/core/account_links", secret, {
-      method: "POST",
-      body: {
-        account: accountId,
-        use_case: {
-          type: "account_onboarding",
-          account_onboarding: {
-            return_url: `${origin}/wallet?connect=returned`,
-            refresh_url: `${origin}/api/stripe/connect/onboard/refresh`,
-          },
-        },
-      },
-      v2: true,
-    });
+    const params = new URLSearchParams();
+    params.set("account", accountId);
+    params.set("type", "account_onboarding");
+    params.set("return_url", `${origin}/wallet?connect=returned`);
+    params.set("refresh_url", `${origin}/api/stripe/connect/onboard/refresh`);
+    const link = await stripeCashRequest("/v1/account_links", secret, { method: "POST", body: params });
     if (!link.url) throw new Error("Stripe did not return an onboarding link.");
     return NextResponse.json({ url: link.url });
   } catch (error) {
