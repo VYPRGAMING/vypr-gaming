@@ -57,15 +57,11 @@ async function reconcileDepositProcessingFee(admin: any, secret: string, payment
 }
 
 async function syncRecipientAccount(admin: any, accountId: string, secret: string) {
-  const include = new URLSearchParams();
-  include.append("include[]", "configuration.recipient");
-  include.append("include[]", "requirements");
   const account = await stripeCashRequest(
-    `/v2/core/accounts/${encodeURIComponent(accountId)}?${include.toString()}`,
-    secret,
-    { v2: true }
+    `/v1/accounts/${encodeURIComponent(accountId)}?expand[]=requirements`,
+    secret
   );
-  const capability = account?.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status || "pending";
+  const capability = account?.capabilities?.transfers || "pending";
   const active = capability === "active";
   const metadataUserId = account?.metadata?.supabase_user_id;
   let userId = typeof metadataUserId === "string" ? metadataUserId : null;
@@ -79,7 +75,7 @@ async function syncRecipientAccount(admin: any, accountId: string, secret: strin
   const { error } = await admin.from("vypr_stripe_connect_accounts").upsert({
     user_id: userId,
     stripe_account_id: accountId,
-    account_status: active ? "active" : (account.status === "restricted" ? "restricted" : "onboarding"),
+    account_status: active ? "active" : account.details_submitted ? "onboarding" : "created",
     transfer_capability_status: active ? "active" : capability === "inactive" ? "inactive" : "pending",
     requirements: account.requirements || {},
     last_synced_at: new Date().toISOString(),
@@ -204,7 +200,7 @@ export async function POST(request: NextRequest) {
           if (error || data === false) throw new Error("Could not flag the refunded wallet deposit for review.");
         }
       }
-    } else if (type.startsWith("v2.core.account")) {
+    } else if (type === "account.updated" || type.startsWith("v2.core.account")) {
       const accountId = objectId(object) || objectId(event.related_object);
       if (accountId) await syncRecipientAccount(admin, accountId, stripeSecret);
     }
