@@ -21,15 +21,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/wallet?connect=missing", origin));
     }
 
-    const form = new URLSearchParams();
-    form.set("account", connect.stripe_account_id);
-    form.set("use_case[type]", "account_dashboard");
-    form.set("use_case[account_dashboard][refresh_url]", `${origin}/api/stripe/connect/dashboard/refresh`);
-    const link = await stripeCashRequest("/v2/core/account_links", secret, {
-      method: "POST",
-      body: form,
-      v2: true,
-    });
+    const link = await stripeCashRequest(`/v1/accounts/${encodeURIComponent(connect.stripe_account_id)}/login_links`, secret, { method: "POST" });
     if (!link.url) throw new Error("Stripe did not return a refreshed dashboard link.");
     const target = new URL(link.url);
     if (target.protocol !== "https:" || !target.hostname.endsWith("stripe.com")) {
