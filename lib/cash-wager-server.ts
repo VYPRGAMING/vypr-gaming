@@ -31,7 +31,7 @@ export async function getCashWagerContext(request?: Request) {
   // Browser sessions can be held in Supabase-managed cookies or browser storage.
   // Prefer an explicitly supplied bearer token and let Supabase verify it server-side.
   const authorization = request?.headers.get("authorization") || "";
-  const bearerToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  const bearerToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
   let { data, error } = bearerToken
     ? await authClient.auth.getUser(bearerToken)
     : await authClient.auth.getUser();
@@ -57,26 +57,21 @@ export function cashWagersEnabled() {
 
 export function getCashStripeSecret(requireEnabled = true) {
   const cashSecret = process.env.STRIPE_CASH_SECRET_KEY;
-  const premiumSecret = process.env.STRIPE_SECRET_KEY;
   const liveEnabled = process.env.CASH_WAGERS_LIVE_ENABLED === "true";
   const allowedPrefixes = liveEnabled ? ["sk_live_", "rk_live_"] : ["sk_test_", "rk_test_"];
-  const selectedSource =
-    typeof cashSecret === "string" && allowedPrefixes.some((prefix) => cashSecret.startsWith(prefix))
-      ? "STRIPE_CASH_SECRET_KEY"
-      : typeof premiumSecret === "string" && allowedPrefixes.some((prefix) => premiumSecret.startsWith(prefix))
-        ? "STRIPE_SECRET_KEY"
-        : "none";
-  const selectedValue = selectedSource === "STRIPE_CASH_SECRET_KEY" ? cashSecret : selectedSource === "STRIPE_SECRET_KEY" ? premiumSecret : "";
+  const dedicatedKeyMatchesMode =
+    typeof cashSecret === "string" &&
+    allowedPrefixes.some((prefix) => cashSecret.startsWith(prefix));
+  const selectedValue = dedicatedKeyMatchesMode ? cashSecret : "";
   console.info("[wallet-stripe-key-diagnostic]", {
-    selectedSource,
-    keyType: typeof selectedValue === "string" && selectedValue.startsWith("sk_") ? "secret" : typeof selectedValue === "string" && selectedValue.startsWith("rk_") ? "restricted" : "none",
+    selectedSource: dedicatedKeyMatchesMode ? "STRIPE_CASH_SECRET_KEY" : "none",
+    keyType: selectedValue.startsWith("sk_") ? "secret" : selectedValue.startsWith("rk_") ? "restricted" : "none",
     liveMode: liveEnabled,
   });
   return resolveCashStripeSecret({
     cashWagersEnabled: cashWagersEnabled(),
     liveEnabled,
     cashSecret,
-    premiumSecret,
     requireEnabled,
   });
 }
