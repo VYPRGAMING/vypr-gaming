@@ -8,7 +8,7 @@ function transferCapabilityStatus(account: any) {
 }
 
 async function syncConnectAccount(admin: any, userId: string, accountId: string, secret: string) {
-  const account = await stripeCashRequest(`/v1/accounts/${encodeURIComponent(accountId)}?expand[]=requirements`, secret);
+  const account = await stripeCashRequest(`/v1/accounts/${encodeURIComponent(accountId)}`, secret);
   const capability = transferCapabilityStatus(account);
   const active = capability === "active";
   const requirements = account.requirements || {};
