@@ -42,6 +42,17 @@ export async function POST(request: NextRequest) {
     if (!secret) {
       return NextResponse.json({ error: "Stripe Connect is not configured. VYPR needs its dedicated live Stripe cash key before payout onboarding can start." }, { status: 503 });
     }
+
+    // Read-only identity check: verify which Stripe platform account the
+    // production cash key actually authenticates as. Never log the key.
+    const stripeKeyAccount = await stripeCashRequest("/v1/account", secret);
+    console.info("[wallet-stripe-account-diagnostic]", {
+      accountId: stripeKeyAccount?.id || "unknown",
+      livemode: stripeKeyAccount?.livemode ?? "unknown",
+      expectedPlatformAccount: "acct_1Uigu5Ez495mTTdf",
+      matchesExpectedPlatform: stripeKeyAccount?.id === "acct_1Uigu5Ez495mTTdf",
+    });
+
     const context = await getCashWagerContext(request);
     if (!context) return NextResponse.json({ error: "Sign in to connect your payout account." }, { status: 401 });
 
