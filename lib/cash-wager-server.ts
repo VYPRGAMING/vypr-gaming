@@ -56,11 +56,27 @@ export function cashWagersEnabled() {
 }
 
 export function getCashStripeSecret(requireEnabled = true) {
+  const cashSecret = process.env.STRIPE_CASH_SECRET_KEY;
+  const premiumSecret = process.env.STRIPE_SECRET_KEY;
+  const liveEnabled = process.env.CASH_WAGERS_LIVE_ENABLED === "true";
+  const allowedPrefixes = liveEnabled ? ["sk_live_", "rk_live_"] : ["sk_test_", "rk_test_"];
+  const selectedSource =
+    typeof cashSecret === "string" && allowedPrefixes.some((prefix) => cashSecret.startsWith(prefix))
+      ? "STRIPE_CASH_SECRET_KEY"
+      : typeof premiumSecret === "string" && allowedPrefixes.some((prefix) => premiumSecret.startsWith(prefix))
+        ? "STRIPE_SECRET_KEY"
+        : "none";
+  const selectedValue = selectedSource === "STRIPE_CASH_SECRET_KEY" ? cashSecret : selectedSource === "STRIPE_SECRET_KEY" ? premiumSecret : "";
+  console.info("[wallet-stripe-key-diagnostic]", {
+    selectedSource,
+    keyType: selectedValue.startsWith("sk_") ? "secret" : selectedValue.startsWith("rk_") ? "restricted" : "none",
+    liveMode: liveEnabled,
+  });
   return resolveCashStripeSecret({
     cashWagersEnabled: cashWagersEnabled(),
-    liveEnabled: process.env.CASH_WAGERS_LIVE_ENABLED === "true",
-    cashSecret: process.env.STRIPE_CASH_SECRET_KEY,
-    premiumSecret: process.env.STRIPE_SECRET_KEY,
+    liveEnabled,
+    cashSecret,
+    premiumSecret,
     requireEnabled,
   });
 }
