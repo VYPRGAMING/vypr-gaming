@@ -28,15 +28,12 @@ export async function getCashWagerContext(request?: Request) {
     },
   });
 
-  // Browser sessions can be held in Supabase-managed cookies or browser storage.
-  // Prefer an explicitly supplied bearer token and let Supabase verify it server-side.
   const authorization = request?.headers.get("authorization") || "";
-  const bearerToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  const bearerToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
   let { data, error } = bearerToken
     ? await authClient.auth.getUser(bearerToken)
     : await authClient.auth.getUser();
 
-  // Preserve cookie-based sessions for older clients or when no bearer token exists.
   if ((!data.user || error) && bearerToken) {
     const cookieResult = await authClient.auth.getUser();
     data = cookieResult.data;
@@ -55,19 +52,40 @@ export function cashWagersEnabled() {
   return process.env.CASH_WAGERS_ENABLED === "true";
 }
 
-export function getCashStripeSecret(requireEnabled = true) {
-  const cashSecret = process.env.STRIPE_CASH_SECRET_KEY;
+/**
+ * Connect must use the dedicated cash key only. Wallet deposits may temporarily
+ * fall back to the existing subscription Stripe key so Add Funds is not taken
+ * offline while the dedicated Connect key is being configured.
+ */
+export function getCashStripeSecret(requireEnabled = true, allowSubscriptionFallback = false) {
   const liveEnabled = process.env.CASH_WAGERS_LIVE_ENABLED === "true";
   const allowedPrefixes = liveEnabled ? ["sk_live_", "rk_live_"] : ["sk_test_", "rk_test_"];
-  const dedicatedKeyMatchesMode =
-    typeof cashSecret === "string" &&
-    allowedPrefixes.some((prefix) => cashSecret.startsWith(prefix));
-  const selectedValue = dedicatedKeyMatchesMode ? cashSecret : "";
+  const cashSecret = process.env.STRIPE_CASH_SECRET_KEY;
+  const subscriptionSecret = process.env.STRIPE_SECRET_KEY;
+
+  const isAllowedKey = (value?: string) =>
+    typeof value === "string" &&
+    value.length > 0 &&
+    allowedPrefixes.some((prefix) => value.startsWith(prefix));
+
+  const cashKeyIsValid = isAllowedKey(cashSecret);
+  const subscriptionKeyIsValid = allowSubscriptionFallback && isAllowedKey(subscriptionSecret);
+  const selectedSecret = cashKeyIsValid ? cashSecret : subscriptionKeyIsValid ? subscriptionSecret : "";
+  const selectedSource = cashKeyIsValid
+    ? "STRIPE_CASH_SECRET_KEY"
+    : subscriptionKeyIsValid
+      ? "STRIPE_SECRET_KEY"
+      : "none";
+
   console.info("[wallet-stripe-key-diagnostic]", {
-    selectedSource: dedicatedKeyMatchesMode ? "STRIPE_CASH_SECRET_KEY" : "none",
-    keyType: selectedValue.startsWith("sk_") ? "secret" : selectedValue.startsWith("rk_") ? "restricted" : "none",
+    selectedSource,
+    keyType: selectedSecret.startsWith("sk_") ? "secret" : selectedSecret.startsWith("rk_") ? "restricted" : "none",
     liveMode: liveEnabled,
   });
+
+  if (requireEnabled && !cashWagersEnabled()) return null;
+  if (selectedSecret) return selectedSecret;
+
   return resolveCashStripeSecret({
     cashWagersEnabled: cashWagersEnabled(),
     liveEnabled,
