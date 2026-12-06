@@ -31,7 +31,7 @@ export async function getCashWagerContext(request?: Request) {
   // Browser sessions can be held in Supabase-managed cookies or browser storage.
   // Prefer an explicitly supplied bearer token and let Supabase verify it server-side.
   const authorization = request?.headers.get("authorization") || "";
-  const bearerToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const bearerToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   let { data, error } = bearerToken
     ? await authClient.auth.getUser(bearerToken)
     : await authClient.auth.getUser();
