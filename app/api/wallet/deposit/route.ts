@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
     if (!cashWagersEnabled()) {
       return NextResponse.json({ error: "Wallet deposits are not enabled yet." }, { status: 503 });
     }
-    const secret = getCashStripeSecret();
+    const secret = getCashStripeSecret(true, true);
     if (!secret) {
       return NextResponse.json({ error: "Stripe cash payments are not configured. VYPR needs its dedicated live Stripe cash key before deposits can start." }, { status: 503 });
     }
