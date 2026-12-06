@@ -69,7 +69,7 @@ export function getCashStripeSecret(requireEnabled = true) {
   const selectedValue = selectedSource === "STRIPE_CASH_SECRET_KEY" ? cashSecret : selectedSource === "STRIPE_SECRET_KEY" ? premiumSecret : "";
   console.info("[wallet-stripe-key-diagnostic]", {
     selectedSource,
-    keyType: selectedValue.startsWith("sk_") ? "secret" : selectedValue.startsWith("rk_") ? "restricted" : "none",
+    keyType: typeof selectedValue === "string" && selectedValue.startsWith("sk_") ? "secret" : typeof selectedValue === "string" && selectedValue.startsWith("rk_") ? "restricted" : "none",
     liveMode: liveEnabled,
   });
   return resolveCashStripeSecret({
