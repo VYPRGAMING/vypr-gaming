@@ -18,16 +18,7 @@ export async function POST(_request: NextRequest) {
       return NextResponse.json({ error: "Connect your Stripe payout account first." }, { status: 409 });
     }
 
-    const origin = new URL(_request.url).origin;
-    const linkForm = new URLSearchParams();
-    linkForm.set("account", connect.stripe_account_id);
-    linkForm.set("use_case[type]", "account_dashboard");
-    linkForm.set("use_case[account_dashboard][refresh_url]", `${origin}/api/stripe/connect/dashboard/refresh`);
-    const link = await stripeCashRequest("/v2/core/account_links", secret, {
-      method: "POST",
-      body: linkForm,
-      v2: true,
-    });
+    const link = await stripeCashRequest(`/v1/accounts/${encodeURIComponent(connect.stripe_account_id)}/login_links`, secret, { method: "POST" });
     if (!link.url) throw new Error("Stripe did not return a dashboard link.");
     return NextResponse.json({ url: link.url });
   } catch (error) {
