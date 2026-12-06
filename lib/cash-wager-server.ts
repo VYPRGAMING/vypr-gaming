@@ -68,19 +68,19 @@ export function getCashStripeSecret(requireEnabled = true) {
 export async function stripeCashRequest(
   path: string,
   secret: string,
-  options: { method?: "GET" | "POST"; body?: URLSearchParams; idempotencyKey?: string; v2?: boolean } = {}
+  options: { method?: "GET" | "POST"; body?: URLSearchParams | Record<string, unknown>; idempotencyKey?: string; v2?: boolean } = {}
 ) {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
     "Stripe-Version": STRIPE_CONNECT_API_VERSION,
   };
-  if (options.body) headers["Content-Type"] = "application/x-www-form-urlencoded";
+  if (options.body) headers["Content-Type"] = options.v2 ? "application/json" : "application/x-www-form-urlencoded";
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   const response = await fetch(`https://api.stripe.com${path}`, {
     method: options.method || "GET",
     headers,
-    body: options.body,
+    body: options.body ? (options.v2 ? JSON.stringify(options.body) : options.body as URLSearchParams) : undefined,
     cache: "no-store",
   });
   const data = await response.json().catch(() => ({}));
