@@ -36,13 +36,11 @@ export async function POST() {
       return NextResponse.json({ error: "Your Stripe payout account could not be verified." }, { status: 409 });
     }
 
-    const include = new URLSearchParams();
-    include.append("include[]", "configuration.recipient");
     const account = await stripeCashRequest(
-      `/v2/core/accounts/${encodeURIComponent(connect.stripe_account_id)}?${include.toString()}`,
+      `/v1/accounts/${encodeURIComponent(connect.stripe_account_id)}?expand[]=requirements`,
       secret
     );
-    if (account?.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status !== "active") {
+    if (account?.capabilities?.transfers !== "active") {
       return NextResponse.json({ pending: true, message: "Stripe is still checking the recipient account. The withdrawal remains safely held." }, { status: 202 });
     }
 
