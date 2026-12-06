@@ -4,7 +4,7 @@ import { cashWagersEnabled, getCashStripeSecret, getCashWagerContext, stripeCash
 export const runtime = "nodejs";
 
 function capabilityIsActive(account: any) {
-  return account?.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status === "active";
+  return account?.capabilities?.transfers === "active";
 }
 
 export async function POST(request: NextRequest) {
@@ -47,17 +47,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Connect your Stripe payout account first." }, { status: 409 });
     }
 
-    const include = new URLSearchParams();
-    include.append("include[]", "configuration.recipient");
-    include.append("include[]", "requirements");
     const account = await stripeCashRequest(
-      `/v2/core/accounts/${encodeURIComponent(connect.stripe_account_id)}?${include.toString()}`,
-      secret,
-      { v2: true }
+      `/v1/accounts/${encodeURIComponent(connect.stripe_account_id)}?expand[]=requirements`,
+      secret
     );
     if (!capabilityIsActive(account)) {
       await context.admin.from("vypr_stripe_connect_accounts").update({
-        transfer_capability_status: account?.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status || "pending",
+        transfer_capability_status: account?.capabilities?.transfers || "pending",
         requirements: account.requirements || {},
         last_synced_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
