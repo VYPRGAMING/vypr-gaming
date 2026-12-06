@@ -115,9 +115,14 @@ export async function stripeCashRequest(
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data?.error?.message || data?.error?.code || `Stripe request failed (${response.status}).`;
-    const error = new Error(message) as Error & { status?: number; code?: string };
+    const error = new Error(message) as Error & { status?: number; code?: string; type?: string; param?: string; requestId?: string; path?: string; method?: string };
     error.status = response.status;
     error.code = data?.error?.code;
+    error.type = data?.error?.type;
+    error.param = data?.error?.param;
+    error.requestId = response.headers.get("request-id") || undefined;
+    error.path = path;
+    error.method = options.method || "GET";
     throw error;
   }
   return data;
