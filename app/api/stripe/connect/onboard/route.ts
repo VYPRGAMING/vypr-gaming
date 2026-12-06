@@ -60,23 +60,34 @@ export async function POST(request: NextRequest) {
 
     let accountId = existing?.stripe_account_id as string | undefined;
     if (!accountId) {
-      const form = new URLSearchParams();
-      form.set("contact_email", context.user.email || "");
-      form.set("display_name", String(context.user.user_metadata?.display_name || context.user.user_metadata?.username || "VYPR Player").slice(0, 100));
-      form.set("dashboard", "express");
-      form.set("identity[country]", "us");
-      form.set("identity[entity_type]", "individual");
-      form.set("configuration[recipient][capabilities][stripe_balance][stripe_transfers][requested]", "true");
-      form.set("defaults[currency]", "usd");
-      form.set("defaults[responsibilities][fees_collector]", "application");
-      form.set("defaults[responsibilities][losses_collector]", "application");
-      form.set("metadata[supabase_user_id]", context.user.id);
-      form.append("include[]", "configuration.recipient");
-      form.append("include[]", "requirements");
-
-      const created = await stripeCashRequest("/v2/core/accounts", secret, {
+      const created = await stripeCashRequest("/v2/core/accounts?include[]=configuration.recipient&include[]=requirements", secret, {
         method: "POST",
-        body: form,
+        body: {
+          contact_email: context.user.email || "",
+          display_name: String(context.user.user_metadata?.display_name || context.user.user_metadata?.username || "VYPR Player").slice(0, 100),
+          dashboard: "express",
+          identity: {
+            country: "us",
+            entity_type: "individual",
+          },
+          configuration: {
+            recipient: {
+              capabilities: {
+                stripe_balance: {
+                  stripe_transfers: { requested: true },
+                },
+              },
+            },
+          },
+          defaults: {
+            currency: "usd",
+            responsibilities: {
+              fees_collector: "application",
+              losses_collector: "application",
+            },
+          },
+          metadata: { supabase_user_id: context.user.id },
+        },
         idempotencyKey: `vypr-connect-recipient-${context.user.id}`,
         v2: true,
       });
@@ -98,14 +109,18 @@ export async function POST(request: NextRequest) {
     await syncConnectAccount(context.admin, context.user.id, accountId, secret);
 
     const origin = getAppOrigin(request.nextUrl.origin);
-    const linkForm = new URLSearchParams();
-    linkForm.set("account", accountId);
-    linkForm.set("use_case[type]", "account_onboarding");
-    linkForm.set("use_case[account_onboarding][return_url]", `${origin}/wallet?connect=returned`);
-    linkForm.set("use_case[account_onboarding][refresh_url]", `${origin}/api/stripe/connect/onboard/refresh`);
     const link = await stripeCashRequest("/v2/core/account_links", secret, {
       method: "POST",
-      body: linkForm,
+      body: {
+        account: accountId,
+        use_case: {
+          type: "account_onboarding",
+          account_onboarding: {
+            return_url: `${origin}/wallet?connect=returned`,
+            refresh_url: `${origin}/api/stripe/connect/onboard/refresh`,
+          },
+        },
+      },
       v2: true,
     });
     if (!link.url) throw new Error("Stripe did not return an onboarding link.");
