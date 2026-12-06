@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     }
 
     const account = await stripeCashRequest(
-      `/v1/accounts/${encodeURIComponent(connect.stripe_account_id)}?expand[]=requirements`,
+      `/v1/accounts/${encodeURIComponent(connect.stripe_account_id)}`,
       secret
     );
     if (!capabilityIsActive(account)) {
