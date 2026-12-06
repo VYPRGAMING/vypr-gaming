@@ -70,7 +70,7 @@ export function getCashStripeSecret(requireEnabled = true, allowSubscriptionFall
 
   const cashKeyIsValid = isAllowedKey(cashSecret);
   const subscriptionKeyIsValid = allowSubscriptionFallback && isAllowedKey(subscriptionSecret);
-  const selectedSecret = cashKeyIsValid ? cashSecret : subscriptionKeyIsValid ? subscriptionSecret : "";
+  const selectedSecret: string = cashKeyIsValid ? cashSecret! : subscriptionKeyIsValid ? subscriptionSecret! : "";
   const selectedSource = cashKeyIsValid
     ? "STRIPE_CASH_SECRET_KEY"
     : subscriptionKeyIsValid
