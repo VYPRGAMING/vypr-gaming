@@ -58,7 +58,7 @@ async function reconcileDepositProcessingFee(admin: any, secret: string, payment
 
 async function syncRecipientAccount(admin: any, accountId: string, secret: string) {
   const account = await stripeCashRequest(
-    `/v1/accounts/${encodeURIComponent(accountId)}?expand[]=requirements`,
+    `/v1/accounts/${encodeURIComponent(accountId)}`,
     secret
   );
   const capability = account?.capabilities?.transfers || "pending";
