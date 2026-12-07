@@ -191,7 +191,7 @@ body{background-color:#050409;background-image:radial-gradient(ellipse at 72% 8%
 
 /* Cinematic sign-in / create-account screen */
 .auth-page{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;position:relative;overflow:hidden;color:#f8f4ff;background:radial-gradient(ellipse at 78% 48%,#35124f 0%,#170d25 36%,#06040a 78%)}
-.auth-page:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#050409ee 0%,#08050eb8 48%,#08050e55 100%),url('/vypr-mark.svg') no-repeat 82% 48%/min(58vw,620px);opacity:.94;filter:drop-shadow(0 0 32px #8c3de766);pointer-events:none}
+.auth-page:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 78% 48%,#35124f55 0%,transparent 58%),linear-gradient(90deg,#050409ee 0%,#08050eb8 48%,#08050e55 100%);opacity:.94;pointer-events:none}
 .auth-page:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 42px,#ffffff05 43px 44px);pointer-events:none}
 .auth-card{position:relative;z-index:1;width:min(100%,460px);padding:34px;border:1px solid #69438b;border-radius:18px;background:linear-gradient(145deg,#15101feF,#09070ff5);box-shadow:0 28px 100px #000c,0 0 48px #7d37c52b,inset 0 1px #ffffff12;backdrop-filter:blur(14px)}
 .auth-brand{display:flex;align-items:center;gap:13px;margin-bottom:22px;color:#f2eef8;font:900 24px 'Barlow Condensed';letter-spacing:4px;text-shadow:0 0 20px #a35cff55}
