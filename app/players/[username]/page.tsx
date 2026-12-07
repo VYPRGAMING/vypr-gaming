@@ -190,8 +190,8 @@ export default function PublicPlayerProfilePage() {
                   flexWrap: "wrap",
                 }}
               >
-                <div aria-label="Player avatar placeholder" style={{ width: 92, height: 92, borderRadius: "50%", display: "grid", placeItems: "center", background: "radial-gradient(circle at 30% 25%, #453451, #17131d 72%)", border: "1px solid #70538a", color: "#e5d4f5", fontSize: 25, fontWeight: 800, letterSpacing: 1 }}>
-                  {(profile.display_name || profile.username || "VG").slice(0, 2).toUpperCase()}
+                <div aria-label="Player avatar" role="img" style={{ width: 104, height: 104, flex: "0 0 104px", borderRadius: "50%", overflow: "hidden", border: "2px solid #9b72c4", backgroundColor: "#17131d", backgroundImage: profile.avatar_url?.startsWith("dark-divine:") ? "url(/avatars/dark-divine-sprite.webp)" : undefined, backgroundSize: profile.avatar_url?.startsWith("dark-divine:") ? "300% 200%" : undefined, backgroundPosition: profile.avatar_url?.startsWith("dark-divine:") ? ({"dark-divine:masculine-01":"0% 0%","dark-divine:masculine-02":"50% 0%","dark-divine:masculine-03":"100% 0%","dark-divine:feminine-01":"0% 100%","dark-divine:feminine-02":"50% 100%","dark-divine:feminine-03":"100% 100%"} as Record<string,string>)[profile.avatar_url] || "0% 0%" : undefined, backgroundRepeat: "no-repeat", display: "grid", placeItems: "center", color: "#e5d4f5", fontSize: 25, fontWeight: 800 }}>
+                  {!profile.avatar_url?.startsWith("dark-divine:") && (profile.display_name || profile.username || "VG").slice(0, 2).toUpperCase()}
                 </div>
 
                 <div style={{ flex: "1 1 220px" }}>

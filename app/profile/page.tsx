@@ -47,13 +47,14 @@ const platforms = [
   "Activision",
 ];
 
+const AVATAR_SPRITE = "/avatars/dark-divine-sprite.webp";
 const darkAndDivineAvatars = [
-  { value: "/avatars/masculine-01.svg", label: "The Sentinel", group: "Masculine" },
-  { value: "/avatars/masculine-02.svg", label: "The Maverick", group: "Masculine" },
-  { value: "/avatars/masculine-03.svg", label: "The Wraith", group: "Masculine" },
-  { value: "/avatars/feminine-01.svg", label: "The Valkyrie", group: "Feminine" },
-  { value: "/avatars/feminine-02.svg", label: "The Nyx", group: "Feminine" },
-  { value: "/avatars/feminine-03.svg", label: "The Raven", group: "Feminine" },
+  { value: "dark-divine:masculine-01", label: "The Sentinel", group: "Masculine", position: "0% 0%" },
+  { value: "dark-divine:masculine-02", label: "The Maverick", group: "Masculine", position: "50% 0%" },
+  { value: "dark-divine:masculine-03", label: "The Wraith", group: "Masculine", position: "100% 0%" },
+  { value: "dark-divine:feminine-01", label: "The Valkyrie", group: "Feminine", position: "0% 100%" },
+  { value: "dark-divine:feminine-02", label: "The Nyx", group: "Feminine", position: "50% 100%" },
+  { value: "dark-divine:feminine-03", label: "The Raven", group: "Feminine", position: "100% 100%" },
 ];
 
 const inputStyle: React.CSSProperties = {
@@ -560,23 +561,26 @@ export default function ProfilePage() {
             <div style={{ color: "#c5a1f4", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>DARK & DIVINE · FREE AVATAR PACK</div>
             <h3 style={{ margin: "6px 0", fontSize: 22 }}>Choose your player avatar</h3>
             <p style={{ color: "#a99db7", fontSize: 12, lineHeight: 1.6, margin: "0 0 16px" }}>Choose one of six original VYPR character portraits. Your selection becomes the picture shown on your player profile.</p>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(120px,180px)", gap: 16, alignItems: "center" }}>
-              <div>
-                <label style={labelStyle} htmlFor="vypr-avatar-choice">Avatar selection *</label>
-                <select id="vypr-avatar-choice" required value={selectedAvatar} onChange={(e) => setSelectedAvatar(e.target.value)} style={inputStyle}>
-                  <option value="">Choose your avatar</option>
-                  <optgroup label="Masculine">
-                    {darkAndDivineAvatars.filter((avatar) => avatar.group === "Masculine").map((avatar) => <option key={avatar.value} value={avatar.value}>{avatar.label}</option>)}
-                  </optgroup>
-                  <optgroup label="Feminine">
-                    {darkAndDivineAvatars.filter((avatar) => avatar.group === "Feminine").map((avatar) => <option key={avatar.value} value={avatar.value}>{avatar.label}</option>)}
-                  </optgroup>
-                </select>
-                <p style={{ color: "#9385a3", fontSize: 10, lineHeight: 1.5, margin: "8px 0 0" }}>You can change your avatar any time by returning to Edit Profile.</p>
+            <div>
+              <label style={labelStyle}>Choose your character *</label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+                {darkAndDivineAvatars.map((avatar) => (
+                  <button key={avatar.value} type="button" onClick={() => setSelectedAvatar(avatar.value)} aria-pressed={selectedAvatar === avatar.value} style={{ padding: 7, borderRadius: 12, cursor: "pointer", border: selectedAvatar === avatar.value ? "2px solid #c5a1f4" : "1px solid #4b3b5c", background: selectedAvatar === avatar.value ? "#30213f" : "#100e17", color: "#eee", textAlign: "center", boxShadow: selectedAvatar === avatar.value ? "0 0 0 2px #a879ff44" : "none" }}>
+                    <span role="img" aria-label={avatar.label} style={{ display: "block", width: "100%", aspectRatio: "1", borderRadius: 8, backgroundImage: `url(${AVATAR_SPRITE})`, backgroundSize: "300% 200%", backgroundPosition: avatar.position, backgroundRepeat: "no-repeat" }} />
+                    <span style={{ display: "block", fontSize: 11, fontWeight: 700, marginTop: 7 }}>{avatar.label}</span>
+                    <span style={{ display: "block", fontSize: 9, color: "#a99db7", marginTop: 2 }}>{avatar.group}</span>
+                  </button>
+                ))}
               </div>
-              <div style={{ width: "100%", maxWidth: 180, justifySelf: "end", aspectRatio: "1", borderRadius: 14, overflow: "hidden", border: "1px solid #76569a", background: "#0b0911", display: "grid", placeItems: "center" }}>
-                {selectedAvatar ? <img src={selectedAvatar} alt={darkAndDivineAvatars.find((avatar) => avatar.value === selectedAvatar)?.label || "Selected VYPR avatar"} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ color: "#8f7d9f", fontSize: 11, textAlign: "center", padding: 12 }}>Your avatar preview appears here</span>}
-              </div>
+              <p style={{ color: "#9385a3", fontSize: 10, lineHeight: 1.5, margin: "10px 0 0" }}>Tap a character portrait to select it. You can change your avatar any time.</p>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #4b3b5c", background: "#100e17" }}>
+              {selectedAvatar ? (
+                <>
+                  <div style={{ width: 72, height: 72, flex: "0 0 72px", borderRadius: 10, backgroundImage: `url(${AVATAR_SPRITE})`, backgroundSize: "300% 200%", backgroundPosition: darkAndDivineAvatars.find((avatar) => avatar.value === selectedAvatar)?.position || "0% 0%", backgroundRepeat: "no-repeat" }} />
+                  <div><strong style={{ display: "block" }}>{darkAndDivineAvatars.find((avatar) => avatar.value === selectedAvatar)?.label}</strong><span style={{ color: "#aaa5b8", fontSize: 11 }}>Selected profile character</span></div>
+                </>
+              ) : <span style={{ color: "#8f7d9f", fontSize: 11 }}>Select one of the six original character portraits above.</span>}
             </div>
           </section>
 
