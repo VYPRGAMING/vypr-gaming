@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getChallengeRuleDetails } from "@/lib/challenge-rules";
 const gameCatalog = [
   { name: "Call of Duty: Warzone", short: "WZ", genre: "Battle Royale", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/1962663/library_600x900.jpg", modes: ["Battle Royale", "Resurgence", "Private Match", "1v1", "2v2", "Custom"] },
   { name: "Call of Duty: Modern Warfare III", short: "MW3", genre: "FPS · Multiplayer", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/2519060/library_600x900.jpg", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match", "1v1", "2v2", "Custom"] },
@@ -561,6 +562,7 @@ const [username, setUsername] = useState("");
   }, [showCreate, player?.id, supabase]);
 
   const availableModes = gameCatalog.find((game) => game.name === form.game)?.modes || ["Custom"];
+  const selectedModeRules = getChallengeRuleDetails(form.game, form.mode);
 
   const filtered = useMemo(() => challenges.filter(challenge =>
     (selectedGame === "All Games" || challenge.game_title === selectedGame) &&
@@ -785,14 +787,14 @@ const [username, setUsername] = useState("");
           p_game_title: form.game,
           p_game_mode: form.mode,
           p_cash_wager_cents: cashWagerCents,
-          p_rules: form.rules.trim() || null,
+          p_rules: [selectedModeRules.summary, "WIN CONDITION: " + selectedModeRules.winCondition, selectedModeRules.setup ? "MATCH SETUP: " + selectedModeRules.setup : "", form.rules.trim() ? "ADDITIONAL PLAYER NOTES: " + form.rules.trim() : ""].filter(Boolean).join("\n\n"),
         })
       : await supabase.rpc("create_private_challenge", {
           p_challenged_player_id: selectedOpponent,
           p_game_title: form.game,
           p_game_mode: form.mode,
           p_wager_points: wagerPoints,
-          p_rules: form.rules.trim() || null,
+          p_rules: [selectedModeRules.summary, "WIN CONDITION: " + selectedModeRules.winCondition, selectedModeRules.setup ? "MATCH SETUP: " + selectedModeRules.setup : "", form.rules.trim() ? "ADDITIONAL PLAYER NOTES: " + form.rules.trim() : ""].filter(Boolean).join("\n\n"),
         });
     setChallengeBusy(false);
     if (result.error) { setNotice("Challenge wasn't created: " + result.error.message); return; }
@@ -1337,9 +1339,23 @@ const [username, setUsername] = useState("");
           </select></label>
           <label>Game<select value={form.game} onChange={e => { const nextGame = e.target.value; const nextModes = gameCatalog.find(game => game.name === nextGame)?.modes || ["Custom"]; setForm({...form,game:nextGame,mode:nextModes[0]}); }}>{gameCatalog.map(game => <option key={game.name} value={game.name}>{game.name}</option>)}</select></label>
           <label>Game mode<select value={form.mode} onChange={e => setForm({...form,mode:e.target.value})} required>{availableModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}</select></label>
+          <section aria-live="polite" style={{ margin: "2px 0 4px", padding: 14, borderRadius: 12, border: "1px solid #5a3b78", background: "linear-gradient(135deg, #21152f, #11101a)" }}>
+            <div style={{ color: "#c9a5ff", fontSize: 10, fontWeight: 900, letterSpacing: 2, marginBottom: 7 }}>MATCH RULES · {form.game.toUpperCase()}</div>
+            <h3 style={{ margin: "0 0 7px", fontSize: 15 }}>{form.mode}</h3>
+            <p style={{ color: "#d6c9e3", fontSize: 12, lineHeight: 1.6, margin: "0 0 10px" }}>{selectedModeRules.summary}</p>
+            <div style={{ borderTop: "1px solid #49345d", paddingTop: 9 }}>
+              <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>HOW TO WIN</b>
+              <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.winCondition}</p>
+            </div>
+            {selectedModeRules.setup && <div style={{ borderTop: "1px solid #49345d", paddingTop: 9, marginTop: 9 }}>
+              <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>MATCH SETUP</b>
+              <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.setup}</p>
+            </div>}
+            <p style={{ color: "#9385a3", fontSize: 10, lineHeight: 1.5, margin: "10px 0 0" }}>Use the selected game's official in-match result as the final record. If the game settings differ, agree on the rules before starting and add them in the notes below. A draw or disputed result should be reported for review rather than guessed.</p>
+          </section>
           <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option>{cashWagerFeatureEnabled && <option value="cash">Cash wager (VYPR Wallet)</option>}</select></label>
           {form.wagerType === "cash" && <label>Cash wager per player (USD)<input type="number" min="0.01" max="50" step="0.01" required value={form.cashWagerDollars} onChange={e => setForm({...form,cashWagerDollars:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Up to $50 per player. The amount is held from your available VYPR Wallet balance when you send the challenge.</span></label>}{form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
-          <label>Rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional match rules" rows={3} /></label>
+          <label>Additional rules or notes<textarea value={form.rules} maxLength={1000} onChange={e => setForm({...form,rules:e.target.value})} placeholder="Optional map, settings, round limits, or agreed house rules" rows={3} /></label>
           <div className="practice-warning"><ShieldCheck size={17}/><span><b>{form.wagerType === "cash" ? "Cash challenge." : form.wagerType === "match_points" ? "Match Points challenge." : "Free challenge."}</b> {form.wagerType === "cash" ? "Both players stake from their VYPR Wallet. Matching reports credit the winner wallet after VYPR retains its 5% platform fee; an administrator can review disputes or refund stakes." : form.wagerType === "match_points" ? "Both players stake the same number of Match Points. Matching result reports pay the combined pot to the winner; an administrator can review disputes or void the match and refund stakes." : "No points or cash are wagered."}</span></div>
           <button className="primary-btn full" type="submit" disabled={challengeBusy || opponentProfiles.length === 0}>{challengeBusy ? "Sending challenge..." : form.wagerType === "cash" ? "Send cash challenge" : form.wagerType === "match_points" ? "Send points challenge" : "Send free challenge"} <ArrowUpRight size={16}/></button>
         </form>

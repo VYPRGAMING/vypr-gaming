@@ -15,7 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { avatarChoices, defaultVyprAvatar, readVyprAvatarConfig, vyprAvatarDataUri, type VyprAvatarConfig } from "@/lib/vypr-avatar";
+
 
 type Profile = {
   id: string;
@@ -47,6 +47,15 @@ const platforms = [
   "Activision",
 ];
 
+const darkAndDivineAvatars = [
+  { value: "/avatars/masculine-01.svg", label: "The Sentinel", group: "Masculine" },
+  { value: "/avatars/masculine-02.svg", label: "The Maverick", group: "Masculine" },
+  { value: "/avatars/masculine-03.svg", label: "The Wraith", group: "Masculine" },
+  { value: "/avatars/feminine-01.svg", label: "The Valkyrie", group: "Feminine" },
+  { value: "/avatars/feminine-02.svg", label: "The Nyx", group: "Feminine" },
+  { value: "/avatars/feminine-03.svg", label: "The Raven", group: "Feminine" },
+];
+
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
@@ -76,8 +85,7 @@ export default function ProfilePage() {
   const [gamingIds, setGamingIds] = useState<GamingId[]>([]);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
-  const [avatarConfig, setAvatarConfig] = useState<VyprAvatarConfig>(defaultVyprAvatar);
+  const [selectedAvatar, setSelectedAvatar] = useState("");
   const [bio, setBio] = useState("");
   const [country, setCountry] = useState("");
   const [region, setRegion] = useState("");
@@ -157,8 +165,7 @@ export default function ProfilePage() {
       setProfile(currentProfile);
       setUsername(currentProfile.username || "");
       setDisplayName(currentProfile.display_name || "");
-      setAvatarUrl(currentProfile.avatar_url || "");
-      setAvatarConfig(readVyprAvatarConfig(currentProfile.avatar_url || "") || defaultVyprAvatar);
+      setSelectedAvatar(darkAndDivineAvatars.some((avatar) => avatar.value === currentProfile.avatar_url) ? currentProfile.avatar_url : "");
       setBio(currentProfile.bio || "");
       setCountry(currentProfile.country || "");
       setRegion(currentProfile.region || "");
@@ -196,6 +203,12 @@ export default function ProfilePage() {
       return;
     }
 
+    if (!selectedAvatar) {
+      setError("Choose a Dark & Divine avatar for your player profile.");
+      setMessage("");
+      return;
+    }
+
     setSaving(true);
     setError("");
     setMessage("");
@@ -203,7 +216,7 @@ export default function ProfilePage() {
     const updatedProfile = {
       username: cleanUsername,
       display_name: displayName.trim(),
-      avatar_url: vyprAvatarDataUri(avatarConfig),
+      avatar_url: selectedAvatar,
       bio: bio.trim(),
       country: country.trim(),
       region: region.trim(),
@@ -544,45 +557,25 @@ export default function ProfilePage() {
           </div>
 
           <section style={{ marginTop: 18, padding: 18, borderRadius: 16, border: "1px solid #3b2a50", background: "radial-gradient(circle at 15% 0%, #38204f 0%, #17121f 45%, #100e17 100%)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16, flexWrap: "wrap" }}>
-              <div><div style={{ color: "#c5a1f4", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>VYPR IDENTITY STUDIO</div><h3 style={{ margin: "6px 0", fontSize: 22 }}>Build your character</h3><p style={{ color: "#a99db7", fontSize: 12, margin: 0 }}>Create a signature avatar. Masculine and feminine collections follow your presentation; non-binary presentation unlocks both.</p></div>
-              <span style={{ color: "#d8c2f4", background: "#332147", border: "1px solid #63458a", borderRadius: 30, padding: "6px 10px", fontSize: 10 }}>FREE STARTER COLLECTION</span>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 20, marginTop: 18 }}>
-              <div style={{ alignSelf: "start" }}>
-                <div role="img" aria-label="Avatar design preview placeholder" style={{ width: "100%", maxWidth: 300, aspectRatio: "3 / 4", margin: "0 auto", borderRadius: 16, border: "1px solid #51415f", background: "radial-gradient(ellipse at 50% 35%, #33243f 0%, #17131d 48%, #09080d 100%)", display: "grid", placeItems: "center", position: "relative", overflow: "hidden" }}>
-                  <div style={{ position: "absolute", inset: 14, border: "1px solid #ffffff12", borderRadius: 12 }} />
-                  <div style={{ width: 108, height: 108, borderRadius: "50%", border: "1px solid #9c75c455", background: "radial-gradient(circle at 35% 30%, #5b426c, #17131d 70%)", display: "grid", placeItems: "center", color: "#d8c2ec", fontSize: 38, fontWeight: 800, letterSpacing: 2 }}>V</div>
-                  <div style={{ position: "absolute", bottom: 32, textAlign: "center" }}><div style={{ color: "#e8dff0", fontSize: 11, fontWeight: 800, letterSpacing: 3 }}>VYPR IDENTITY</div><div style={{ color: "#9c8ba9", fontSize: 9, letterSpacing: 1.5, marginTop: 7 }}>CHARACTER ART IN DEVELOPMENT</div></div>
-                </div>
-                <div style={{ textAlign: "center", color: "#d5c5e7", fontSize: 11, marginTop: 9 }}>CHARACTER DESIGN SETTINGS</div>
-                <button type="button" onClick={() => setAvatarConfig(defaultVyprAvatar)} style={{ width: "100%", marginTop: 12, background: "transparent", border: "1px solid #51415f", color: "#cbb9dc", padding: 10, borderRadius: 9 }}>Reset character</button>
+            <div style={{ color: "#c5a1f4", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>DARK & DIVINE · FREE AVATAR PACK</div>
+            <h3 style={{ margin: "6px 0", fontSize: 22 }}>Choose your player avatar</h3>
+            <p style={{ color: "#a99db7", fontSize: 12, lineHeight: 1.6, margin: "0 0 16px" }}>Choose one of six original VYPR character portraits. Your selection becomes the picture shown on your player profile.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(120px,180px)", gap: 16, alignItems: "center" }}>
+              <div>
+                <label style={labelStyle} htmlFor="vypr-avatar-choice">Avatar selection *</label>
+                <select id="vypr-avatar-choice" required value={selectedAvatar} onChange={(e) => setSelectedAvatar(e.target.value)} style={inputStyle}>
+                  <option value="">Choose your avatar</option>
+                  <optgroup label="Masculine">
+                    {darkAndDivineAvatars.filter((avatar) => avatar.group === "Masculine").map((avatar) => <option key={avatar.value} value={avatar.value}>{avatar.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Feminine">
+                    {darkAndDivineAvatars.filter((avatar) => avatar.group === "Feminine").map((avatar) => <option key={avatar.value} value={avatar.value}>{avatar.label}</option>)}
+                  </optgroup>
+                </select>
+                <p style={{ color: "#9385a3", fontSize: 10, lineHeight: 1.5, margin: "8px 0 0" }}>You can change your avatar any time by returning to Edit Profile.</p>
               </div>
-              <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
-                <div><label style={labelStyle}>Character presentation</label><div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 7 }}>
-                  {avatarChoices.presentation.map(value => <button key={value} type="button" onClick={() => setAvatarConfig(c => ({...c,presentation:value}))} style={{ padding: "10px 5px", borderRadius: 8, border: avatarConfig.presentation===value ? "1px solid #bd8cff" : "1px solid #403448", background: avatarConfig.presentation===value ? "#3b2455" : "#17131f", color: "#f3eaff", fontSize: 11, textTransform: "capitalize" }}>{value}</button>)}
-                </div></div>
-                {([
-                  ["hairstyle","Hairstyle",["Textured","Fade","Long","Curls","Undercut","Shaved"]],
-                  ["outfit","Outfit",["Streetwear","Hoodie","Bomber","Leather","Jersey","Tactical"]],
-                  ["piercings","Piercings",["None","Nose","Septum","Brow","Earrings","Multiple"]],
-                  ["tattoo","Tattoos",["None","Sleeve","Neck","Chest","Face","Geometric"]],
-                  ["accessory","Accessories",["None","Glasses","Cap","Headphones","Chain","Beanie"]],
-                ] as const).map(([key,title,labels]) => <div key={key}>
-                  <label style={labelStyle}>{title} <span style={{ color: "#85758f", fontWeight: 400 }}>· 6 free styles</span></label>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 7 }}>
-                    {labels.map((label,index) => {
-                      const value = key === "hairstyle" ? avatarChoices.hairstyle[index] : key === "outfit" ? avatarChoices.outfit[index] : key === "piercings" ? avatarChoices.piercings[index] : key === "tattoo" ? avatarChoices.tattoo[index] : avatarChoices.accessory[index];
-                      const selected = avatarConfig[key] === value;
-                      return <button key={value} type="button" onClick={() => setAvatarConfig(c => ({...c,[key]:value}))} style={{ minHeight: 36, padding: "7px 5px", borderRadius: 8, border: selected ? "1px solid #bd8cff" : "1px solid #403448", background: selected ? "#3b2455" : "#17131f", color: selected ? "#fff" : "#bcb0c8", fontSize: 10 }}>{label}</button>;
-                    })}
-                  </div>
-                </div>)}
-                {([["Skin tone","skin",avatarChoices.skin],["Hair color","hair",avatarChoices.hair],["Eye color","eyes",avatarChoices.eyes]] as const).map(([title,key,colors]) => <div key={key}>
-                  <label style={labelStyle}>{title}</label><div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                    {colors.map(color => <button key={color} type="button" aria-label={title+" "+color} onClick={() => setAvatarConfig(c => ({...c,[key]:color}))} style={{ width: 30, height: 30, borderRadius: "50%", background: color, border: avatarConfig[key]===color ? "3px solid #d5b5ff" : "2px solid #5d5265", boxShadow: avatarConfig[key]===color ? "0 0 0 2px #7c4db2" : "none" }} />)}
-                  </div>
-                </div>)}
+              <div style={{ width: "100%", maxWidth: 180, justifySelf: "end", aspectRatio: "1", borderRadius: 14, overflow: "hidden", border: "1px solid #76569a", background: "#0b0911", display: "grid", placeItems: "center" }}>
+                {selectedAvatar ? <img src={selectedAvatar} alt={darkAndDivineAvatars.find((avatar) => avatar.value === selectedAvatar)?.label || "Selected VYPR avatar"} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ color: "#8f7d9f", fontSize: 11, textAlign: "center", padding: 12 }}>Your avatar preview appears here</span>}
               </div>
             </div>
           </section>
