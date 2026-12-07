@@ -15,20 +15,28 @@ export default function CommunityChatPage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const [player, setPlayer] = useState<any>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(async ({ data }) => {
       if (!alive) return;
-      if (!data.user) router.replace("/login");
-      else setPlayer(data.user);
+      if (!data.user) {
+        router.replace("/login");
+        return;
+      }
+      setPlayer(data.user);
+      const { data: adminResult } = await supabase.rpc("is_vypr_admin");
+      if (alive) setIsAdmin(adminResult === true);
     });
     return () => { alive = false; };
   }, [router, supabase]);
@@ -48,6 +56,8 @@ export default function CommunityChatPage() {
       const next: Record<string, string> = {};
       (people || []).forEach((p: any) => { next[p.id] = p.display_name || p.username || "VYPR Player"; });
       setNames(next);
+    } else {
+      setNames({});
     }
     setLoading(false);
   }
@@ -57,6 +67,7 @@ export default function CommunityChatPage() {
     loadMessages();
     const channel = supabase.channel("vypr-community-chat")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_chat_messages" }, () => { loadMessages(); })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "community_chat_messages" }, () => { loadMessages(); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [player?.id, supabase]);
@@ -69,10 +80,31 @@ export default function CommunityChatPage() {
     if (!message || !player?.id || sending) return;
     setSending(true);
     setError("");
+    setNotice("");
     const { error: sendError } = await supabase.from("community_chat_messages").insert({ player_id: player.id, message });
     if (sendError) setError(sendError.message);
     else setDraft("");
     setSending(false);
+  }
+
+  async function clearCommunityChat() {
+    if (!isAdmin || clearing) return;
+    const confirmed = window.confirm("Clear the entire VYPR community chat? This permanently deletes all public community chat messages. Direct messages will not be affected.");
+    if (!confirmed) return;
+
+    setClearing(true);
+    setError("");
+    setNotice("");
+    const { data, error: clearError } = await supabase.rpc("clear_vypr_community_chat");
+    if (clearError) {
+      setError(clearError.message);
+    } else {
+      const count = Number(data || 0);
+      setMessages([]);
+      setNames({});
+      setNotice(`Community chat cleared. ${count} message${count === 1 ? "" : "s"} deleted.`);
+    }
+    setClearing(false);
   }
 
   return (
@@ -81,8 +113,12 @@ export default function CommunityChatPage() {
         <button onClick={() => router.push("/")} style={{background:"none",border:0,color:"#bd9aff",cursor:"pointer",padding:"8px 0"}}>← Back to VYPR</button>
         <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",margin:"16px 0 22px"}}>
           <div><div style={{fontSize:11,letterSpacing:3,color:"#a879ff",fontWeight:800}}>VYPR COMMUNITY</div><h1 style={{fontSize:32,margin:"8px 0"}}>Open Chat</h1><p style={{color:"#aaa2b8",margin:0}}>Find teammates. Set up friendly matches. Talk gaming.</p></div>
-          <span style={{border:"1px solid #315b48",borderRadius:30,padding:"8px 12px",fontSize:12,color:"#8ee0ae"}}>● LIVE COMMUNITY</span>
+          <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+            {isAdmin && <button type="button" onClick={clearCommunityChat} disabled={clearing} style={{border:"1px solid #9d4659",borderRadius:9,padding:"9px 12px",background:"#32131d",color:"#ffb4c0",fontWeight:800,cursor:clearing?"wait":"pointer",opacity:clearing?0.65:1}}>{clearing?"Clearing…":"Clear Community Chat"}</button>}
+            <span style={{border:"1px solid #315b48",borderRadius:30,padding:"8px 12px",fontSize:12,color:"#8ee0ae"}}>● LIVE COMMUNITY</span>
+          </div>
         </header>
+        {notice && <p role="status" style={{background:"#14251c",border:"1px solid #315b48",padding:12,borderRadius:8,color:"#a7efc0"}}>{notice}</p>}
         <section style={{border:"1px solid #302344",borderRadius:16,background:"#13101d",overflow:"hidden"}}>
           <div style={{padding:14,borderBottom:"1px solid #302344",color:"#c5b6d8",fontSize:13}}>Be respectful. Don't share personal information. Keep it about games and the community.</div>
           <div style={{height:"min(62vh,620px)",minHeight:300,overflowY:"auto",padding:18,display:"flex",flexDirection:"column",gap:14}}>
