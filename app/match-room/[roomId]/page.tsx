@@ -129,7 +129,7 @@ export default function MatchRoomPage() {
             <button disabled={busy || closed || Boolean(myReport)} onClick={() => reportStatus("eliminated")} style={{ ...button, background: "#301a28", borderColor: "#75404b", color: "#efb7c1" }}>Eliminated</button>
             <button disabled={busy || closed} onClick={() => reportStatus("dispute")} style={{ ...button, background: "#392916", borderColor: "#80602d", color: "#f1d29c" }}><Flag size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Dispute</button>
           </div>
-          {!closed && !myReport && <div style={{ marginTop: 10 }}><textarea value={disputeReason} onChange={event => setDisputeReason(event.target.value)} rows={2} maxLength={1000} placeholder="If disputing, explain the issue here…" style={{ width: "100%", boxSizing: "border-box", background: "#090811", border: "1px solid #40334f", borderRadius: 8, padding: 10, color: "white" }}/></div>}
+          {!closed && <div style={{ marginTop: 10 }}><textarea value={disputeReason} onChange={event => setDisputeReason(event.target.value)} rows={2} maxLength={1000} placeholder="If disputing, explain the issue here…" style={{ width: "100%", boxSizing: "border-box", background: "#090811", border: "1px solid #40334f", borderRadius: 8, padding: 10, color: "white" }}/></div>}
           <div style={{ color: "#a99bb8", fontSize: 10, marginTop: 10 }}>Advance and Eliminated submit a claim for confirmation. Disputes are routed to VYPR review. Verification is still required before a bracket advances.</div>
         </section>
         {notice && <div role="status" style={{ ...panel, padding: 12, marginBottom: 12, color: "#e0cff7" }}>{notice}</div>}
