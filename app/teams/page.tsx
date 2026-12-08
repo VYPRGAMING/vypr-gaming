@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { findVerificationCase, uploadMatchVerificationEvidence } from "@/lib/match-verification";
 
 type Team = { id: string; name: string; tag: string | null; description: string | null; captain_id: string; is_recruiting: boolean; created_at: string };
 type Membership = { id: string; team_id: string; player_id: string; role: string; status: string; joined_at: string };
@@ -25,6 +26,7 @@ export default function TeamsPage() {
   const [cashWagersEnabled, setCashWagersEnabled] = useState(false);
   const [teamChallengeBusy, setTeamChallengeBusy] = useState("");
   const [reportDrafts, setReportDrafts] = useState<Record<string, { winner: "challenger" | "challenged"; score: string; evidence: string; notes: string }>>({});
+  const [reportFiles, setReportFiles] = useState<Record<string, File | null>>({});
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -196,13 +198,24 @@ export default function TeamsPage() {
       setTeamChallengeBusy("");
       return;
     }
+    let uploadNotice = "";
+    const evidenceFile = reportFiles[challenge.id];
+    if (evidenceFile) {
+      const verificationCase = await findVerificationCase(supabase, "challenge_id", challenge.id);
+      if (!verificationCase.id) uploadNotice = " Evidence upload could not start: " + (verificationCase.error || "verification case not found") + ".";
+      else {
+        const upload = await uploadMatchVerificationEvidence(supabase, user.id, verificationCase.id, evidenceFile);
+        uploadNotice = upload.error ? " Evidence upload failed: " + upload.error : " Evidence file uploaded privately.";
+      }
+    }
     const { data: reports, error: reportError } = await supabase.from("challenge_reports")
       .select("id,challenge_id,submitted_by,submitted_side,reported_winner,reported_score,evidence_url,notes")
       .eq("challenge_id", challenge.id);
     if (!reportError && reports?.length === 2 && new Set(reports.map((row: any) => row.reported_winner)).size === 1) {
-      setNotice("Both captains reported the same result. Match evidence is now awaiting VYPR verification; no Match Points or cash settlement will happen automatically.");
-    } else if (reportStatus === "Conflicting reports. Administrator review required.") setNotice("The captains reported different results. This challenge has been sent to VYPR admin review.");
-    else setNotice("Result submitted. Waiting for the opposing captain to report.");
+      setNotice("Both captains reported the same result. Match evidence is awaiting VYPR verification; no Match Points or cash settlement will happen automatically." + uploadNotice);
+    } else if (reportStatus === "Conflicting reports. Administrator review required.") setNotice("The captains reported different results. This challenge has been sent to VYPR admin review." + uploadNotice);
+    else setNotice("Result submitted. Waiting for the opposing captain to report." + uploadNotice);
+    setReportFiles(current=>({...current,[challenge.id]:null}));
     setTeamChallengeBusy("");
     await load(user.id);
   }
@@ -291,7 +304,7 @@ export default function TeamsPage() {
                 {isMyCaptain && mySide && ["accepted","scheduled","in_progress","awaiting_confirmation"].includes(challenge.status) && !myReport && <div style={{ borderTop: "1px solid #342544", marginTop: 12, paddingTop: 12, display: "grid", gap: 8 }}>
                   <label style={{ fontSize: 11 }}>Reported winner<select value={draft.winner} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,winner:e.target.value as "challenger"|"challenged"}}))} style={fieldStyle}><option value="challenger">{challengerTeam?.name || "Challenger team"}</option><option value="challenged">{challengedTeam?.name || "Opponent team"}</option></select></label>
                   <label style={{ fontSize: 11 }}>Score (optional)<input value={draft.score} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,score:e.target.value}}))} style={fieldStyle}/></label>
-                  <label style={{ fontSize: 11 }}>Evidence link (optional)<input value={draft.evidence} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,evidence:e.target.value}}))} style={fieldStyle}/></label>
+                  <label style={{ fontSize: 11 }}>Evidence link (optional)<input value={draft.evidence} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,evidence:e.target.value}}))} style={fieldStyle}/></label>\n                  <label style={{fontSize:11}}>Upload screenshot, replay ZIP, or match video<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/zip" onChange={e=>setReportFiles(current=>({...current,[challenge.id]:e.target.files?.[0]||null}))} style={fieldStyle}/><span style={{display:"block",fontSize:10,color:"#a99bb8",marginTop:4}}>Private upload · 50 MB max</span></label>
                   <label style={{ fontSize: 11 }}>Notes (optional)<textarea rows={2} value={draft.notes} onChange={e=>setReportDrafts(current=>({...current,[challenge.id]:{...draft,notes:e.target.value}}))} style={fieldStyle}/></label>
                   <button disabled={teamChallengeBusy===challenge.id} onClick={()=>reportTeamChallenge(challenge)} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 11, fontWeight: 800 }}>{teamChallengeBusy===challenge.id ? "Submitting..." : "Submit team result"}</button>
                 </div>}
