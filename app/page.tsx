@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getChallengeRuleDetails } from "@/lib/challenge-rules";
+import { findVerificationCase, uploadMatchVerificationEvidence } from "@/lib/match-verification";
 const gameCatalog = [
   { name: "Call of Duty: Warzone", short: "WZ", genre: "Battle Royale", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/1962663/library_600x900.jpg", modes: ["Battle Royale", "Resurgence", "Private Match", "1v1", "2v2", "Custom"] },
   { name: "Call of Duty: Modern Warfare III", short: "MW3", genre: "FPS · Multiplayer", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/2519060/library_600x900.jpg", modes: ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match", "1v1", "2v2", "Custom"] },
@@ -150,6 +151,7 @@ const [username, setUsername] = useState("");
   const [reportWinner, setReportWinner] = useState("challenger");
   const [reportScore, setReportScore] = useState("");
   const [reportEvidence, setReportEvidence] = useState("");
+  const [reportFile, setReportFile] = useState<File | null>(null);
   const [reportNotes, setReportNotes] = useState("");
   const [reportBusyId, setReportBusyId] = useState<string | null>(null);
   const [selectedOpponent, setSelectedOpponent] = useState("");
@@ -619,17 +621,27 @@ const [username, setUsername] = useState("");
       setNotice("Couldn't submit your result: " + error.message);
       return;
     }
+    let evidenceNotice = "";
+    if (reportFile) {
+      const verificationCase = await findVerificationCase(supabase, "challenge_id", challenge.id);
+      if (verificationCase.error || !verificationCase.id) {
+        evidenceNotice = " The result was saved, but the evidence case could not be loaded: " + (verificationCase.error || "case not found") + ".";
+      } else {
+        const upload = await uploadMatchVerificationEvidence(supabase, player.id, verificationCase.id, reportFile);
+        evidenceNotice = upload.error ? " The result was saved, but the file upload failed: " + upload.error : " Your evidence file was uploaded privately.";
+      }
+    }
     setSelectedReportChallenge(null);
     setReportScore("");
     setReportEvidence("");
+    setReportFile(null);
     setReportNotes("");
-    if (challenge.wager_type === "cash" && String(reportResult || "").startsWith("Both sides agree")) {
-      await settleCashChallenge(challenge, reportWinner);
-      return;
-    }
     await refreshChallenges();
     await refreshChallengeReports(challenges.map((item) => item.id));
-    setNotice("Your result was submitted. The other side must report too; matching reports will be ready for verification.");
+    const reportMessage = String(reportResult || "").startsWith("Both sides agree")
+      ? "Both sides have reported the result. It is awaiting VYPR evidence verification; no points or cash settlement will be made automatically."
+      : "Your result was submitted. The other side must report too; the match will then enter evidence verification.";
+    setNotice(reportMessage + evidenceNotice);
   }
 
   async function refreshChallenges() {
@@ -1307,7 +1319,7 @@ const [username, setUsername] = useState("");
                      <input value={reportScore} onChange={(e) => setReportScore(e.target.value)} maxLength={80} placeholder="Example: 2–1" style={{ display: "block", width: "100%", marginTop: 5 }} />
                    </label>
                    <label style={{ display: "block", marginBottom: 10 }}>Evidence link (optional)
-                     <input type="url" value={reportEvidence} onChange={(e) => setReportEvidence(e.target.value)} maxLength={1000} placeholder="https://..." style={{ display: "block", width: "100%", marginTop: 5 }} />
+                     <input type="url" value={reportEvidence} onChange={(e) => setReportEvidence(e.target.value)} maxLength={1000} placeholder="https://..." style={{ display: "block", width: "100%", marginTop: 5 }} />\n                     <span style={{ display: "block", color: "#a99bb8", fontSize: 10, marginTop: 4 }}>Or upload a screenshot, replay ZIP, or match video (private, 50 MB max).</span>\n                     <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/zip" onChange={(e) => setReportFile(e.target.files?.[0] || null)} style={{ display: "block", width: "100%", marginTop: 5 }} />
                    </label>
                    <label style={{ display: "block", marginBottom: 10 }}>Notes (optional)
                      <textarea value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} maxLength={1000} rows={3} placeholder="Add any details about the result" style={{ display: "block", width: "100%", marginTop: 5 }} />
