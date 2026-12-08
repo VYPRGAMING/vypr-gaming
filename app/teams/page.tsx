@@ -200,15 +200,9 @@ export default function TeamsPage() {
       .select("id,challenge_id,submitted_by,submitted_side,reported_winner,reported_score,evidence_url,notes")
       .eq("challenge_id", challenge.id);
     if (!reportError && reports?.length === 2 && new Set(reports.map((row: any) => row.reported_winner)).size === 1) {
-      const winnerId = reports[0].reported_winner === "challenger" ? challenge.challenger_id : challenge.challenged_player_id;
-      if (winnerId) {
-        const settlementRpc = challenge.wager_type === "cash" ? "settle_cash_private_challenge" : "settle_private_challenge";
-        const { error: settleError } = await supabase.rpc(settlementRpc, { p_challenge_id: challenge.id, p_winner_id: winnerId });
-        if (settleError) setNotice("Result reports match, but settlement needs review: " + settleError.message);
-        else setNotice("Both captains agreed. The team challenge is complete.");
-      }
+      setNotice("Both captains reported the same result. Match evidence is now awaiting VYPR verification; no Match Points or cash settlement will happen automatically.");
     } else if (reportStatus === "Conflicting reports. Administrator review required.") setNotice("The captains reported different results. This challenge has been sent to VYPR admin review.");
-    else setNotice("Result submitted. Waiting for the opposing captain to confirm.");
+    else setNotice("Result submitted. Waiting for the opposing captain to report.");
     setTeamChallengeBusy("");
     await load(user.id);
   }
