@@ -218,7 +218,7 @@ export default function TournamentsPage() {
       "HOW TO LOSE / DISQUALIFICATION: " + selectedRules.lossCondition,
       "VERIFICATION: " + selectedRules.verification,
       form.rules.trim() ? "ADDITIONAL TOURNAMENT NOTES: " + form.rules.trim() : "",
-    ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
     const { error } = await supabase.from("tournaments").insert({
       name: form.name.trim(),
       slug: form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString().slice(-6),
