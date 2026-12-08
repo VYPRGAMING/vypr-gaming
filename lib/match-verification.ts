@@ -14,12 +14,12 @@ export async function uploadMatchVerificationEvidence(
   const { error: uploadError } = await supabase.storage.from("vypr-match-evidence").upload(path, file, {
     cacheControl: "3600",
     upsert: false,
-    contentType: file.type,
+    contentType: file.type || "application/octet-stream",
   });
   if (uploadError) return { error: uploadError.message };
   const evidenceType = file.type.startsWith("image/") ? "screenshot"
     : file.type.startsWith("video/") ? "video"
-    : file.type === "application/zip" ? "replay" : "other";
+    : file.type === "application/zip" || isReplay ? "replay" : "other";
   const { error: rowError } = await supabase.from("match_verification_evidence").insert({
     verification_case_id: caseId,
     submitted_by: userId,
