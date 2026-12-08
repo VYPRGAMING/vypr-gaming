@@ -787,14 +787,14 @@ const [username, setUsername] = useState("");
           p_game_title: form.game,
           p_game_mode: form.mode,
           p_cash_wager_cents: cashWagerCents,
-          p_rules: [selectedModeRules.summary, "WIN CONDITION: " + selectedModeRules.winCondition, selectedModeRules.setup ? "MATCH SETUP: " + selectedModeRules.setup : "", form.rules.trim() ? "ADDITIONAL PLAYER NOTES: " + form.rules.trim() : ""].filter(Boolean).join("\n\n"),
+          p_rules: [selectedModeRules.summary, "MATCH SETUP: " + selectedModeRules.setup, "SCORING: " + selectedModeRules.scoring, "HOW TO WIN: " + selectedModeRules.winCondition, "HOW TO LOSE / DISQUALIFICATION: " + selectedModeRules.lossCondition, "VERIFICATION: " + selectedModeRules.verification, form.rules.trim() ? "ADDITIONAL PLAYER NOTES: " + form.rules.trim() : ""].filter(Boolean).join("\n\n"),
         })
       : await supabase.rpc("create_private_challenge", {
           p_challenged_player_id: selectedOpponent,
           p_game_title: form.game,
           p_game_mode: form.mode,
           p_wager_points: wagerPoints,
-          p_rules: [selectedModeRules.summary, "WIN CONDITION: " + selectedModeRules.winCondition, selectedModeRules.setup ? "MATCH SETUP: " + selectedModeRules.setup : "", form.rules.trim() ? "ADDITIONAL PLAYER NOTES: " + form.rules.trim() : ""].filter(Boolean).join("\n\n"),
+          p_rules: [selectedModeRules.summary, "MATCH SETUP: " + selectedModeRules.setup, "SCORING: " + selectedModeRules.scoring, "HOW TO WIN: " + selectedModeRules.winCondition, "HOW TO LOSE / DISQUALIFICATION: " + selectedModeRules.lossCondition, "VERIFICATION: " + selectedModeRules.verification, form.rules.trim() ? "ADDITIONAL PLAYER NOTES: " + form.rules.trim() : ""].filter(Boolean).join("\n\n"),
         });
     setChallengeBusy(false);
     if (result.error) { setNotice("Challenge wasn't created: " + result.error.message); return; }
