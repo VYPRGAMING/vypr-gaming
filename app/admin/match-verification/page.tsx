@@ -29,7 +29,7 @@ export default function MatchVerificationAdminPage(){
   if(!items.length){setEvidence([]);setReports({});setLoading(false);return;}
   const challengeIds=items.map(x=>x.challenge_id).filter(Boolean) as string[];
   const matchIds=items.map(x=>x.tournament_match_id).filter(Boolean) as string[];\n  const roomIds=items.map(x=>x.match_room_id).filter(Boolean) as string[];
-  const [ev,ch,tm,cr,tr]=await Promise.all([
+  const [ev,ch,tm,cr,tr,rr,rooms]=await Promise.all([
    supabase.from("match_verification_evidence").select("*").in("verification_case_id",items.map(x=>x.id)).order("created_at",{ascending:true}),
    challengeIds.length?supabase.from("private_challenges").select("id,challenger_id,challenged_player_id,status,wager_type,wager_points").in("id",challengeIds):Promise.resolve({data:[]}),
    matchIds.length?supabase.from("tournament_matches").select("id,tournament_id,round_number,bracket_position,participant_one_id,participant_two_id,status").in("id",matchIds):Promise.resolve({data:[]}),
