@@ -36,7 +36,7 @@ type CaptainTeam = { id: string; name: string; tag: string | null };
 const games = [
   "Call of Duty: Warzone", "Call of Duty: Modern Warfare III", "Call of Duty: Black Ops 6",
   "Call of Duty: Black Ops 7", "Fortnite", "Apex Legends", "NBA 2K26", "Madden NFL 26", "EA SPORTS FC 26",
-  "WWE 2K26", "NHL 26", "EA SPORTS FC 26", "Dead by Daylight", "Tom Clancy's Rainbow Six Siege", "Counter-Strike 2",
+  "WWE 2K26", "NHL 26", "Dead by Daylight", "Tom Clancy's Rainbow Six Siege", "Counter-Strike 2",
 ];
 
 const modes: Record<string, string[]> = {
