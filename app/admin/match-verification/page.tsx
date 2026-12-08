@@ -28,13 +28,16 @@ export default function MatchVerificationAdminPage(){
   const items=(rows||[]) as VerificationCase[];setCases(items);
   if(!items.length){setEvidence([]);setReports({});setLoading(false);return;}
   const challengeIds=items.map(x=>x.challenge_id).filter(Boolean) as string[];
-  const matchIds=items.map(x=>x.tournament_match_id).filter(Boolean) as string[];\n  const roomIds=items.map(x=>x.match_room_id).filter(Boolean) as string[];
+  const matchIds=items.map(x=>x.tournament_match_id).filter(Boolean) as string[];
+  const roomIds=items.map(x=>x.match_room_id).filter(Boolean) as string[];
   const [ev,ch,tm,cr,tr,rr,rooms]=await Promise.all([
    supabase.from("match_verification_evidence").select("*").in("verification_case_id",items.map(x=>x.id)).order("created_at",{ascending:true}),
    challengeIds.length?supabase.from("private_challenges").select("id,challenger_id,challenged_player_id,status,wager_type,wager_points").in("id",challengeIds):Promise.resolve({data:[]}),
    matchIds.length?supabase.from("tournament_matches").select("id,tournament_id,round_number,bracket_position,participant_one_id,participant_two_id,status").in("id",matchIds):Promise.resolve({data:[]}),
    challengeIds.length?supabase.from("challenge_reports").select("*").in("challenge_id",challengeIds):Promise.resolve({data:[]}),
-   matchIds.length?supabase.from("tournament_match_reports").select("*").in("match_id",matchIds):Promise.resolve({data:[]})
+   matchIds.length?supabase.from("tournament_match_reports").select("*").in("match_id",matchIds):Promise.resolve({data:[]}),
+   roomIds.length?supabase.from("match_room_reports").select("*").in("room_id",roomIds).order("created_at",{ascending:true}):Promise.resolve({data:[]}),
+   roomIds.length?supabase.from("match_rooms").select("id,room_code").in("id",roomIds):Promise.resolve({data:[]})
   ]);
   setEvidence((ev.data||[]) as Evidence[]);
   const challengeMap:Record<string,Challenge>={};(ch.data||[]).forEach((x:any)=>challengeMap[x.id]=x);setChallenges(challengeMap);
@@ -42,7 +45,9 @@ export default function MatchVerificationAdminPage(){
   const reportMap:Record<string,any[]>={};
   (cr.data||[]).forEach((x:any)=>{const k="c:"+x.challenge_id;(reportMap[k]||=[]).push(x);});
   (tr.data||[]).forEach((x:any)=>{const k="t:"+x.match_id;(reportMap[k]||=[]).push(x);});
+  (rr.data||[]).forEach((x:any)=>{const k="r:"+x.room_id;(reportMap[k]||=[]).push(x);});
   setReports(reportMap);
+  const codeMap:Record<string,string>={};(rooms.data||[]).forEach((x:any)=>codeMap[x.id]=x.room_code);setRoomCodes(codeMap);
   const signed:Record<string,string>={};
   for(const item of (ev.data||[]) as Evidence[]){
    if(item.storage_path){const {data}=await supabase.storage.from("vypr-match-evidence").createSignedUrl(item.storage_path,3600);if(data?.signedUrl)signed[item.id]=data.signedUrl;}
