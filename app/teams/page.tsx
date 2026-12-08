@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { findVerificationCase, uploadMatchVerificationEvidence } from "@/lib/match-verification";
+import { openMatchRoom } from "@/lib/match-rooms";
 
 type Team = { id: string; name: string; tag: string | null; description: string | null; captain_id: string; is_recruiting: boolean; created_at: string };
 type Membership = { id: string; team_id: string; player_id: string; role: string; status: string; joined_at: string };
