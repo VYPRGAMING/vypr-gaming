@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CalendarDays, CheckCircle2, Loader2, ShieldCheck, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { getChallengeRuleDetails } from "@/lib/challenge-rules";
 
 type Tournament = {
   id: string;
@@ -207,13 +208,24 @@ export default function TournamentsPage() {
     setSaving(true);
     setNotice("");
     const selectedModes = modes[form.game] || ["Custom"];
+    const effectiveMode = form.game === "Call of Duty: Warzone" && /duos|quads/i.test(form.matchType) ? "Resurgence" : form.mode;
+    const selectedRules = getChallengeRuleDetails(form.game, effectiveMode, form.matchType);
+    const rulesSnapshot = [
+      selectedRules.summary,
+      "MATCH SETUP: " + selectedRules.setup,
+      "SCORING: " + selectedRules.scoring,
+      "HOW TO WIN: " + selectedRules.winCondition,
+      "HOW TO LOSE / DISQUALIFICATION: " + selectedRules.lossCondition,
+      "VERIFICATION: " + selectedRules.verification,
+      form.rules.trim() ? "ADDITIONAL TOURNAMENT NOTES: " + form.rules.trim() : "",
+    ].filter(Boolean).join("\\n\\n");
     const { error } = await supabase.from("tournaments").insert({
       name: form.name.trim(),
       slug: form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString().slice(-6),
       description: form.description.trim() || null,
       game_franchise: form.game,
       game_title: form.game,
-      game_mode: form.mode,
+      game_mode: effectiveMode,
       match_type: form.matchType,
       participant_type: form.participantType,
       team_size: form.participantType === "team" ? Number(form.teamSize) : null,
@@ -268,8 +280,8 @@ export default function TournamentsPage() {
         {showCreate && isAdmin && <form onSubmit={createTournament} style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
           <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create a free tournament</h2>
           <label style={{ fontSize: 12 }}>Tournament name<input required maxLength={80} value={form.name} onChange={e => setForm({...form,name:e.target.value})} style={inputStyle}/></label>
-          <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:(modes[e.target.value] || ["Custom"])[0],matchType:(matchTypes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
-          <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>{form.game==="Call of Duty: Warzone"&&<p style={{gridColumn:"1 / -1",color:"#b9a7cb",fontSize:11,margin:"-4px 0 0",lineHeight:1.6}}>Warzone format: Duos is a 1v1 competition; Quads is a 2v2 team competition. Higher kill count wins. A player/team eliminated first automatically loses. Each player gets one redeploy per round. Quads registrations are teams of 2.</p>}
+          <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:e.target.value === "Call of Duty: Warzone" ? "Resurgence" : (modes[e.target.value] || ["Custom"])[0],matchType:(matchTypes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
+          <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>{form.game==="Call of Duty: Warzone"&&<p style={{gridColumn:"1 / -1",color:"#b9a7cb",fontSize:11,margin:"-4px 0 0",lineHeight:1.6}}>Warzone Kill Race: Duos is the 1v1 format; Quads is the 2v2 format. Resurgence is required. Each player gets one redeploy only (two lives total); no revives or buybacks between competitors/teammates. The 1v1 competitor loses on their second elimination. In 2v2, a second elimination removes that player but their teammate may continue; the team score is both players’ combined kills. Full scoring and evidence requirements are saved with the tournament.</p>}
           <label style={{ fontSize: 12 }}>Game mode<select value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})} style={inputStyle}>{(modes[form.game] || ["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Tournament type<select value={form.participantType} onChange={e=>setForm({...form,participantType:e.target.value as "solo" | "team"})} style={inputStyle}><option value="solo">Solo / individual</option><option value="team">Team vs team</option></select></label>
           {form.participantType === "team" && <label style={{ fontSize: 12 }}>Players per team<input required type="number" min="2" max="20" value={form.teamSize} onChange={e=>setForm({...form,teamSize:e.target.value})} style={inputStyle}/></label>}
