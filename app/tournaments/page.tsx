@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarDays, CheckCircle2, Loader2, ShieldCheck, Trophy, Us
 import { createClient } from "@/lib/supabase/client";
 import { getChallengeRuleDetails } from "@/lib/challenge-rules";
 import { findVerificationCase, uploadMatchVerificationEvidence } from "@/lib/match-verification";
+import { openMatchRoom } from "@/lib/match-rooms";
 
 type Tournament = {
   id: string;
