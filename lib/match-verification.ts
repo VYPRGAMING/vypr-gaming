@@ -6,8 +6,11 @@ export async function uploadMatchVerificationEvidence(
   caseId: string,
   file: File
 ): Promise<{ error: string | null }> {
-  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "video/mp4", "application/zip"]);
-  if (!allowed.has(file.type)) return { error: "Upload a JPG, PNG, WebP screenshot, MP4 video, or ZIP replay file." };
+  const isReplay = file.name.toLowerCase().endsWith(".replay");
+  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "application/zip", "application/octet-stream"]);
+  if (!allowed.has(file.type) && !isReplay) {
+    return { error: "Upload a JPG, PNG, WebP screenshot, MP4/WebM video, ZIP replay, or .replay file." };
+  }
   if (file.size > 50 * 1024 * 1024) return { error: "Evidence files must be 50 MB or smaller." };
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-100) || "evidence";
   const path = userId + "/" + caseId + "/" + Date.now() + "-" + safeName;
