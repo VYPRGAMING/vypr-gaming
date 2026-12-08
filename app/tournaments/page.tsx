@@ -41,19 +41,19 @@ const games = [
 
 const modes: Record<string, string[]> = {
   "Call of Duty: Warzone": ["Battle Royale", "Resurgence", "Private Match"],
-  "Call of Duty: Modern Warfare III": ["Team Deathmatch", "Search and Destroy", "Hardpoint", "Private Match"],
-  "Call of Duty: Black Ops 6": ["Team Deathmatch", "Search and Destroy", "Hardpoint", "Gunfight"],
-  "Call of Duty: Black Ops 7": ["Team Deathmatch", "Search and Destroy", "Hardpoint", "Gunfight"],
+  "Call of Duty: Modern Warfare III": ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Private Match"],
+  "Call of Duty: Black Ops 6": ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match"],
+  "Call of Duty: Black Ops 7": ["Team Deathmatch", "Domination", "Search and Destroy", "Hardpoint", "Kill Confirmed", "Gunfight", "Private Match"],
   "Fortnite": ["Battle Royale", "Zero Build", "Ranked", "Reload", "Creative"],
   "Apex Legends": ["Battle Royale", "Ranked", "Unranked", "Mixtape", "Private Match"],
-  "NBA 2K26": ["Play Now", "MyTEAM", "1v1", "2v2", "3v3", "5v5"],
-  "Madden NFL 26": ["Exhibition", "Online Head-to-Head", "MUT"],
+  "NBA 2K26": ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5"],
+  "Madden NFL 26": ["Exhibition", "Online Head-to-Head", "MUT", "Franchise"],
   "EA SPORTS FC 26": ["Kick Off", "Ultimate Team", "Clubs", "1v1"],
-  "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat"],
-  "NHL 26": ["Play Now", "Online Versus", "World of Chel"],
-  "Dead by Daylight": ["Custom Match", "1 Killer vs 4 Survivors", "Survivor Challenge"],
-  "Tom Clancy's Rainbow Six Siege": ["Ranked", "Standard", "Quick Match", "Custom Match"],
-  "Counter-Strike 2": ["Premier", "Competitive", "Wingman", "Custom Match"],
+  "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble"],
+  "NHL 26": ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6"],
+  "Dead by Daylight": ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"],
+  "Tom Clancy's Rainbow Six Siege": ["Ranked", "Unranked", "Standard", "Quick Match", "Team Deathmatch", "Custom Match"],
+  "Counter-Strike 2": ["Premier", "Competitive", "Casual", "Deathmatch", "Wingman", "Arms Race", "Custom Match"],
 };
 
 const matchTypes: Record<string, string[]> = {
