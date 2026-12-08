@@ -316,7 +316,7 @@ export default function TournamentsPage() {
               <div><b style={{fontSize:11}}>Setup</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.setup}</p></div>
               <div><b style={{fontSize:11}}>Scoring</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.scoring}</p></div>
               <div><b style={{fontSize:11}}>How to win</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.winCondition}</p></div>
-              <div><b style={{fontSize:11}}>How to lose / disqualification</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.lossCondition}</p></div>
+              <div><b style={{fontSize:11}}>How to lose / disqualification</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.lossCondition}</p></div>\n              <div><b style={{fontSize:11}}>Evidence / verification</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.verification}</p></div>
             </div>
             <p style={{fontSize:10,color:"#9e90ad",lineHeight:1.5,marginBottom:0}}>These rules are saved with the tournament and shown to players before they register. Evidence requirements are included in the saved rule set.</p>
           </section>
