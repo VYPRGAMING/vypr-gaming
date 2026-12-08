@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getChallengeRuleDetails } from "@/lib/challenge-rules";
 import { findVerificationCase, uploadMatchVerificationEvidence } from "@/lib/match-verification";
+import { openMatchRoom } from "@/lib/match-rooms";
 const gameCatalog = [
   { name: "Call of Duty: Warzone", short: "WZ", genre: "Battle Royale", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/1962663/library_600x900.jpg", modes: ["Battle Royale", "Resurgence", "Private Match", "1v1", "2v2", "Custom"] },
   { name: "Fortnite", short: "FN", genre: "Battle Royale", tone: "cod", art: "https://cdn.akamai.steamstatic.com/steam/apps/1928370/library_600x900.jpg", modes: ["Battle Royale", "Zero Build", "Ranked", "Reload", "Creative", "1v1", "2v2", "3v3", "4v4"] },
