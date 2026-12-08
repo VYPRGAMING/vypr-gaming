@@ -50,7 +50,7 @@ export default function TournamentDisputesPage(){
   setBusy("");
  }
  return <main style={{minHeight:"100vh",background:"#090811",color:"#f7f2ff",padding:"24px 16px 60px",fontFamily:"Arial,sans-serif"}}><div style={{maxWidth:1000,margin:"0 auto"}}>
- <Link href="/tournaments" style={{color:"#c7a8ff",textDecoration:"none",display:"inline-flex",gap:8,alignItems:"center",marginBottom:24}}><ArrowLeft size={16}/> Back to tournaments</Link>
+ <Link href="/tournaments" style={{color:"#c7a8ff",textDecoration:"none",display:"inline-flex",gap:8,alignItems:"center",marginBottom:24}}><ArrowLeft size={16}/> Back to tournaments</Link>\n <Link href="/admin/match-verification" style={{color:"#e0cff7",textDecoration:"none",display:"inline-flex",gap:8,alignItems:"center",margin:"0 0 24px 18px"}}><ShieldCheck size={16}/> Match verification queue</Link>
  <div style={{color:"#b58af3",fontSize:11,letterSpacing:3,fontWeight:800}}>ADMIN MODERATION</div><h1 style={{fontSize:38,margin:"8px 0"}}>Tournament result review</h1><p style={{color:"#aaa2b8",lineHeight:1.6}}>Review conflicting reports and evidence. No single-player report can finalize a result.</p>
  {notice&&<p role="status" style={{background:"#21172e",border:"1px solid #60467c",padding:12,borderRadius:8,color:"#e2cafa"}}>{notice}</p>}
  {loading?<p>Loading disputed matches...</p>:disputes.length===0?<div style={{background:"#15111f",border:"1px solid #342544",borderRadius:12,padding:35,textAlign:"center",color:"#aaa2b8"}}><ShieldCheck size={30}/><h2>No open tournament disputes</h2><p>When players submit conflicting results, the match will appear here.</p></div>:
