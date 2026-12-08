@@ -35,8 +35,8 @@ type CaptainTeam = { id: string; name: string; tag: string | null };
 
 const games = [
   "Call of Duty: Warzone", "Call of Duty: Modern Warfare III", "Call of Duty: Black Ops 6",
-  "Call of Duty: Black Ops 7", "NBA 2K26", "Madden NFL 26", "EA SPORTS FC 26",
-  "WWE 2K26", "NHL 26", "Dead by Daylight", "Tom Clancy's Rainbow Six Siege", "Counter-Strike 2",
+  "Call of Duty: Black Ops 7", "Fortnite", "Apex Legends", "NBA 2K26", "Madden NFL 26", "EA SPORTS FC 26",
+  "WWE 2K26", "NHL 26", "EA SPORTS FC 26", "Dead by Daylight", "Tom Clancy's Rainbow Six Siege", "Counter-Strike 2",
 ];
 
 const modes: Record<string, string[]> = {
@@ -44,7 +44,7 @@ const modes: Record<string, string[]> = {
   "Call of Duty: Modern Warfare III": ["Team Deathmatch", "Search and Destroy", "Hardpoint", "Private Match"],
   "Call of Duty: Black Ops 6": ["Team Deathmatch", "Search and Destroy", "Hardpoint", "Gunfight"],
   "Call of Duty: Black Ops 7": ["Team Deathmatch", "Search and Destroy", "Hardpoint", "Gunfight"],
-  "NBA 2K26": ["Play Now", "MyTEAM", "1v1", "2v2", "3v3", "5v5"],
+  "Fortnite": ["Battle Royale", "Zero Build", "Ranked", "Reload", "Creative"],\n  "Apex Legends": ["Battle Royale", "Ranked", "Unranked", "Mixtape", "Private Match"],\n  "EA SPORTS FC 26": ["Kick Off", "Ultimate Team", "Clubs"],\n  "NBA 2K26": ["Play Now", "MyTEAM", "1v1", "2v2", "3v3", "5v5"],
   "Madden NFL 26": ["Exhibition", "Online Head-to-Head", "MUT"],
   "EA SPORTS FC 26": ["Kick Off", "Ultimate Team", "Clubs", "1v1"],
   "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat"],
@@ -59,7 +59,7 @@ const matchTypes: Record<string, string[]> = {
   "Call of Duty: Modern Warfare III": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
   "Call of Duty: Black Ops 6": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
   "Call of Duty: Black Ops 7": ["1v1", "2v2", "3v3", "4v4", "5v5", "6v6"],
-  "NBA 2K26": ["1v1", "2v2", "3v3", "5v5"],
+  "Fortnite": ["Solo", "Duos", "Trios", "Squads", "1v1", "2v2", "3v3", "4v4"],\n  "Apex Legends": ["Solo", "Duos", "Trios", "1v1", "2v2", "3v3"],\n  "EA SPORTS FC 26": ["1v1", "2v2", "Clubs"],\n  "NBA 2K26": ["1v1", "2v2", "3v3", "5v5"],
   "Madden NFL 26": ["1v1"],
   "EA SPORTS FC 26": ["1v1", "2v2"],
   "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way"],
