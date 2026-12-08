@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CalendarDays, CheckCircle2, Loader2, ShieldCheck, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getChallengeRuleDetails } from "@/lib/challenge-rules";
+import { findVerificationCase, uploadMatchVerificationEvidence } from "@/lib/match-verification";
 
 type Tournament = {
   id: string;
@@ -90,6 +91,7 @@ export default function TournamentsPage() {
   const [reportScoreOne, setReportScoreOne] = useState("");
   const [reportScoreTwo, setReportScoreTwo] = useState("");
   const [reportEvidence, setReportEvidence] = useState("");
+  const [reportFile, setReportFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -190,9 +192,27 @@ export default function TournamentsPage() {
     });
     if (error) setNotice(error.message);
     else {
-      setNotice(data === "awaiting_confirmation" ? "Your result was submitted. Waiting for the other side to confirm." : data === "disputed" ? "The reports conflict. This match has been sent to VYPR admin review." : "Both sides agree. The winner has advanced to the next round.");
+      let evidenceNotice = "";
+      if (reportFile) {
+        const verificationCase = await findVerificationCase(supabase, "tournament_match_id", match.id);
+        if (verificationCase.error || !verificationCase.id) {
+          evidenceNotice = " The result was saved, but the evidence case could not be loaded: " + (verificationCase.error || "case not found") + ".";
+        } else {
+          const upload = await uploadMatchVerificationEvidence(supabase, user.id, verificationCase.id, reportFile);
+          evidenceNotice = upload.error ? " The result was saved, but the file upload failed: " + upload.error : " Your evidence file was uploaded for verification.";
+        }
+      }
+      const statusMessage = data === "awaiting_confirmation"
+        ? "Your result was submitted. Waiting for the other side to report."
+        : data === "awaiting_verification"
+          ? "Both sides submitted matching reports. The result is awaiting VYPR evidence verification; the bracket has not advanced."
+          : data === "disputed"
+            ? "The reports conflict. This match has been sent to VYPR admin review."
+            : "Your result was submitted and is awaiting review.";
+      setNotice(statusMessage + evidenceNotice);
       setReportingMatch("");
       setReportScoreOne(""); setReportScoreTwo(""); setReportEvidence("");
+      setReportFile(null);
       await loadData(user.id);
     }
     setBusyId("");
@@ -353,6 +373,7 @@ export default function TournamentsPage() {
                       <label style={{ fontSize: 11 }}>Side 1 score<input value={reportScoreOne} onChange={e => setReportScoreOne(e.target.value)} maxLength={30} style={inputStyle}/></label>
                       <label style={{ fontSize: 11 }}>Side 2 score<input value={reportScoreTwo} onChange={e => setReportScoreTwo(e.target.value)} maxLength={30} style={inputStyle}/></label>
                       <label style={{ fontSize: 11, gridColumn: "1 / -1" }}>Evidence URL or file path<input value={reportEvidence} onChange={e => setReportEvidence(e.target.value)} maxLength={1000} placeholder="Optional evidence link" style={inputStyle}/></label>
+                      <label style={{ fontSize: 11, gridColumn: "1 / -1" }}>Upload screenshot, replay ZIP, or match video<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/zip" onChange={e=>setReportFile(e.target.files?.[0] || null)} style={{...inputStyle,padding:8}}/><span style={{display:"block",color:"#a99bb8",fontSize:10,marginTop:4}}>Private upload · JPG, PNG, WebP, MP4, or ZIP · 50 MB max</span></label>
                       <button disabled={busyId === match.id} type="submit" style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 11, fontWeight: 800 }}>{busyId === match.id ? "Submitting..." : "Submit result"}</button>
                       <button type="button" onClick={() => setReportingMatch("")} style={{ border: "1px solid #594077", borderRadius: 8, background: "transparent", color: "#d9c8ef", padding: 11 }}>Cancel</button>
                     </form>}
