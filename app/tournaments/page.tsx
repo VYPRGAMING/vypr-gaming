@@ -290,6 +290,9 @@ export default function TournamentsPage() {
     return new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
   }
 
+  const previewMode = form.game === "Call of Duty: Warzone" && /duos|quads/i.test(form.matchType) ? "Resurgence" : form.mode;
+  const rulePreview = getChallengeRuleDetails(form.game, previewMode, form.matchType);
+
   return (
     <main style={{ minHeight: "100vh", background: "#090811", color: "white", padding: "24px 16px 60px", fontFamily: "Arial, sans-serif" }}>
       <div style={{ maxWidth: 1050, margin: "0 auto" }}>
@@ -307,6 +310,17 @@ export default function TournamentsPage() {
           <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:e.target.value === "Call of Duty: Warzone" ? "Resurgence" : (modes[e.target.value] || ["Custom"])[0],matchType:(matchTypes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>{form.game==="Call of Duty: Warzone"&&<p style={{gridColumn:"1 / -1",color:"#b9a7cb",fontSize:11,margin:"-4px 0 0",lineHeight:1.6}}>Warzone Kill Race: Duos is the 1v1 format; Quads is the 2v2 format. Resurgence is required. Each player gets one redeploy only (two lives total); no revives or buybacks between competitors/teammates. The 1v1 competitor loses on their second elimination. In 2v2, a second elimination removes that player but their teammate may continue; the team score is both players’ combined kills. Full scoring and evidence requirements are saved with the tournament.</p>}
           <label style={{ fontSize: 12 }}>Game mode<select value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})} style={inputStyle}>{(modes[form.game] || ["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>
+          <section style={{gridColumn:"1 / -1",background:"#100c18",border:"1px solid #493064",borderRadius:10,padding:14}}>
+            <div style={{color:"#b58af3",fontSize:10,letterSpacing:2,fontWeight:800}}>MATCH RULES PREVIEW</div>
+            <p style={{color:"#e8d8f7",fontSize:13,lineHeight:1.6,margin:"8px 0"}}>{rulePreview.summary}</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10}}>
+              <div><b style={{fontSize:11}}>Setup</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.setup}</p></div>
+              <div><b style={{fontSize:11}}>Scoring</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.scoring}</p></div>
+              <div><b style={{fontSize:11}}>How to win</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.winCondition}</p></div>
+              <div><b style={{fontSize:11}}>How to lose / disqualification</b><p style={{fontSize:11,color:"#bdb0cc",lineHeight:1.55}}>{rulePreview.lossCondition}</p></div>
+            </div>
+            <p style={{fontSize:10,color:"#9e90ad",lineHeight:1.5,marginBottom:0}}>These rules are saved with the tournament and shown to players before they register. Evidence requirements are included in the saved rule set.</p>
+          </section>
           <label style={{ fontSize: 12 }}>Tournament type<select value={form.participantType} onChange={e=>setForm({...form,participantType:e.target.value as "solo" | "team"})} style={inputStyle}><option value="solo">Solo / individual</option><option value="team">Team vs team</option></select></label>
           {form.participantType === "team" && <label style={{ fontSize: 12 }}>Players per team<input required type="number" min="2" max="20" value={form.teamSize} onChange={e=>setForm({...form,teamSize:e.target.value})} style={inputStyle}/></label>}
           <label style={{ fontSize: 12 }}>Format<select value={form.format} onChange={e=>setForm({...form,format:e.target.value})} style={inputStyle}><option value="single_elimination">Single elimination</option></select></label>
