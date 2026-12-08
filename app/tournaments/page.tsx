@@ -49,9 +49,9 @@ const modes: Record<string, string[]> = {
   "NBA 2K26": ["Play Now", "Blacktop", "MyTEAM", "MyPLAYER", "1v1", "2v2", "3v3", "5v5"],
   "Madden NFL 26": ["Exhibition", "Online Head-to-Head", "MUT", "Franchise"],
   "EA SPORTS FC 26": ["Kick Off", "Ultimate Team", "Clubs", "1v1"],
-  "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble"],
+  "WWE 2K26": ["1v1", "2v2 Tag Team"],
   "NHL 26": ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6"],
-  "Dead by Daylight": ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"],
+  "Dead by Daylight": ["1v1 Killer"],
   "Tom Clancy's Rainbow Six Siege": ["Ranked", "Unranked", "Standard", "Quick Match", "Team Deathmatch", "Custom Match"],
   "Counter-Strike 2": ["Premier", "Competitive", "Casual", "Deathmatch", "Wingman", "Arms Race", "Custom Match"],
 };
@@ -66,9 +66,9 @@ const matchTypes: Record<string, string[]> = {
   "NBA 2K26": ["1v1", "2v2", "3v3", "5v5"],
   "Madden NFL 26": ["1v1"],
   "EA SPORTS FC 26": ["1v1", "2v2"],
-  "WWE 2K26": ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way"],
+  "WWE 2K26": ["1v1", "2v2 Tag Team"],
   "NHL 26": ["1v1", "3v3", "6v6"],
-  "Dead by Daylight": ["1v1 Killer Challenge", "Custom / Asymmetric (1 Killer vs 4 Survivors)"],
+  "Dead by Daylight": ["1v1"],
   "Tom Clancy's Rainbow Six Siege": ["1v1", "2v2", "3v3", "4v4", "5v5"],
   "Counter-Strike 2": ["1v1", "2v2", "3v3", "5v5"],
 };
