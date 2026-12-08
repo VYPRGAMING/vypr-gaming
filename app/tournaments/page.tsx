@@ -231,7 +231,6 @@ export default function TournamentsPage() {
     }
     setSaving(true);
     setNotice("");
-    const selectedModes = modes[form.game] || ["Custom"];
     const effectiveMode = form.game === "Call of Duty: Warzone" && /duos|quads/i.test(form.matchType) ? "Resurgence" : form.mode;
     const selectedRules = getChallengeRuleDetails(form.game, effectiveMode, form.matchType);
     const rulesSnapshot = [
