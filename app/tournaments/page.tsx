@@ -101,7 +101,7 @@ export default function TournamentsPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    name: "", description: "", game: games[0], mode: modes[games[0]][0], matchType: matchTypes[games[0]][0],
+    name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0],
     participantType: "solo" as "solo" | "team", teamSize: "5",
     format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "",
   });
@@ -269,7 +269,7 @@ export default function TournamentsPage() {
     else {
       setNotice("Tournament created and published. Players can now register.");
       setShowCreate(false);
-      setForm({ name: "", description: "", game: games[0], mode: selectedModes[0], matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
+      setForm({ name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
       await loadData(user.id);
     }
     setSaving(false);
