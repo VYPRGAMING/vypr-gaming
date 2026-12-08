@@ -23,7 +23,7 @@ const gameCatalog = [
   { name: "Madden NFL 26", short: "M26", genre: "Football · Sports", tone: "sports", art: "https://statics.foxsports.com/www.foxsports.com/content/uploads/2025/06/ea_madden26_standard_keyart_1-1_4320x4320-1-scaled.jpg", modes: ["Exhibition", "Online Head-to-Head", "MUT", "Franchise", "1v1", "Custom"] },
   { name: "WWE 2K26", short: "WWE", genre: "Wrestling · Sports", tone: "sports", art: "https://mms.businesswire.com/media/20260130185664/en/2706626/5/WWE2K26-STANDARDEDITION_AG_ESRB.jpg?download=1", modes: ["1v1", "2v2 Tag Team", "Triple Threat", "Fatal 4-Way", "Royal Rumble", "Custom"] },
   { name: "NHL 26", short: "NHL", genre: "Hockey · Sports", tone: "sports", art: "https://cdn.mobygames.com/covers/20633875-nhl-26-xbox-series-front-cover.png", modes: ["Play Now", "Online Versus", "HUT", "World of Chel", "1v1", "3v3", "6v6", "Custom"] },
-  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", art: "https://cdn.akamai.steamstatic.com/steam/apps/381210/library_600x900.jpg", modes: ["Custom Match", "1v1 Killer", "1 Killer vs 4 Survivors", "Survivor Challenge", "Killer Challenge"] },
+  { name: "Dead by Daylight", short: "DBD", genre: "Horror · Survival", tone: "dbd", art: "https://cdn.akamai.steamstatic.com/steam/apps/381210/library_600x900.jpg", modes: ["1v1 Killer"] },
 ];
 const games = gameCatalog.map((game) => ({
   ...game,
