@@ -130,6 +130,12 @@ export function getChallengeRuleDetails(game:string,mode:string,matchType?:strin
   if(/quads|2v2/i.test(matchType||"")||mode==="2v2")return killRace("2v2");
   if(/duos|1v1/i.test(matchType||"")||mode==="1v1")return killRace("1v1");
  }
+ if(game==="Dead by Daylight"){
+  if(/1v1/i.test(matchType||""))return rules[game]["1v1 Killer"];
+  if(/survivor/i.test(matchType||""))return rules[game]["Survivor Challenge"];
+  if(/killer|asymmetric/i.test(matchType||""))return rules[game]["1 Killer vs 4 Survivors"];
+ }
+ if(rules[game]?.[matchType||""])return rules[game][matchType||""];
  if(rules[game]?.[mode])return rules[game][mode];
  if(mode==="Custom"||mode==="Custom Match")return custom;
  if(/^\d+v\d+$/i.test(mode))return make(mode+" team competition.","Confirm rosters, playlist, map, match length, settings, tie handling, and restrictions before starting.","Use the selected game's official in-game score/result.","The side declared winner by official result and accepted rules wins.","Opposing side loses; conflicting evidence goes to admin review.");
