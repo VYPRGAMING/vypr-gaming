@@ -1358,6 +1358,10 @@ const [username, setUsername] = useState("");
             <h3 style={{ margin: "0 0 7px", fontSize: 15 }}>{form.mode}</h3>
             <p style={{ color: "#d6c9e3", fontSize: 12, lineHeight: 1.6, margin: "0 0 10px" }}>{selectedModeRules.summary}</p>
             <div style={{ borderTop: "1px solid #49345d", paddingTop: 9 }}>
+              <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>SCORING</b>
+              <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.scoring}</p>
+            </div>
+            <div style={{ borderTop: "1px solid #49345d", paddingTop: 9, marginTop: 9 }}>
               <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>HOW TO WIN</b>
               <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.winCondition}</p>
             </div>
@@ -1365,7 +1369,15 @@ const [username, setUsername] = useState("");
               <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>MATCH SETUP</b>
               <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.setup}</p>
             </div>}
-            <p style={{ color: "#9385a3", fontSize: 10, lineHeight: 1.5, margin: "10px 0 0" }}>Use the selected game's official in-match result as the final record. If the game settings differ, agree on the rules before starting and add them in the notes below. A draw or disputed result should be reported for review rather than guessed.</p>
+            <div style={{ borderTop: "1px solid #49345d", paddingTop: 9, marginTop: 9 }}>
+              <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>HOW TO LOSE / DISQUALIFICATION</b>
+              <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.lossCondition}</p>
+            </div>
+            <div style={{ borderTop: "1px solid #49345d", paddingTop: 9, marginTop: 9 }}>
+              <b style={{ display: "block", color: "#f1e8fb", fontSize: 11, marginBottom: 4 }}>VERIFICATION</b>
+              <p style={{ color: "#bfb0ce", fontSize: 12, lineHeight: 1.6, margin: 0 }}>{selectedModeRules.verification}</p>
+            </div>
+            <p style={{ color: "#9385a3", fontSize: 10, lineHeight: 1.5, margin: "10px 0 0" }}>These match rules are saved with the challenge. If the game settings differ, agree on changes before starting and add them in the notes below.</p>
           </section>
           <label>Challenge type<select value={form.wagerType} onChange={e => setForm({...form,wagerType:e.target.value})}><option value="free">Free challenge</option><option value="match_points">Match Points wager</option>{cashWagerFeatureEnabled && <option value="cash">Cash wager (VYPR Wallet)</option>}</select></label>
           {form.wagerType === "cash" && <label>Cash wager per player (USD)<input type="number" min="0.01" max="50" step="0.01" required value={form.cashWagerDollars} onChange={e => setForm({...form,cashWagerDollars:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Up to $50 per player. The amount is held from your available VYPR Wallet balance when you send the challenge.</span></label>}{form.wagerType === "match_points" && <label>Points to wager<input type="number" min="1" max="100000" step="1" required value={form.wagerPoints} onChange={e => setForm({...form,wagerPoints:e.target.value})} /><span style={{fontSize:"9px",color:"#a99bb8"}}>Your points are deducted when you send the challenge. The invited player must stake the same amount to accept.</span></label>}
