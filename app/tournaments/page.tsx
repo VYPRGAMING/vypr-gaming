@@ -205,7 +205,7 @@ export default function TournamentsPage() {
       p_team_id: teamId,
     });
     if (error) setNotice(error.message);
-    else setNotice(tournament.entry_type === "free" ? (tournament.participant_type === "team" ? "Your team is registered." : "You're registered!") : (tournament.participant_type === "team" ? "Team registration created. Every roster member must pay their own entry fee." : "Registration created. Complete your entry payment to confirm your spot."));
+    else setNotice(tournament.participant_type === "team" && !teamId ? (tournament.entry_type === "free" ? "Solo signup received! VYPR is assembling your team. Your spot is confirmed when the roster is full." : "Solo signup received! VYPR is assembling your team. Each player can pay once the roster is full.") : tournament.entry_type === "free" ? (tournament.participant_type === "team" ? "Your team is registered." : "You're registered!") : (tournament.participant_type === "team" ? "Team registration created. Every roster member must pay their own entry fee." : "Registration created. Complete your entry payment to confirm your spot."));
     await loadData(user.id);
     setBusyId("");
   }
