@@ -27,6 +27,13 @@ type Tournament = {
   starts_at: string | null;
   status: string;
   rules: string | null;
+  sponsorship_mode: "none" | "fixed" | "match";
+  sponsor_currency: "points" | "cash";
+  sponsor_points: number;
+  sponsor_cash_cents: number;
+  sponsor_match_percent: number;
+  sponsor_cap_cents: number | null;
+  sponsor_cap_points: number | null;
 };
 
 type Registration = { id: string; tournament_id: string; player_id: string | null; team_id: string | null; status: string };
@@ -105,13 +112,14 @@ export default function TournamentsPage() {
     name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0],
     participantType: "solo" as "solo" | "team", teamSize: "5",
     format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "",
+    sponsorshipMode: "none" as "none" | "fixed" | "match", sponsorCurrency: "points" as "points" | "cash", sponsorAmount: "0", sponsorMatchPercent: "100", sponsorCap: "0",
   });
 
   async function loadData(playerId: string) {
     setLoading(true);
     const [tournamentResult, playerRegistrationResult, teamMembershipResult, captainTeamResult] = await Promise.all([
       supabase.from("tournaments")
-        .select("id,name,description,game_title,game_mode,match_type,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules")
+        .select("id,name,description,game_title,game_mode,match_type,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules,sponsorship_mode,sponsor_currency,sponsor_points,sponsor_cash_cents,sponsor_match_percent,sponsor_cap_cents,sponsor_cap_points")
         .neq("status", "draft")
         .order("starts_at", { ascending: true, nullsFirst: false }),
       supabase.from("tournament_registrations")
@@ -257,7 +265,14 @@ export default function TournamentsPage() {
       access_type: "free",
       entry_type: "free",
       entry_fee_cents: 0,
-      prize_description: null,
+      prize_description: form.sponsorshipMode === "none" ? null : (form.sponsorshipMode === "fixed" ? `VYPR-sponsored: ${form.sponsorCurrency === "cash" ? "$" + (Number(form.sponsorAmount) || 0).toFixed(2) : (Number(form.sponsorAmount) || 0).toLocaleString() + " Match Points"}` : `VYPR-sponsored: ${form.sponsorMatchPercent}% match, capped at ${form.sponsorCurrency === "cash" ? "$" + (Number(form.sponsorCap) || 0).toFixed(2) : (Number(form.sponsorCap) || 0).toLocaleString() + " Match Points"}`),
+      sponsorship_mode: form.sponsorshipMode,
+      sponsor_currency: form.sponsorCurrency,
+      sponsor_points: form.sponsorCurrency === "points" && form.sponsorshipMode === "fixed" ? Number(form.sponsorAmount) || 0 : 0,
+      sponsor_cash_cents: form.sponsorCurrency === "cash" && form.sponsorshipMode === "fixed" ? Math.round((Number(form.sponsorAmount) || 0) * 100) : 0,
+      sponsor_match_percent: form.sponsorshipMode === "match" ? Number(form.sponsorMatchPercent) || 0 : 0,
+      sponsor_cap_cents: form.sponsorCurrency === "cash" && form.sponsorshipMode === "match" ? Math.round((Number(form.sponsorCap) || 0) * 100) : null,
+      sponsor_cap_points: form.sponsorCurrency === "points" && form.sponsorshipMode === "match" ? Number(form.sponsorCap) || 0 : null,
       max_participants: Number(form.max),
       registration_closes_at: form.registrationCloses ? new Date(form.registrationCloses).toISOString() : null,
       starts_at: form.starts ? new Date(form.starts).toISOString() : null,
@@ -269,7 +284,7 @@ export default function TournamentsPage() {
     else {
       setNotice("Tournament created and published. Players can now register.");
       setShowCreate(false);
-      setForm({ name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "" });
+      setForm({ name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "", sponsorshipMode: "none", sponsorCurrency: "points", sponsorAmount: "0", sponsorMatchPercent: "100", sponsorCap: "0" });
       await loadData(user.id);
     }
     setSaving(false);
@@ -305,7 +320,7 @@ export default function TournamentsPage() {
         {notice && <div role="status" style={{ background: "#211631", border: "1px solid #594077", borderRadius: 8, padding: 13, margin: "18px 0", color: "#e0cff7" }}>{notice}</div>}
 
         {showCreate && isAdmin && <form onSubmit={createTournament} style={{ background: "#13101d", border: "1px solid #493064", borderRadius: 14, padding: 20, margin: "22px 0", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
-          <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create a free tournament</h2>
+          <h2 style={{ gridColumn: "1 / -1", margin: 0 }}>Create official VYPR tournament</h2>
           <label style={{ fontSize: 12 }}>Tournament name<input required maxLength={80} value={form.name} onChange={e => setForm({...form,name:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12 }}>Game<select value={form.game} onChange={e => setForm({...form,game:e.target.value,mode:e.target.value === "Call of Duty: Warzone" ? "Resurgence" : (modes[e.target.value] || ["Custom"])[0],matchType:(matchTypes[e.target.value] || ["Custom"])[0]})} style={inputStyle}>{games.map(g=><option key={g}>{g}</option>)}</select></label>
           <label style={{ fontSize: 12 }}>Match type<select required value={form.matchType} onChange={e=>{const value=e.target.value;const size=value.match(/(\d+)v(\d+)/i);setForm({...form,matchType:value,...(size&&Number(size[1])===Number(size[2])?{participantType:Number(size[1])===1?"solo":"team",teamSize:size[1]}:{})});}} style={inputStyle}>{(matchTypes[form.game]||["Custom"]).map(m=><option key={m}>{m}</option>)}</select></label>{form.game==="Call of Duty: Warzone"&&<p style={{gridColumn:"1 / -1",color:"#b9a7cb",fontSize:11,margin:"-4px 0 0",lineHeight:1.6}}>Warzone Kill Race: Duos is the 1v1 format; Quads is the 2v2 format. Resurgence is required. Each player gets one redeploy only (two lives total); no revives or buybacks between competitors/teammates. The 1v1 competitor loses on their second elimination. In 2v2, a second elimination removes that player but their teammate may continue; the team score is both players’ combined kills. Full scoring and evidence requirements are saved with the tournament.</p>}
@@ -330,7 +345,8 @@ export default function TournamentsPage() {
           <label style={{ fontSize: 12 }}>Registration closes (optional)<input type="datetime-local" value={form.registrationCloses} onChange={e=>setForm({...form,registrationCloses:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12, gridColumn: "1 / -1" }}>Short description<textarea maxLength={1000} rows={2} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12, gridColumn: "1 / -1" }}>Rules<textarea maxLength={3000} rows={3} value={form.rules} onChange={e=>setForm({...form,rules:e.target.value})} style={inputStyle}/></label>
-          <p style={{ gridColumn: "1 / -1", color: "#b9a7cb", fontSize: 11, margin: 0 }}>Free solo and team tournaments are supported. Team entries are submitted by the captain and the active roster is saved with the entry. Paid entries and cash prizes remain disabled.</p>
+          <section style={{ gridColumn: "1 / -1", background: "#100c18", border: "1px solid #493064", borderRadius: 10, padding: 14 }}><b style={{ color: "#c8a8ff" }}>VYPR sponsorship</b><p style={{ color: "#a99bb8", fontSize: 11, margin: "5px 0 12px" }}>Only admins can allocate VYPR funds or Match Points to official competitions. Sponsorship is recorded separately from player contributions.</p><label style={{ fontSize: 12 }}>Sponsorship type<select value={form.sponsorshipMode} onChange={e => setForm({...form, sponsorshipMode: e.target.value as "none" | "fixed" | "match"})} style={inputStyle}><option value="none">No VYPR sponsorship</option><option value="fixed">Fixed VYPR contribution</option><option value="match">Match player-funded pool</option></select></label>{form.sponsorshipMode !== "none" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 12 }}><label style={{ fontSize: 12 }}>Sponsor currency<select value={form.sponsorCurrency} onChange={e => setForm({...form, sponsorCurrency: e.target.value as "points" | "cash"})} style={inputStyle}><option value="points">Match Points</option><option value="cash">Cash (USD)</option></select></label>{form.sponsorshipMode === "fixed" ? <label style={{ fontSize: 12 }}>VYPR contribution ({form.sponsorCurrency === "cash" ? "USD" : "Points"})<input required type="number" min="0.01" step={form.sponsorCurrency === "cash" ? "0.01" : "1"} value={form.sponsorAmount} onChange={e => setForm({...form, sponsorAmount: e.target.value})} style={inputStyle}/></label> : <><label style={{ fontSize: 12 }}>VYPR match percentage<input required type="number" min="1" max="500" step="1" value={form.sponsorMatchPercent} onChange={e => setForm({...form, sponsorMatchPercent: e.target.value})} style={inputStyle}/></label><label style={{ fontSize: 12 }}>Maximum VYPR contribution ({form.sponsorCurrency === "cash" ? "USD" : "Points"})<input required type="number" min="0.01" step={form.sponsorCurrency === "cash" ? "0.01" : "1"} value={form.sponsorCap} onChange={e => setForm({...form, sponsorCap: e.target.value})} style={inputStyle}/></label></>}</div>}</section>
+          <p style={{ gridColumn: "1 / -1", color: "#b9a7cb", fontSize: 11, margin: 0 }}>Official tournaments and events are created by VYPR administrators. Players can create their own individual and team PvP matches separately.</p>
           <button disabled={saving} type="submit" style={{ gridColumn: "1 / -1", border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 14, fontWeight: 800 }}>{saving ? "Creating..." : "Publish tournament"}</button>
         </form>}
 
@@ -351,6 +367,7 @@ export default function TournamentsPage() {
                   <span><Users size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.participant_type === "team" ? `${t.team_size || "?"} players per team · ${t.max_participants || "Open"} teams` : `${t.max_participants || "Open"} player capacity`}</span>
                   <span><Trophy size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.tournament_format.replace("_"," ")}</span>
                 </div>
+                {t.sponsorship_mode !== "none" && <div style={{ margin: "10px 0", padding: "10px 12px", border: "1px solid #654b87", borderRadius: 8, background: "#211631", color: "#e0cff7", fontSize: 12 }}><b>VYPR Sponsored</b> · {t.sponsorship_mode === "fixed" ? (t.sponsor_currency === "cash" ? "$" + ((t.sponsor_cash_cents || 0) / 100).toFixed(2) : (t.sponsor_points || 0).toLocaleString() + " Match Points") + " fixed contribution" : `${t.sponsor_match_percent}% ${t.sponsor_currency === "cash" ? "cash" : "Match Points"} pool match · cap ${t.sponsor_currency === "cash" ? "$" + ((t.sponsor_cap_cents || 0) / 100).toFixed(2) : (t.sponsor_cap_points || 0).toLocaleString() + " Match Points"}`}</div>}
                 {t.rules && <details style={{ color: "#bcb0c9", fontSize: 12, marginBottom: 14 }}><summary style={{ cursor: "pointer" }}>Tournament rules</summary><p style={{ whiteSpace: "pre-wrap" }}>{t.rules}</p></details>}
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   {mine ? <span style={{ color: "#8ee0b2", fontSize: 12 }}><CheckCircle2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }}/>You're registered</span> :
@@ -402,7 +419,7 @@ export default function TournamentsPage() {
             })}
           </div>
         </section>}
-        <div style={{ marginTop: 34, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Tournament registration is currently free and individual-only. No deposits, paid entry fees, or cash payouts are active.</div>
+        <div style={{ marginTop: 34, padding: 15, borderRadius: 10, background: "#171224", color: "#a99bb8", fontSize: 11, lineHeight: 1.6 }}><ShieldCheck size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/>Official tournaments and VYPR events are administered by VYPR. Player-created Points and Cash challenges are managed separately in PvP and Teams.</div>
       </div>
     </main>
   );
