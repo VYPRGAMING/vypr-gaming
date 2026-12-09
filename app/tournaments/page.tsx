@@ -149,9 +149,9 @@ export default function TournamentsPage() {
     const paymentResult = await supabase.from("tournament_entry_payments").select("registration_id").eq("player_id", playerId).eq("status", "funded");
     setPaidRegistrationIds((paymentResult.data || []).map((payment: any) => payment.registration_id));
     if (tournamentRows.length) {
-      const poolResult = await supabase.from("tournament_entry_payments").select("tournament_id,currency,amount_points,amount_cents").in("tournament_id", tournamentRows.map(t => t.id)).eq("status", "funded");
+      const poolResult = await supabase.rpc("get_tournament_prize_pools", { p_tournament_ids: tournamentRows.map(t => t.id) });
       const totals: Record<string,{points:number;cash:number}> = {};
-      for (const payment of poolResult.data || []) { const current = totals[payment.tournament_id] || {points:0,cash:0}; if (payment.currency === "points") current.points += payment.amount_points || 0; else current.cash += payment.amount_cents || 0; totals[payment.tournament_id] = current; }
+      for (const pool of poolResult.data || []) totals[pool.tournament_id] = { points: Number(pool.points_pool)||0, cash: Number(pool.cash_pool_cents)||0 };
       setPoolTotals(totals);
       const fundingResult = await supabase.from("tournament_sponsorship_cash_funds").select("tournament_id,amount_cents").in("tournament_id", tournamentRows.map(t => t.id));
       const fundingTotals: Record<string,number> = {};
