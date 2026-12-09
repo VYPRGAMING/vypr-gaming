@@ -20,6 +20,8 @@ type Tournament = {
   tournament_format: string;
   access_type: string;
   entry_type: string;
+  entry_fee_points: number;
+  entry_fee_cents: number;
   prize_description: string | null;
   max_participants: number | null;
   registration_opens_at: string | null;
@@ -94,6 +96,7 @@ export default function TournamentsPage() {
   const [loading, setLoading] = useState(true);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [paidRegistrationIds, setPaidRegistrationIds] = useState<string[]>([]);
   const [captainTeams, setCaptainTeams] = useState<CaptainTeam[]>([]);
   const [selectedTeamByTournament, setSelectedTeamByTournament] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<TournamentMatch[]>([]);
@@ -112,6 +115,7 @@ export default function TournamentsPage() {
     name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0],
     participantType: "solo" as "solo" | "team", teamSize: "5",
     format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "",
+    entryCurrency: "free" as "free" | "points" | "cash", entryFee: "0",
     sponsorshipMode: "none" as "none" | "fixed" | "match", sponsorCurrency: "points" as "points" | "cash", sponsorAmount: "0", sponsorMatchPercent: "100", sponsorCap: "0",
   });
 
@@ -139,6 +143,8 @@ export default function TournamentsPage() {
       : { data: [], error: null };
     const ownRegistrations = [...(playerRegistrationResult.data || []), ...(teamRegistrationResult.data || [])] as Registration[];
     setRegistrations(ownRegistrations);
+    const paymentResult = await supabase.from("tournament_entry_payments").select("registration_id").eq("player_id", playerId).eq("status", "funded");
+    setPaidRegistrationIds((paymentResult.data || []).map((payment: any) => payment.registration_id));
     if (tournamentRows.length) {
       const matchResult = await supabase.from("tournament_matches")
         .select("id,tournament_id,round_number,bracket_position,participant_one_id,participant_two_id,winner_registration_id,status,next_match_id")
@@ -184,7 +190,7 @@ export default function TournamentsPage() {
       p_team_id: teamId,
     });
     if (error) setNotice(error.message);
-    else setNotice(tournament.participant_type === "team" ? "Your team is registered and its active roster has been saved." : "You're registered! Your tournament entry is saved.");
+    else setNotice(tournament.entry_type === "free" ? (tournament.participant_type === "team" ? "Your team is registered." : "You're registered!") : (tournament.participant_type === "team" ? "Team registration created. Every roster member must pay their own entry fee." : "Registration created. Complete your entry payment to confirm your spot."));
     await loadData(user.id);
     setBusyId("");
   }
@@ -263,8 +269,9 @@ export default function TournamentsPage() {
       team_size: form.participantType === "team" ? Number(form.teamSize) : null,
       tournament_format: form.format,
       access_type: "free",
-      entry_type: "free",
-      entry_fee_cents: 0,
+      entry_type: form.entryCurrency,
+      entry_fee_cents: form.entryCurrency === "cash" ? Math.round((Number(form.entryFee) || 0) * 100) : 0,
+      entry_fee_points: form.entryCurrency === "points" ? Number(form.entryFee) || 0 : 0,
       prize_description: form.sponsorshipMode === "none" ? null : (form.sponsorshipMode === "fixed" ? `VYPR-sponsored: ${form.sponsorCurrency === "cash" ? "$" + (Number(form.sponsorAmount) || 0).toFixed(2) : (Number(form.sponsorAmount) || 0).toLocaleString() + " Match Points"}` : `VYPR-sponsored: ${form.sponsorMatchPercent}% match, capped at ${form.sponsorCurrency === "cash" ? "$" + (Number(form.sponsorCap) || 0).toFixed(2) : (Number(form.sponsorCap) || 0).toLocaleString() + " Match Points"}`),
       sponsorship_mode: form.sponsorshipMode,
       sponsor_currency: form.sponsorCurrency,
@@ -284,7 +291,7 @@ export default function TournamentsPage() {
     else {
       setNotice("Tournament created and published. Players can now register.");
       setShowCreate(false);
-      setForm({ name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "", sponsorshipMode: "none", sponsorCurrency: "points", sponsorAmount: "0", sponsorMatchPercent: "100", sponsorCap: "0" });
+      setForm({ name: "", description: "", game: games[0], mode: "Resurgence", matchType: matchTypes[games[0]][0], participantType: "solo", teamSize: "5", format: "single_elimination", max: "16", starts: "", registrationCloses: "", rules: "", entryCurrency: "free", entryFee: "0", sponsorshipMode: "none", sponsorCurrency: "points", sponsorAmount: "0", sponsorMatchPercent: "100", sponsorCap: "0" });
       await loadData(user.id);
     }
     setSaving(false);
@@ -345,6 +352,7 @@ export default function TournamentsPage() {
           <label style={{ fontSize: 12 }}>Registration closes (optional)<input type="datetime-local" value={form.registrationCloses} onChange={e=>setForm({...form,registrationCloses:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12, gridColumn: "1 / -1" }}>Short description<textarea maxLength={1000} rows={2} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} style={inputStyle}/></label>
           <label style={{ fontSize: 12, gridColumn: "1 / -1" }}>Rules<textarea maxLength={3000} rows={3} value={form.rules} onChange={e=>setForm({...form,rules:e.target.value})} style={inputStyle}/></label>
+          <section style={{ gridColumn: "1 / -1", background: "#100c18", border: "1px solid #493064", borderRadius: 10, padding: 14 }}><b style={{ color: "#c8a8ff" }}>Player entry fee</b><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 10 }}><label style={{ fontSize: 12 }}>Entry currency<select value={form.entryCurrency} onChange={e => setForm({...form,entryCurrency:e.target.value as "free" | "points" | "cash"})} style={inputStyle}><option value="free">Free entry</option><option value="points">Match Points</option><option value="cash">Cash (USD)</option></select></label>{form.entryCurrency !== "free" && <label style={{ fontSize: 12 }}>Per-player entry fee ({form.entryCurrency === "cash" ? "USD" : "Points"})<input required type="number" min={form.entryCurrency === "cash" ? "0.01" : "1"} step={form.entryCurrency === "cash" ? "0.01" : "1"} value={form.entryFee} onChange={e => setForm({...form,entryFee:e.target.value})} style={inputStyle}/></label>}</div><p style={{ color: "#a99bb8", fontSize: 11 }}>Each individual player pays separately. For team tournaments, every active roster member must pay their own entry fee before the team is confirmed.</p></section>
           <section style={{ gridColumn: "1 / -1", background: "#100c18", border: "1px solid #493064", borderRadius: 10, padding: 14 }}><b style={{ color: "#c8a8ff" }}>VYPR sponsorship</b><p style={{ color: "#a99bb8", fontSize: 11, margin: "5px 0 12px" }}>Only admins can allocate VYPR funds or Match Points to official competitions. Sponsorship is recorded separately from player contributions.</p><label style={{ fontSize: 12 }}>Sponsorship type<select value={form.sponsorshipMode} onChange={e => setForm({...form, sponsorshipMode: e.target.value as "none" | "fixed" | "match"})} style={inputStyle}><option value="none">No VYPR sponsorship</option><option value="fixed">Fixed VYPR contribution</option><option value="match">Match player-funded pool</option></select></label>{form.sponsorshipMode !== "none" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginTop: 12 }}><label style={{ fontSize: 12 }}>Sponsor currency<select value={form.sponsorCurrency} onChange={e => setForm({...form, sponsorCurrency: e.target.value as "points" | "cash"})} style={inputStyle}><option value="points">Match Points</option><option value="cash">Cash (USD)</option></select></label>{form.sponsorshipMode === "fixed" ? <label style={{ fontSize: 12 }}>VYPR contribution ({form.sponsorCurrency === "cash" ? "USD" : "Points"})<input required type="number" min="0.01" step={form.sponsorCurrency === "cash" ? "0.01" : "1"} value={form.sponsorAmount} onChange={e => setForm({...form, sponsorAmount: e.target.value})} style={inputStyle}/></label> : <><label style={{ fontSize: 12 }}>VYPR match percentage<input required type="number" min="1" max="500" step="1" value={form.sponsorMatchPercent} onChange={e => setForm({...form, sponsorMatchPercent: e.target.value})} style={inputStyle}/></label><label style={{ fontSize: 12 }}>Maximum VYPR contribution ({form.sponsorCurrency === "cash" ? "USD" : "Points"})<input required type="number" min="0.01" step={form.sponsorCurrency === "cash" ? "0.01" : "1"} value={form.sponsorCap} onChange={e => setForm({...form, sponsorCap: e.target.value})} style={inputStyle}/></label></>}</div>}</section>
           <p style={{ gridColumn: "1 / -1", color: "#b9a7cb", fontSize: 11, margin: 0 }}>Official tournaments and events are created by VYPR administrators. Players can create their own individual and team PvP matches separately.</p>
           <button disabled={saving} type="submit" style={{ gridColumn: "1 / -1", border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: 14, fontWeight: 800 }}>{saving ? "Creating..." : "Publish tournament"}</button>
@@ -354,9 +362,10 @@ export default function TournamentsPage() {
           tournaments.length === 0 ? <div style={{ marginTop: 28, padding: 38, textAlign: "center", border: "1px dashed #493064", borderRadius: 12, background: "#13101d" }}><Trophy size={32} color="#b58af3"/><h2>No tournaments published yet</h2><p style={{ color: "#aaa2b8" }}>When VYPR opens its next competition, it will appear here.</p></div> :
           <div style={{ display: "grid", gap: 14, marginTop: 26 }}>
             {tournaments.map(t => {
-              const mine = registrations.some(r => r.tournament_id === t.id && r.status === "confirmed");
+              const myRegistration = registrations.find(r => r.tournament_id === t.id);
+              const mine = Boolean(myRegistration && myRegistration.status === "confirmed");
               const count = registrations.filter(r => r.tournament_id === t.id && r.status === "confirmed").length;
-              const canJoin = t.status === "open" && t.entry_type === "free" && t.access_type === "free" && (t.participant_type === "solo" || captainTeams.length > 0) && !mine;
+              const canJoin = t.status === "open" && t.access_type === "free" && !myRegistration && (t.participant_type === "solo" || captainTeams.length > 0);
               return <article key={t.id} style={{ background: "#13101d", border: "1px solid #342544", borderRadius: 13, padding: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div><div style={{ color: "#b58af3", fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>{t.game_title.toUpperCase()} · {(t.match_type || "1v1").toUpperCase()} {t.game_mode ? " · " + t.game_mode.toUpperCase() : ""}</div><h2 style={{ margin: "8px 0", fontSize: 23 }}>{t.name}</h2><p style={{ margin: 0, color: "#aaa2b8", fontSize: 13 }}>{t.description || "A VYPR community competition."}</p></div>
@@ -370,9 +379,9 @@ export default function TournamentsPage() {
                 {t.sponsorship_mode !== "none" && <div style={{ margin: "10px 0", padding: "10px 12px", border: "1px solid #654b87", borderRadius: 8, background: "#211631", color: "#e0cff7", fontSize: 12 }}><b>VYPR Sponsored</b> · {t.sponsorship_mode === "fixed" ? (t.sponsor_currency === "cash" ? "$" + ((t.sponsor_cash_cents || 0) / 100).toFixed(2) : (t.sponsor_points || 0).toLocaleString() + " Match Points") + " fixed contribution" : `${t.sponsor_match_percent}% ${t.sponsor_currency === "cash" ? "cash" : "Match Points"} pool match · cap ${t.sponsor_currency === "cash" ? "$" + ((t.sponsor_cap_cents || 0) / 100).toFixed(2) : (t.sponsor_cap_points || 0).toLocaleString() + " Match Points"}`}</div>}
                 {t.rules && <details style={{ color: "#bcb0c9", fontSize: 12, marginBottom: 14 }}><summary style={{ cursor: "pointer" }}>Tournament rules</summary><p style={{ whiteSpace: "pre-wrap" }}>{t.rules}</p></details>}
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                  {mine ? <span style={{ color: "#8ee0b2", fontSize: 12 }}><CheckCircle2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }}/>You're registered</span> :
-                    canJoin && t.participant_type === "team" ? <><select value={selectedTeamByTournament[t.id] || ""} onChange={e => setSelectedTeamByTournament(current => ({...current,[t.id]:e.target.value}))} style={{ ...inputStyle, width: "auto", minWidth: 180, marginTop: 0 }}><option value="">Choose your team</option>{captainTeams.map(team => <option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select><button disabled={busyId === t.id || !selectedTeamByTournament[t.id]} onClick={() => register(t, selectedTeamByTournament[t.id])} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register team — Free"}</button></> :
-                    canJoin ? <button disabled={busyId === t.id} onClick={() => register(t)} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register — Free"}</button> :
+                  {myRegistration && t.entry_type !== "free" && !paidRegistrationIds.includes(myRegistration.id) ? <button disabled={busyId === t.id} onClick={async () => { setBusyId(t.id); const {error}=await supabase.rpc("pay_tournament_entry",{p_registration_id:myRegistration.id}); setNotice(error ? error.message : "Your entry payment is confirmed. Team registration completes when every teammate has paid."); await loadData(user.id); setBusyId(""); }} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Processing..." : `Pay your entry — ${t.entry_type === "cash" ? "$" + (t.entry_fee_cents/100).toFixed(2) : t.entry_fee_points.toLocaleString() + " Points"}`}</button> : mine ? <span style={{ color: "#8ee0b2", fontSize: 12 }}><CheckCircle2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }}/>You're registered</span> :
+                    canJoin && t.participant_type === "team" ? <><select value={selectedTeamByTournament[t.id] || ""} onChange={e => setSelectedTeamByTournament(current => ({...current,[t.id]:e.target.value}))} style={{ ...inputStyle, width: "auto", minWidth: 180, marginTop: 0 }}><option value="">Choose your team</option>{captainTeams.map(team => <option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select><button disabled={busyId === t.id || !selectedTeamByTournament[t.id]} onClick={() => register(t, selectedTeamByTournament[t.id])} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register team"}</button></> :
+                    canJoin ? <button disabled={busyId === t.id} onClick={() => register(t)} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register"}</button> :
                     <span style={{ color: "#a99bb8", fontSize: 12 }}>{t.status === "open" ? "Registration unavailable for this tournament type" : "Registration is closed"}</span>}
                   {isAdmin && t.status === "open" && t.tournament_format === "single_elimination" && <button disabled={busyId === t.id} onClick={() => generateBracket(t)} style={{ border: "1px solid #634986", borderRadius: 8, background: "#241735", color: "#e1cff7", padding: "10px 13px" }}>{busyId === t.id ? "Working..." : "Generate bracket"}</button>}
                 </div>
