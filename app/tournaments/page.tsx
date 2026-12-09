@@ -97,6 +97,7 @@ export default function TournamentsPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [paidRegistrationIds, setPaidRegistrationIds] = useState<string[]>([]);
+  const [poolTotals, setPoolTotals] = useState<Record<string,{points:number;cash:number}>>({});
   const [captainTeams, setCaptainTeams] = useState<CaptainTeam[]>([]);
   const [selectedTeamByTournament, setSelectedTeamByTournament] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<TournamentMatch[]>([]);
@@ -123,7 +124,7 @@ export default function TournamentsPage() {
     setLoading(true);
     const [tournamentResult, playerRegistrationResult, teamMembershipResult, captainTeamResult] = await Promise.all([
       supabase.from("tournaments")
-        .select("id,name,description,game_title,game_mode,match_type,participant_type,team_size,tournament_format,access_type,entry_type,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules,sponsorship_mode,sponsor_currency,sponsor_points,sponsor_cash_cents,sponsor_match_percent,sponsor_cap_cents,sponsor_cap_points")
+        .select("id,name,description,game_title,game_mode,match_type,participant_type,team_size,tournament_format,access_type,entry_type,entry_fee_points,entry_fee_cents,prize_description,max_participants,registration_opens_at,registration_closes_at,starts_at,status,rules,sponsorship_mode,sponsor_currency,sponsor_points,sponsor_cash_cents,sponsor_match_percent,sponsor_cap_cents,sponsor_cap_points")
         .neq("status", "draft")
         .order("starts_at", { ascending: true, nullsFirst: false }),
       supabase.from("tournament_registrations")
@@ -145,6 +146,12 @@ export default function TournamentsPage() {
     setRegistrations(ownRegistrations);
     const paymentResult = await supabase.from("tournament_entry_payments").select("registration_id").eq("player_id", playerId).eq("status", "funded");
     setPaidRegistrationIds((paymentResult.data || []).map((payment: any) => payment.registration_id));
+    if (tournamentRows.length) {
+      const poolResult = await supabase.from("tournament_entry_payments").select("tournament_id,currency,amount_points,amount_cents").in("tournament_id", tournamentRows.map(t => t.id)).eq("status", "funded");
+      const totals: Record<string,{points:number;cash:number}> = {};
+      for (const payment of poolResult.data || []) { const current = totals[payment.tournament_id] || {points:0,cash:0}; if (payment.currency === "points") current.points += payment.amount_points || 0; else current.cash += payment.amount_cents || 0; totals[payment.tournament_id] = current; }
+      setPoolTotals(totals);
+    } else setPoolTotals({});
     if (tournamentRows.length) {
       const matchResult = await supabase.from("tournament_matches")
         .select("id,tournament_id,round_number,bracket_position,participant_one_id,participant_two_id,winner_registration_id,status,next_match_id")
@@ -375,6 +382,8 @@ export default function TournamentsPage() {
                   <span><CalendarDays size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{dateLabel(t.starts_at)}</span>
                   <span><Users size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.participant_type === "team" ? `${t.team_size || "?"} players per team · ${t.max_participants || "Open"} teams` : `${t.max_participants || "Open"} player capacity`}</span>
                   <span><Trophy size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/>{t.tournament_format.replace("_"," ")}</span>
+                  <span>Entry: {t.entry_type === "free" ? "Free" : t.entry_type === "cash" ? "$" + ((t.entry_fee_cents || 0)/100).toFixed(2) + " / player" : (t.entry_fee_points || 0).toLocaleString() + " Points / player"}</span>
+                  <span>Prize pool: {t.entry_type === "cash" ? "$" + ((poolTotals[t.id]?.cash || 0)/100).toFixed(2) : (poolTotals[t.id]?.points || 0).toLocaleString() + " Points"}{t.entry_type === "free" ? " · Prize set by VYPR" : ""}</span>
                 </div>
                 {t.sponsorship_mode !== "none" && <div style={{ margin: "10px 0", padding: "10px 12px", border: "1px solid #654b87", borderRadius: 8, background: "#211631", color: "#e0cff7", fontSize: 12 }}><b>VYPR Sponsored</b> · {t.sponsorship_mode === "fixed" ? (t.sponsor_currency === "cash" ? "$" + ((t.sponsor_cash_cents || 0) / 100).toFixed(2) : (t.sponsor_points || 0).toLocaleString() + " Match Points") + " fixed contribution" : `${t.sponsor_match_percent}% ${t.sponsor_currency === "cash" ? "cash" : "Match Points"} pool match · cap ${t.sponsor_currency === "cash" ? "$" + ((t.sponsor_cap_cents || 0) / 100).toFixed(2) : (t.sponsor_cap_points || 0).toLocaleString() + " Match Points"}`}</div>}
                 {t.rules && <details style={{ color: "#bcb0c9", fontSize: 12, marginBottom: 14 }}><summary style={{ cursor: "pointer" }}>Tournament rules</summary><p style={{ whiteSpace: "pre-wrap" }}>{t.rules}</p></details>}
