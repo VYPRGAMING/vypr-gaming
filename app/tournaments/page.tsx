@@ -101,6 +101,7 @@ export default function TournamentsPage() {
   const [sponsorFundingTotals, setSponsorFundingTotals] = useState<Record<string,number>>({});
   const [sponsorFundingDrafts, setSponsorFundingDrafts] = useState<Record<string,{amount:string;reference:string}>>({});
   const [captainTeams, setCaptainTeams] = useState<CaptainTeam[]>([]);
+  const [hasActiveTeamMembership, setHasActiveTeamMembership] = useState(false);
   const [selectedTeamByTournament, setSelectedTeamByTournament] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<TournamentMatch[]>([]);
   const [matchReports, setMatchReports] = useState<MatchReport[]>([]);
@@ -141,6 +142,7 @@ export default function TournamentsPage() {
     if (playerRegistrationResult.error) setNotice("Couldn't load your registrations: " + playerRegistrationResult.error.message);
     setCaptainTeams((captainTeamResult.data || []) as CaptainTeam[]);
     const teamIds = (teamMembershipResult.data || []).map((row: any) => row.team_id);
+    setHasActiveTeamMembership(teamIds.length > 0);
     const teamRegistrationResult = teamIds.length
       ? await supabase.from("tournament_registrations").select("id,tournament_id,player_id,team_id,status").in("team_id", teamIds)
       : { data: [], error: null };
@@ -398,7 +400,7 @@ export default function TournamentsPage() {
                   {myRegistration && t.entry_type !== "free" && !paidRegistrationIds.includes(myRegistration.id) ? <button disabled={busyId === t.id} onClick={async () => { setBusyId(t.id); const {error}=await supabase.rpc("pay_tournament_entry",{p_registration_id:myRegistration.id}); setNotice(error ? error.message : "Your entry payment is confirmed. Team registration completes when every teammate has paid."); await loadData(user.id); setBusyId(""); }} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Processing..." : `Pay your entry — ${t.entry_type === "cash" ? "$" + (t.entry_fee_cents/100).toFixed(2) : t.entry_fee_points.toLocaleString() + " Points"}`}</button> : myRegistration && paidRegistrationIds.includes(myRegistration.id) && myRegistration.status !== "confirmed" ? <span style={{ color: "#c7a8ff", fontSize: 12 }}>Entry paid · Waiting for teammates</span> : mine ? <span style={{ color: "#8ee0b2", fontSize: 12 }}><CheckCircle2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }}/>You're registered</span> :
                     canJoin && t.participant_type === "team" ? <><select value={selectedTeamByTournament[t.id] || ""} onChange={e => setSelectedTeamByTournament(current => ({...current,[t.id]:e.target.value}))} style={{ ...inputStyle, width: "auto", minWidth: 180, marginTop: 0 }}><option value="">Choose your team</option>{captainTeams.map(team => <option key={team.id} value={team.id}>[{team.tag || "TEAM"}] {team.name}</option>)}</select><button disabled={busyId === t.id || !selectedTeamByTournament[t.id]} onClick={() => register(t, selectedTeamByTournament[t.id])} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register team"}</button></> :
                     canJoin ? <button disabled={busyId === t.id} onClick={() => register(t)} style={{ border: 0, borderRadius: 8, background: "#8547e8", color: "white", padding: "11px 16px", fontWeight: 800 }}>{busyId === t.id ? "Registering..." : "Register"}</button> :
-                    <span style={{ color: "#a99bb8", fontSize: 12 }}>{t.status === "open" ? "Registration unavailable for this tournament type" : "Registration is closed"}</span>}
+                    {t.status !== "open" ? <span style={{ color: "#a99bb8", fontSize: 12 }}>Registration is closed</span> : t.participant_type === "team" && !captainTeams.length ? <><span style={{ color: "#c7b9d5", fontSize: 12 }}>{hasActiveTeamMembership ? "Your team captain must register this team." : `This is a ${t.team_size || "full"}-player team tournament. Create or join a team first.`}</span><button onClick={() => router.push("/teams")} style={{ border: "1px solid #634986", borderRadius: 8, background: "#241735", color: "#e1cff7", padding: "10px 13px", fontWeight: 700 }}>Go to Teams</button></> : <span style={{ color: "#a99bb8", fontSize: 12 }}>Registration unavailable for this tournament type</span>}
                   {isAdmin && t.status === "open" && t.tournament_format === "single_elimination" && <button disabled={busyId === t.id} onClick={() => generateBracket(t)} style={{ border: "1px solid #634986", borderRadius: 8, background: "#241735", color: "#e1cff7", padding: "10px 13px" }}>{busyId === t.id ? "Working..." : "Generate bracket"}</button>}
                 </div>
               </article>;
